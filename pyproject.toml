@@ -5,7 +5,12 @@ version = "0.1.0"
 description = "RAG + human-in-the-loop Q&A over AER directives"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "fastapi[standard]>=0.165.0",
+    "psycopg[binary]>=3.3.9",
+    "pydantic-settings>=2.16.3",
+    "sqlalchemy>=2.1.9",
+]
 
 [dependency-groups]
 dev = [
@@ -14,6 +19,7 @@ dev = [
     "mypy>=1.13",
     "pre-commit>=4",
     "pytest-socket>=0.7",
+    "httpx2>=2.16.2",
 ]
 
 [tool.pytest.ini_options]
@@ -67,4 +73,4 @@ convention = "pep257"
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["tools", "tests"]
+files = ["copilot", "tools", "tests"]
