@@ -6,10 +6,12 @@ description = "RAG + human-in-the-loop Q&A over AER directives"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
-    "fastapi[standard]>=0.165.0",
+    "fastapi>=0.165.0",
+    "fastapi-cli>=0.0.34",
     "psycopg[binary]>=3.3.9",
     "pydantic-settings>=2.16.3",
     "sqlalchemy>=2.1.9",
+    "uvicorn[standard]>=0.54.0",
 ]
 
 [dependency-groups]
