@@ -1,19 +1,28 @@
 """Migrating a real Postgres, in databases and roles each test creates and drops."""
 
 import logging
+import os
+import shutil
+import subprocess
+import sys
+import time
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from alembic.config import Config
 from sqlalchemy import URL, Connection, create_engine, make_url, text
 from sqlalchemy.exc import ProgrammingError
 
 from copilot.db import get_engine
-from copilot.migrate import main, migrate
+from copilot.migrate import alembic_config, main, migrate
 from copilot.settings import get_settings
 
 pytestmark = pytest.mark.integration
+
+ROOT = Path(__file__).parents[1]
 
 
 def execute_on_server(server: URL, statement: str) -> None:
@@ -37,6 +46,35 @@ def vector_extension(url: str) -> list[str]:
     """Return the extension's oid, which changes if it is ever created again."""
     with get_engine(url).connect() as connection:
         return rows(connection, "SELECT oid FROM pg_extension WHERE extname = 'vector'")
+
+
+def run_python(*args: str, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
+    """Run Python in a child with this environment, giving up after 30 s."""
+    return subprocess.run(
+        [sys.executable, *args],
+        cwd=cwd,
+        env={**os.environ, "PYTHONPATH": str(ROOT)},
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+
+@contextmanager
+def locked_version_table(url: str) -> Iterator[None]:
+    """Hold the lock that stops anyone else reading the version table."""
+    with get_engine(url).connect() as connection:
+        connection.execute(text("LOCK TABLE alembic_version IN ACCESS EXCLUSIVE MODE"))
+        yield
+
+
+def lock_waiters(url: str) -> list[str]:
+    with get_engine(url).connect() as connection:
+        return rows(
+            connection,
+            "SELECT pid FROM pg_locks WHERE NOT granted AND database ="
+            " (SELECT oid FROM pg_database WHERE datname = current_database())",
+        )
 
 
 @pytest.fixture
@@ -63,6 +101,9 @@ def database(
         with get_engine(url).connect() as connection:
             assert rows(connection, "SELECT current_database()") == [name]
         monkeypatch.setenv("DATABASE_URL", url)
+        # main() sets this for its process; setting it first gets it undone.
+        monkeypatch.setenv("PGOPTIONS", "")
+        monkeypatch.delenv("PGOPTIONS")
         monkeypatch.chdir(tmp_path)
         yield url
     finally:
@@ -144,3 +185,91 @@ def test_migrate_fails_when_a_migration_fails(
     # The failed upgrade left nothing behind, so the next run starts clean.
     with get_engine(database).connect() as connection:
         assert rows(connection, "SELECT to_regclass('alembic_version')") == ["None"]
+
+
+def test_the_alembic_command_line_migrates_database_url(database: str) -> None:
+    # From the repository root, where alembic.ini is.
+    result = run_python("-m", "alembic", "upgrade", "head", cwd=ROOT)
+    assert result.returncode == 0, result.stderr
+    assert versions(database) == ["0001"]
+
+
+# None leaves the command its own timeout; a value set by the operator is kept.
+@pytest.mark.parametrize("options", [None, "-c lock_timeout=1s"])
+def test_migrate_command_fails_while_the_version_table_is_locked(
+    options: str | None, database: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    migrate(database)
+    if options:
+        monkeypatch.setenv("PGOPTIONS", options)
+    with locked_version_table(database):
+        started = time.monotonic()
+        result = run_python("-m", "copilot.migrate")
+        elapsed = time.monotonic() - started
+    assert result.returncode != 0
+    assert "lock timeout" in result.stderr
+    if options:
+        # Well short of the command's own 10 s, so the 1 s given here applied.
+        assert elapsed < 8
+
+
+def test_migrate_command_gives_up_at_its_deadline(
+    database: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    migrate(database)
+    # No lock timeout, as for a server gone silent: only the deadline ends this.
+    monkeypatch.setenv(
+        "PGOPTIONS", "-c lock_timeout=0 -c client_connection_check_interval=1s"
+    )
+    code = (
+        "import sys; from copilot import migrate as m; m.DEADLINE_S = 3; "
+        "sys.exit(m.main())"
+    )
+    with locked_version_table(database):
+        result = run_python("-c", code)
+        assert result.returncode != 0
+        assert "Timeout (0:00:03)!" in result.stderr
+        # The dead client's backend must not stay queued, blocking later readers.
+        give_up = time.monotonic() + 10
+        while lock_waiters(database) and time.monotonic() < give_up:
+            time.sleep(0.2)
+        assert lock_waiters(database) == []
+
+
+@pytest.mark.parametrize("versions_directory", ["missing", "empty"])
+def test_migrate_fails_when_the_image_has_no_revisions(
+    versions_directory: str,
+    database: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    migrate(database)
+    broken = tmp_path / "migrations"
+    shutil.copytree(
+        ROOT / "copilot" / "migrations",
+        broken,
+        ignore=shutil.ignore_patterns("versions", "__pycache__"),
+    )
+    if versions_directory == "empty":
+        (broken / "versions").mkdir()
+
+    def broken_config(database_url: str | None = None) -> Config:
+        config = alembic_config(database_url)
+        config.set_main_option("script_location", str(broken))
+        return config
+
+    monkeypatch.setattr("copilot.migrate.alembic_config", broken_config)
+    assert main() != 0
+    assert "no migration revisions" in caplog.text
+    assert versions(database) == ["0001"]
+
+
+def test_migrate_fails_when_only_some_of_the_database_heads_are_known(
+    database: str,
+) -> None:
+    migrate(database)
+    with get_engine(database).begin() as connection:
+        connection.execute(text("INSERT INTO alembic_version VALUES ('zzz999')"))
+    assert main() != 0
+    assert sorted(versions(database)) == ["0001", "zzz999"]
