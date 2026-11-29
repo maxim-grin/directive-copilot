@@ -11,11 +11,26 @@ input=$(cat)
 
 cd "${CLAUDE_PROJECT_DIR:-$(pwd)}" || exit 0
 
-changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } 2>/dev/null | sort -u)
-[[ -z "$changed" ]] && exit 0
-
 problems=""
-run() { out=$("$@" 2>&1) || problems+=$'\n'"\$ $*"$'\n'"$(tail -n 40 <<<"$out")"; }
+
+# Finished tasks stayed unticked: reviews update the ledger, and the plan is a
+# separate file. Runs on a clean tree too, which is when it gets forgotten.
+for ledger in .superpowers/sdd/*/progress.md; do
+  [[ -f "$ledger" ]] || continue
+  plan=$(sed -n '1s/^# SDD ledger — plan: //p' "$ledger")
+  [[ -f "$plan" ]] || continue
+  for n in $(sed -nE 's/^Task ([0-9]+): complete.*/\1/p' "$ledger" | sort -un); do
+    open=$(awk -v heading="^### Task $n:" '
+      /^### / { inside = ($0 ~ heading) }
+      inside && /^- \[ \]/ { count++ }
+      END { print count + 0 }' "$plan")
+    [[ "$open" -eq 0 ]] || problems+=$'\n'"$plan: task $n is complete in the ledger but has $open unticked step(s). Tick, commit and push."
+  done
+done
+
+changed=$( { git diff --name-only HEAD; git ls-files --others --exclude-standard; } 2>/dev/null | sort -u)
+
+run(){ out=$("$@" 2>&1) || problems+=$'\n'"\$ $*"$'\n'"$(tail -n 40 <<<"$out")"; }
 
 if grep -Eq '\.py$|^pyproject\.toml$|^uv\.lock$' <<<"$changed"; then
   run make lint
