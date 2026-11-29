@@ -25,7 +25,7 @@ logger = logging.getLogger("copilot.migrate")
 # check interval a killed command's backend stays in the lock queue, where it
 # can block the app that is serving.
 SERVER_OPTIONS = "-c lock_timeout=10s -c client_connection_check_interval=10s"
-# Under the migration Job's 300 s limit, so the log shows where it was stuck.
+# Under the migration Job's time limit, so the log shows where it was stuck.
 DEADLINE_S = 240
 
 
