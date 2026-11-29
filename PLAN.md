@@ -216,7 +216,7 @@ infra_costs  (id, env, period_start date, period_end date, resource, service,
 | GET | `/api/evals/compare?by=judge\|profile` | comparison (agreement with human labels, correctness, cost, latency) |
 | PATCH | `/api/evals/results/{id}` | `{human_label}` → your verdict on one result |
 | GET | `/api/costs?days=30` | LLM + judge usage by node/model, infra costs, all-in cost per question |
-| GET | `/healthz`, `/readyz` | liveness; readiness checks the DB and the LLM endpoint |
+| GET | `/healthz`, `/readyz` | liveness; readiness checks the database, not the model gateway |
 
 SPA routes (client-side): `/` (ask), `/review`, `/evals`, `/costs`, `/runs/:id`. FastAPI serves `web/dist` at `/` with a catch-all fallback to `index.html`; everything under `/api` stays the JSON API.
 

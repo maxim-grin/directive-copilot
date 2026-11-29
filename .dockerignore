@@ -1,0 +1,11 @@
+# Patterns match only the root without "**/". Vite would also build the values
+# of a web/.env file into the public page.
+**/.env*
+**/*.tfvars
+**/*.tfvars.json
+**/*.tfstate*
+.git
+**/.venv
+**/node_modules
+web/dist
+**/__pycache__

@@ -59,6 +59,12 @@ api-types: require-node ## Regenerate the TS client from FastAPI's OpenAPI schem
 	uv run python -c "import json; from copilot.api import app; print(json.dumps(app.openapi()))" > $(WEB)/openapi.json
 	$(WEB)/node_modules/.bin/openapi-typescript $(WEB)/openapi.json -o $(WEB)/src/api/schema.d.ts
 
+# --- Image --------------------------------------------------------------------
+
+.PHONY: check-image
+check-image: ## Build the image and smoke test it against a throwaway database (Docker)
+	tools/check_image.sh
+
 # --- Infra --------------------------------------------------------------------
 
 .PHONY: check-infra

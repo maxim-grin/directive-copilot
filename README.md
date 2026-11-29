@@ -57,28 +57,31 @@ Questions to ask once it's running:
 
 ## Run it locally
 
-Prerequisites: `uv`, Node 22, and access to the homelab cluster (Postgres +
-pgvector and LiteLLM running in the `directive-copilot` namespace, with an
-OpenRouter key in LiteLLM's Secret). The homelab app is deployed from the
-`homelab` repo, not this one. Set `CHAT_MODEL=chat-dev` while
-building to use a free model; evals need the paid `chat` and `judge`.
+Prerequisites: `uv`, Node 22 and Docker.
+
+> Run anything that migrates or tests against a local database container,
+> never a port-forward to the cluster: the database there is the live one.
 
 ```bash
 uv sync --group dev && uv run pre-commit install
 npm --prefix web ci
 
-# The commands need the current kube context to be the `prod` cluster. Claude
-# Code's hook also only allows a context named `homelab`, or the name in
-# DC_KUBE_CONTEXT (kubectl itself ignores that variable).
-kubectl -n directive-copilot port-forward svc/postgres 5432 &
-kubectl -n directive-copilot port-forward svc/litellm 4000 &
+# A throwaway Postgres + pgvector, reachable from this machine only
+docker run -d --name directive-copilot-db -p 127.0.0.1:5432:5432 \
+  -e POSTGRES_USER=copilot -e POSTGRES_PASSWORD=copilot \
+  -e POSTGRES_DB=copilot pgvector/pgvector:pg16
+export DATABASE_URL=postgresql+psycopg://copilot:copilot@127.0.0.1:5432/copilot
 
+uv run python -m copilot.migrate    # if refused, the database is still starting
 uv run fastapi dev copilot/api.py   # API on :8000
-npm --prefix web run dev            # UI; Vite proxies /api to the API
+npm --prefix web run dev            # in another shell; Vite proxies to the API
+
+docker rm -f -v directive-copilot-db   # when done
 ```
 
-Configuration is environment variables only: see the Config section of
-[PLAN.md](PLAN.md#config).
+Configuration is environment variables only, and `DATABASE_URL` is the only
+required one. The Config section of [PLAN.md](PLAN.md#config) also lists what
+later features add.
 
 ## Checks
 
@@ -87,13 +90,36 @@ make help              # list targets
 make lint test         # what the pre-push hook and CI run for Python
 make check-web         # frontend checks + generated API types up to date
 make check-infra       # Terraform validation, no cloud access
-make test-integration  # needs DATABASE_URL (Postgres + pgvector)
+make test-integration  # needs DATABASE_URL (local Postgres + pgvector)
+make check-image       # build the image and smoke test it (Docker)
 make eval              # real models; costs money
 ```
 
-Warning: the port-forwarded database is the live one on `prod` (there is no staging), so run `make test-integration` only against a throwaway Postgres.
+`make test-integration` creates and drops databases and roles on the server in
+`DATABASE_URL`, so point it at the local container only.
 
 The same targets run in Claude Code hooks, pre-commit and CI.
+
+## Release
+
+A release is a version tag here, then an image bump in the `homelab` repo,
+which deploys the app.
+
+1. Merge the work, including a new `version` in `pyproject.toml` (and the
+   `uv.lock` that `uv lock` writes for it), through a pull request.
+2. Tag that commit on `main` with the same version and push the tag. CI
+   rejects a tag that does not match, and publishes
+   `ghcr.io/maxim-grin/directive-copilot:<version>`.
+
+   ```bash
+   git switch main && git pull
+   git tag v0.1.0 && git push origin v0.1.0
+   ```
+
+3. Check the package's visibility on GitHub and make it public if it is not:
+   the cluster pulls without credentials.
+4. In `homelab`, bump the image tag and digest and merge. The sync migrates
+   the database and rolls out the app.
 
 ## Docs
 
