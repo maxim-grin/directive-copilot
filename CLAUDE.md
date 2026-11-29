@@ -67,7 +67,9 @@ them by hand.
   it match the plan?" a tautology and goes stale immediately.
 - **A supervisor driving subagents owns the plan's checkboxes.** Tick a task
   when it's implemented _and_ verified by review, never on an implementer's
-  DONE.
+  DONE. Tick, commit and push as soon as the review is clean, before
+  dispatching the next implementer; the Stop hook fails while a ledger says a
+  task is complete and its plan steps are unticked.
 - **Use `superpowers:systematic-debugging` before proposing any fix, and
   `superpowers:verification-before-completion` before claiming anything
   passes.** Run the command and read the output.
