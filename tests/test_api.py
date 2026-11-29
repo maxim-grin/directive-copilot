@@ -159,6 +159,21 @@ def test_built_files_are_served_as_themselves(dist: Path) -> None:
     assert fetch("/assets/app.js", static_dir=dist).text == "console.log(1)"
 
 
+# A cached index.html names the scripts of a release that may be gone.
+@pytest.mark.parametrize("path", ["/", "/runs/1", "/index.html"])
+def test_index_html_must_be_revalidated_before_reuse(path: str, dist: Path) -> None:
+    response = fetch(path, static_dir=dist)
+    assert response.text == INDEX
+    assert response.headers["cache-control"] == "no-cache"
+
+
+@pytest.mark.parametrize("path", ["/assets/gone.js", "/assets/gone/chunk.css"])
+def test_missing_asset_is_404_not_the_page(path: str, dist: Path) -> None:
+    response = fetch(path, static_dir=dist)
+    assert response.status_code == 404
+    assert response.text != INDEX
+
+
 @pytest.mark.parametrize("path", ["/api", "/api/", "/api/nope", "/api/runs/1"])
 def test_unknown_api_path_is_json_404_not_the_page(path: str, dist: Path) -> None:
     for method in ("GET", "POST"):

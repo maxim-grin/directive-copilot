@@ -33,16 +33,27 @@ class Readiness(BaseModel):
 
 
 class _Page(StaticFiles):
-    """Built page files; any other path gets ``index.html`` for client routing."""
+    """Built page files; other paths outside ``assets/`` get ``index.html``."""
 
     async def get_response(self, path: str, scope: Scope) -> Response:
-        """Return the file at ``path`` inside the directory, else ``index.html``."""
+        """Return the file at ``path`` inside the directory, else ``index.html``.
+
+        A missing path under ``assets/`` raises a 404 instead. ``index.html``
+        is sent with ``Cache-Control: no-cache``.
+        """
         try:
-            return await super().get_response(path, scope)
+            response = await super().get_response(path, scope)
         except StarletteHTTPException as exc:
-            if exc.status_code != 404:
+            # A page cached from an older release asks for scripts that are
+            # gone; HTML in their place leaves it blank.
+            if exc.status_code != 404 or path.startswith(f"assets{os.sep}"):
                 raise
-            return await super().get_response("index.html", scope)
+            path = "index.html"
+            response = await super().get_response(path, scope)
+        # Without this a browser may reuse the page, old script names included.
+        if path == "index.html":
+            response.headers["cache-control"] = "no-cache"
+        return response
 
 
 def create_app(

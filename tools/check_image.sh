@@ -90,7 +90,7 @@ page=$(curl -fsS --max-time 10 "$base/") || fail "/ is not served"
 [[ "$page" == *"Directive Copilot"* ]] || fail "/ is not the page"
 ok "/ serves the page"
 script=$(grep -o '/assets/[^"]*\.js' <<<"$page") || fail "the page names no script"
-# A missing file also answers 200, with the page, so the type is what tells.
+# The page in a script's place also answers 200, so the type is what tells.
 served=$(curl -fsS -o /dev/null -w '%{content_type}' --max-time 10 \
   "$base$script") || fail "$script is not served"
 [[ "$served" == *javascript* ]] || fail "$script is served as '$served'"
