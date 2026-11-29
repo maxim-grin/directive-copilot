@@ -39,7 +39,10 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/* ]] || [ -z "$base" ] \
               || [ "$base" = "$zero" ] \
               || ! git diff --name-only "$base" HEAD > /tmp/files.txt; then
-            { echo "code=true"; echo "web=true"; echo "infra=true"; } >> "$GITHUB_OUTPUT"
+            # `make check-infra` fails without the Terraform directory,
+            # which would mark a release run as failed.
+            infra=$([ -d deploy/azure ] && echo true || echo false)
+            { echo "code=true"; echo "web=true"; echo "infra=$infra"; } >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # grep exits 1 on no match, so test the filtered output rather
@@ -305,6 +308,12 @@ jobs:
           echo "version=$tag" >> "$GITHUB_OUTPUT"
           # Image names must be lowercase; owner names may not be.
           echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${{ matrix.name }}" >> "$GITHUB_OUTPUT"
+
+      # A tag can sit on a commit that no pull request run checked. Before the
+      # login, so a broken image is never published.
+      - name: Smoke test the image
+        if: matrix.name == 'directive-copilot'
+        run: make check-image
 
       # The default docker driver cannot export a cache: `cache-to` below
       # fails the job without this.

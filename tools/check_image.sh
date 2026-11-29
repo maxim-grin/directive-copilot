@@ -46,6 +46,11 @@ status_of() {
   curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$base$1" || true
 }
 
+# The body, not the status: an unknown path gets the page with a 200.
+healthy() {
+  [[ "$(curl -fs --max-time 5 "$base/healthz")" == *'"status":"ok"'* ]]
+}
+
 docker build -t "$image" .
 ok "built, $(docker image inspect --format '{{.Size}}' "$image") bytes"
 
@@ -76,19 +81,24 @@ ok "vector extension exists"
 
 docker run -d --name "$app" "${locked[@]}" -p 127.0.0.1::8000 "$image" >/dev/null
 base="http://$(docker port "$app" 8000/tcp)"
-wait_for curl -fs --max-time 5 "$base/healthz" || fail "app did not start"
-ok "/healthz 200"
+wait_for healthy || fail "/healthz did not answer ok"
+ok "/healthz ok"
 code=$(status_of /readyz)
 [ "$code" = 200 ] || fail "/readyz is $code with the database up"
 ok "/readyz 200"
 page=$(curl -fsS --max-time 10 "$base/") || fail "/ is not served"
 [[ "$page" == *"Directive Copilot"* ]] || fail "/ is not the page"
 ok "/ serves the page"
+script=$(grep -o '/assets/[^"]*\.js' <<<"$page") || fail "the page names no script"
+# A missing file also answers 200, with the page, so the type is what tells.
+served=$(curl -fsS -o /dev/null -w '%{content_type}' --max-time 10 \
+  "$base$script") || fail "$script is not served"
+[[ "$served" == *javascript* ]] || fail "$script is served as '$served'"
+ok "$script is javascript"
 
 docker stop "$db" >/dev/null
 code=$(status_of /readyz)
 [ "$code" = 503 ] || fail "/readyz is $code with the database stopped"
 ok "/readyz 503 with the database stopped"
-code=$(status_of /healthz)
-[ "$code" = 200 ] || fail "/healthz is $code with the database stopped"
-ok "/healthz still 200"
+healthy || fail "/healthz is not ok with the database stopped"
+ok "/healthz still ok"

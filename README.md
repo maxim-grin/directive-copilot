@@ -67,10 +67,10 @@ uv sync --group dev && uv run pre-commit install
 npm --prefix web ci
 
 # A throwaway Postgres + pgvector, reachable from this machine only
-docker run -d --name directive-copilot-db -p 127.0.0.1:5432:5432 \
+docker run -d --name directive-copilot-db -p 127.0.0.1:55432:5432 \
   -e POSTGRES_USER=copilot -e POSTGRES_PASSWORD=copilot \
   -e POSTGRES_DB=copilot pgvector/pgvector:pg16
-export DATABASE_URL=postgresql+psycopg://copilot:copilot@127.0.0.1:5432/copilot
+export DATABASE_URL=postgresql+psycopg://copilot:copilot@127.0.0.1:55432/copilot
 
 uv run python -m copilot.migrate    # if refused, the database is still starting
 uv run fastapi dev copilot/api.py   # API on :8000
