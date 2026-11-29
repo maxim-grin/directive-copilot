@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Build the app image and prove it migrates, serves and notices a lost database.
+# Starts its own throwaway database and removes everything it created.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# Unique per run, so cleanup can never remove someone else's container.
+name="dc-check-$$-$RANDOM"
+image="$name:local"
+db="$name-db"
+app="$name-app"
+url="postgresql+psycopg://copilot:copilot@$db:5432/copilot"
+# As the cluster runs it: the image must not need to write outside /tmp.
+locked=(--network "$name" --user 10001:10001 --read-only --tmpfs /tmp
+  --cap-drop ALL --security-opt no-new-privileges -e "DATABASE_URL=$url")
+
+cleanup() {
+  status=$?
+  if [ "$status" -ne 0 ]; then
+    for container in "$app" "$db"; do
+      if docker inspect "$container" >/dev/null 2>&1; then
+        docker logs --tail 40 "$container" >&2 || true
+      fi
+    done
+  fi
+  docker rm -f -v "$app" "$db" >/dev/null 2>&1 || true
+  docker network rm "$name" >/dev/null 2>&1 || true
+  docker image rm "$image" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
+
+fail() { echo "FAIL: $1" >&2; exit 1; }
+ok() { echo "ok: $1"; }
+
+# Retry a command for up to 30 s.
+wait_for() {
+  for _ in $(seq 30); do
+    "$@" >/dev/null 2>&1 && return 0
+    sleep 1
+  done
+  return 1
+}
+
+# The HTTP status of a path, "000" if nothing answers.
+status_of() {
+  curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$base$1" || true
+}
+
+# The body, not the status: an unknown path gets the page with a 200.
+healthy() {
+  [[ "$(curl -fs --max-time 5 "$base/healthz")" == *'"status":"ok"'* ]]
+}
+
+docker build -t "$image" .
+ok "built, $(docker image inspect --format '{{.Size}}' "$image") bytes"
+
+user=$(docker image inspect --format '{{.Config.User}}' "$image")
+[ "$user" = "10001:10001" ] || fail "image user is '$user'"
+docker run --rm --network none "$image" sh -c \
+  '! test -e web/node_modules && ! python -c "import pytest" 2>/dev/null' \
+  || fail "image holds web/node_modules or dev dependencies"
+ok "runs as $user, no node_modules or dev dependencies"
+
+docker network create "$name" >/dev/null
+docker run -d --name "$db" --network "$name" -e POSTGRES_USER=copilot \
+  -e POSTGRES_PASSWORD=copilot -e POSTGRES_DB=copilot \
+  pgvector/pgvector:pg16 >/dev/null
+# Over TCP: the socket also answers during first-start setup, before a restart.
+wait_for docker exec "$db" pg_isready -h 127.0.0.1 -U copilot \
+  || fail "database did not start"
+
+for run in first second; do
+  docker run --rm "${locked[@]}" "$image" python -m copilot.migrate \
+    || fail "$run migration"
+  ok "$run migration"
+done
+extension=$(docker exec "$db" psql -U copilot -d copilot -tAc \
+  "SELECT extname FROM pg_extension WHERE extname = 'vector'")
+[ "$extension" = "vector" ] || fail "vector extension is missing"
+ok "vector extension exists"
+
+docker run -d --name "$app" "${locked[@]}" -p 127.0.0.1::8000 "$image" >/dev/null
+base="http://$(docker port "$app" 8000/tcp)"
+wait_for healthy || fail "/healthz did not answer ok"
+ok "/healthz ok"
+code=$(status_of /readyz)
+[ "$code" = 200 ] || fail "/readyz is $code with the database up"
+ok "/readyz 200"
+page=$(curl -fsS --max-time 10 "$base/") || fail "/ is not served"
+[[ "$page" == *"Directive Copilot"* ]] || fail "/ is not the page"
+ok "/ serves the page"
+script=$(grep -o '/assets/[^"]*\.js' <<<"$page") || fail "the page names no script"
+# The page in a script's place also answers 200, so the type is what tells.
+served=$(curl -fsS -o /dev/null -w '%{content_type}' --max-time 10 \
+  "$base$script") || fail "$script is not served"
+[[ "$served" == *javascript* ]] || fail "$script is served as '$served'"
+ok "$script is javascript"
+
+docker stop "$db" >/dev/null
+code=$(status_of /readyz)
+[ "$code" = 503 ] || fail "/readyz is $code with the database stopped"
+ok "/readyz 503 with the database stopped"
+healthy || fail "/healthz is not ok with the database stopped"
+ok "/healthz still ok"

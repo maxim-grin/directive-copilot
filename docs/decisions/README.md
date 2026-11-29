@@ -35,3 +35,4 @@ record accepts an edit to its Status line and nothing else.
 | [0006](0006-argocd-manifests-in-homelab-terraform-on-azure.md) | ArgoCD manifests in the homelab repo, Terraform on Azure | Superseded by 0007 |
 | [0007](0007-dev-cluster-destroyed-manifests-unchanged.md) | ArgoCD manifests in homelab, Terraform on Azure, no dev cluster | Accepted |
 | [0008](0008-zero-data-retention-off-for-now.md) | Hosted LLMs through direct providers, no zero data retention yet | Accepted |
+| [0009](0009-migrations-run-as-a-separate-command.md) | Migrations run as a separate command, never at app start | Accepted |

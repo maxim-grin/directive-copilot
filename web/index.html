@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Directive Copilot</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --fg: #1b1b1b;
+        --bg: #fafafa;
+        --muted: #5c5c5c;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --fg: #eaeaea;
+          --bg: #161616;
+          --muted: #a8a8a8;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: system-ui, sans-serif;
+      }
+      main {
+        padding: 16px;
+        max-width: 40rem;
+      }
+      footer {
+        padding: 16px;
+        color: var(--muted);
+        font-size: 0.875rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

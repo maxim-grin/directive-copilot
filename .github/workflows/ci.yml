@@ -39,15 +39,20 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/* ]] || [ -z "$base" ] \
               || [ "$base" = "$zero" ] \
               || ! git diff --name-only "$base" HEAD > /tmp/files.txt; then
-            { echo "code=true"; echo "web=true"; echo "infra=true"; } >> "$GITHUB_OUTPUT"
+            # `make check-infra` fails without the Terraform directory,
+            # which would mark a release run as failed.
+            infra=$([ -d deploy/azure ] && echo true || echo false)
+            { echo "code=true"; echo "web=true"; echo "infra=$infra"; } >> "$GITHUB_OUTPUT"
             exit 0
           fi
           # grep exits 1 on no match, so test the filtered output rather
           # than grep's status.
           has() { [ -n "$(grep -E "$1" /tmp/files.txt || true)" ] && echo true || echo false; }
           code=$([ -n "$(grep -vE '^docs/|\.md$' /tmp/files.txt || true)" ] && echo true || echo false)
-          # copilot/ counts for web: API changes must regenerate the TS client.
-          web=$(has '^web/|^copilot/')
+          # copilot/ and uv.lock count for web: API and dependency changes can
+          # leave the TS client stale. The Makefile defines the check, and the
+          # Dockerfile and .dockerignore build the page.
+          web=$(has '^(web|copilot)/|^(uv\.lock|Makefile|Dockerfile|\.dockerignore)$')
           infra=$(has '^deploy/')
           { echo "code=$code"; echo "web=$web"; echo "infra=$infra"; } >> "$GITHUB_OUTPUT"
 
@@ -166,6 +171,20 @@ jobs:
       - name: Check web
         run: make check-web
 
+  # Builds and smoke tests the image without publishing, so a broken
+  # Dockerfile shows on the pull request rather than on the release tag.
+  image-check:
+    runs-on: ubuntu-latest
+    needs: changes
+    if: >-
+      github.event_name == 'pull_request' &&
+      needs.changes.outputs.code == 'true'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and smoke test the image
+        run: make check-image
+
   # Validates Terraform without touching any cloud: no credentials are
   # available to this job.
   infra:
@@ -266,11 +285,11 @@ jobs:
     strategy:
       matrix:
         include:
+          # The decision judge's image (directive-copilot-decision, built from
+          # services/decision) returns to this list with the service: a
+          # missing context fails the release.
           - name: directive-copilot
             context: .
-          # GLiNER2.5-Decide judge service (services/decision/).
-          - name: directive-copilot-decision
-            context: services/decision
     permissions:
       contents: read
       packages: write
@@ -289,6 +308,12 @@ jobs:
           echo "version=$tag" >> "$GITHUB_OUTPUT"
           # Image names must be lowercase; owner names may not be.
           echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${{ matrix.name }}" >> "$GITHUB_OUTPUT"
+
+      # A tag can sit on a commit that no pull request run checked. Before the
+      # login, so a broken image is never published.
+      - name: Smoke test the image
+        if: matrix.name == 'directive-copilot'
+        run: make check-image
 
       # The default docker driver cannot export a cache: `cache-to` below
       # fails the job without this.

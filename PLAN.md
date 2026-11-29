@@ -216,7 +216,7 @@ infra_costs  (id, env, period_start date, period_end date, resource, service,
 | GET | `/api/evals/compare?by=judge\|profile` | comparison (agreement with human labels, correctness, cost, latency) |
 | PATCH | `/api/evals/results/{id}` | `{human_label}` → your verdict on one result |
 | GET | `/api/costs?days=30` | LLM + judge usage by node/model, infra costs, all-in cost per question |
-| GET | `/healthz`, `/readyz` | liveness; readiness checks the DB and the LLM endpoint |
+| GET | `/healthz`, `/readyz` | liveness; readiness checks the database, not the model gateway |
 
 SPA routes (client-side): `/` (ask), `/review`, `/evals`, `/costs`, `/runs/:id`. FastAPI serves `web/dist` at `/` with a catch-all fallback to `index.html`; everything under `/api` stays the JSON API.
 
@@ -325,7 +325,9 @@ copilot/
   judges/         # base.py (Judge, Decision), llm.py, decision.py, fake.py
   llm.py          # provider adapter: openai_compatible (LiteLLM) | fake
   settings.py     # pydantic-settings; all config from env vars
-  db.py           # SQLAlchemy / psycopg, migrations via alembic
+  db.py           # SQLAlchemy / psycopg engine + readiness check
+  migrate.py      # python -m copilot.migrate: upgrade the database
+  migrations/     # alembic env.py + versions/
   ingest.py
   evals.py        # runner, fact checks, judge + profile comparison
   usage.py        # UsageTracker callback + price lookup
@@ -376,7 +378,7 @@ tools/
 All config is env vars (read by `settings.py`). On the homelab they come from a ConfigMap + Secret defined in the homelab repo; on Azure from Container Apps env vars + secrets. `.env` for local runs is never committed.
 
 ```
-ENV=homelab                       # homelab | azure
+ENV=homelab                       # local (default) | homelab | azure
 PROFILE=homelab-openrouter        # label stored on runs and eval runs
 DATABASE_URL=postgresql+psycopg://...
 

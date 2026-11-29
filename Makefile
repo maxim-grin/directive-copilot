@@ -34,8 +34,6 @@ test: ## Unit tests: fake LLM + judge, no DB, no network (pytest's default marke
 
 .PHONY: test-integration
 test-integration: ## Integration tests; needs DATABASE_URL pointing at Postgres + pgvector
-	@# Without migrations there is no alembic to spawn, and CI failed on it.
-	if [ -f alembic.ini ]; then uv run alembic upgrade head; fi
 	@# Exit 5 means no integration tests were collected yet; that's not a failure.
 	uv run pytest -q -m integration || [ $$? -eq 5 ]
 
@@ -60,6 +58,12 @@ check-web: lint-web ## lint-web + build + API types up to date
 api-types: require-node ## Regenerate the TS client from FastAPI's OpenAPI schema
 	uv run python -c "import json; from copilot.api import app; print(json.dumps(app.openapi()))" > $(WEB)/openapi.json
 	$(WEB)/node_modules/.bin/openapi-typescript $(WEB)/openapi.json -o $(WEB)/src/api/schema.d.ts
+
+# --- Image --------------------------------------------------------------------
+
+.PHONY: check-image
+check-image: ## Build the image and smoke test it against a throwaway database (Docker)
+	tools/check_image.sh
 
 # --- Infra --------------------------------------------------------------------
 
