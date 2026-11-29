@@ -34,6 +34,6 @@ Rejected:
 - Each deployment target must run the command on every release; starting the
   app does not bring the schema up to date.
 - A wrongly old image deploys too, with only that warning to show it.
-- A removal or rename takes two releases.
+- A removal or rename takes at least two releases.
 - Rolling back more than one release is outside the add-first rule.
 - Revisit if a change cannot be split into an add and a later removal.
