@@ -56,7 +56,7 @@ def database_ready(url: str | None) -> bool:
     try:
         _current_check(url).result(timeout=READY_TIMEOUT_S)
     except Exception as exc:
-        logger.warning("database not ready: %s", _reason(url, exc))
+        logger.warning("database not ready: %s", error_summary(url, exc))
         return False
     return True
 
@@ -77,8 +77,8 @@ def _select_one(url: str) -> None:
         connection.execute(text("SELECT 1"))
 
 
-def _reason(url: str, exc: Exception) -> str:
-    """Describe a failed check without the password."""
+def error_summary(url: str, exc: Exception) -> str:
+    """Describe a database error without the password of ``url``."""
     # Only driver errors get their message logged: URL parsing errors quote
     # pieces of the URL, password included.
     if not isinstance(exc, DBAPIError):
