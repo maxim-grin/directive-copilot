@@ -128,7 +128,7 @@ Finding sections (builder's side of the work, decided here):
 | Document fields | Directive number and title from the PDF's title; `edition_date` from "Release date:" on page 1; `source_url` is `https://static.aer.ca/prd/documents/directives/Directive<number>.pdf`; `sha256` of the file |
 | Body | Headings are looked for from the outline page of section 1, and text from that heading to the end is kept. Cover, contents and 060's "Abbreviations" are left out |
 | Margins | Lines within 50 pt of the top or bottom are dropped |
-| Order | Text belongs to the nearest heading above it by page and height. Within a section, boxes run by page, then row (tops within 3 pt of the row's first), then left edge: the library's own order reads down table columns and varies between runs |
+| Order | Text belongs to the nearest heading above it by page and height. Within a section, boxes run by page, then row (tops within 3 pt of the row's first), then left edge; lines inside a box the same way. The library's own order reads down table columns, swaps values between them and varies between runs |
 | Headings | As measured above. Appendices: an Arial line "Appendix N", at least 10.9 pt, gives section `Appendix N`. A title on its own line beside the number (whatever its size), or wrapped (same size), is joined |
 | Check | Every numbered or appendix outline entry must be found, and no section id repeats; otherwise the file fails, naming them. "Blank Page" entries are ignored |
 | Empty sections | A heading with no text of its own makes no chunk |
