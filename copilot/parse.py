@@ -272,6 +272,17 @@ def _in_rows(segments: Iterable[list[_Line]]) -> list[list[_Line]]:
     return [segment for _, segment in sorted(placed, key=lambda item: item[0])]
 
 
+def _texts(segments: Iterable[list[_Line]]) -> tuple[str, ...]:
+    """Return one string per box, its lines and the boxes both in row order."""
+    # A box can hold two table columns, and the library's order swapped their
+    # values; each line goes through the row ordering as a box of its own.
+    ordered = [
+        [line for [line] in _in_rows([line] for line in segment)]
+        for segment in segments
+    ]
+    return tuple(_join(line.text for line in segment) for segment in _in_rows(ordered))
+
+
 def _sections(
     lines: list[_Line], outline: list[str], first_page: int
 ) -> tuple[Section, ...]:
@@ -322,14 +333,7 @@ def _sections(
         if index >= 0 and line not in used:
             segments[index].setdefault((line.page, line.box), []).append(line)
     return tuple(
-        Section(
-            section,
-            title,
-            tuple(
-                _join(line.text for line in segment)
-                for segment in _in_rows(found.values())
-            ),
-        )
+        Section(section, title, _texts(found.values()))
         for (_, section, _), title, found in zip(
             headings, titles, segments, strict=True
         )

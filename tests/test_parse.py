@@ -185,6 +185,19 @@ def test_boxes_starting_within_three_points_form_one_row(tmp_path: Path) -> None
     )
 
 
+def test_lines_on_one_row_of_a_box_read_from_the_left(tmp_path: Path) -> None:
+    # The wide first line makes the library treat all three as one box.
+    page = [
+        *INTRO,
+        Text(99, 130, "Left cell and right cell share"),
+        Text(99, 143, "non-"),
+        Text(225.5, 142, "routine"),
+    ]
+    assert boxes(parse_pdf(build(tmp_path, page)))["1"] == (
+        "Left cell and right cell share non-routine",
+    )
+
+
 def test_boxes_at_the_same_place_do_not_keep_the_order_they_came_in() -> None:
     first, second = (
         [_Line(page=1, box=box, top=100, x0=99, font="Times", size=11, text=text)]
@@ -369,3 +382,10 @@ def test_real_table_rows_stay_together(venting: Directive) -> None:
         position = text.find(cell, position)
         assert position >= 0, cell
         position += len(cell)
+
+
+def test_real_values_in_one_box_keep_their_columns(measurement: Directive) -> None:
+    # Upstream tap on the left, downstream on the right.
+    text = " ".join(boxes(measurement)["4.3.6.2"])
+    assert "N/A 1.0007 0.9981 0.9981" in text
+    assert "31.175 31.179" in text
