@@ -1,0 +1,295 @@
+"""Parsing directive PDFs into sections."""
+
+import re
+from datetime import date
+from hashlib import sha256
+from pathlib import Path
+
+import pytest
+from pdf_fixture import Text, directive_pdf, write_pdf
+
+from copilot.parse import Directive, ParseError, Section, parse_pdf
+
+RAW = Path(__file__).parent.parent / "data" / "raw"
+COVER = [Text(72, 100, "Release date: May 4, 2030")]
+OUTLINE = [("1 Introduction", 1)]
+
+
+def heading(number: str, title: str, y: float) -> list[Text]:
+    return [Text(99, y, number, "Arial"), Text(135, y, title, "Arial")]
+
+
+INTRO = heading("1", "Introduction", 100)
+
+
+def build(
+    tmp_path: Path,
+    *pages: list[Text],
+    outline: list[tuple[str, int]] = OUTLINE,
+    cover: list[Text] = COVER,
+) -> Path:
+    return write_pdf(
+        tmp_path / "test.pdf",
+        [cover, *pages],
+        "Directive 099: Test Directive",
+        outline,
+    )
+
+
+def boxes(directive: Directive) -> dict[str, tuple[str, ...]]:
+    return {s.section: s.boxes for s in directive.sections}
+
+
+def test_headings_split_text_into_sections(tmp_path: Path) -> None:
+    page = [
+        Text(99, 30, "Running head"),
+        *INTRO,
+        Text(99, 130, "Intro body."),
+        *heading("1.1", "Purpose of", 160),
+        Text(135, 173, "This Test", "Arial"),
+        Text(99, 193, "Purpose body."),
+        Text(99, 770, "Footer"),
+    ]
+    sections = parse_pdf(build(tmp_path, page)).sections
+    assert [(s.section, s.heading, s.boxes) for s in sections] == [
+        ("1", "Introduction", ("Intro body.",)),
+        ("1.1", "Purpose of This Test", ("Purpose body.",)),
+    ]
+
+
+def test_a_title_stops_at_the_next_headings_row(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        *heading("1.1", "Purpose", 160),
+        Text(99, 174, "1.2", "Arial"),
+        Text(135, 173.5, "Scope", "Arial"),
+    ]
+    sections = parse_pdf(build(tmp_path, page)).sections
+    assert [s.heading for s in sections] == ["Introduction", "Purpose", "Scope"]
+
+
+def test_document_fields_come_from_the_title_and_cover(tmp_path: Path) -> None:
+    path = directive_pdf(tmp_path / "test.pdf")
+    directive = parse_pdf(path)
+    assert directive.number == "099"
+    assert directive.title == "Test Directive"
+    assert directive.edition_date == date(2030, 5, 4)
+    assert directive.source_url == (
+        "https://static.aer.ca/prd/documents/directives/Directive099.pdf"
+    )
+    assert directive.sha256 == sha256(path.read_bytes()).hexdigest()
+
+
+def test_contents_before_section_one_are_left_out(tmp_path: Path) -> None:
+    contents = [
+        Text(99, 100, "1 Introduction .... 1", "Arial"),
+        Text(99, 130, "1.1 Purpose .... 7", "Arial"),
+    ]
+    page = [*INTRO, Text(99, 130, "Intro body."), *heading("1.1", "Purpose", 160)]
+    path = build(tmp_path, contents, page, outline=[("1 Introduction", 2)])
+    sections = parse_pdf(path).sections
+    assert [s.section for s in sections] == ["1", "1.1"]
+    assert not any("...." in box for s in sections for box in s.boxes)
+
+
+def test_appendix_heading_makes_its_own_section(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        Text(72, 200, "Appendix 1", "Arial"),
+        Text(150, 200, "Glossary", "Arial"),
+    ]
+    assert parse_pdf(build(tmp_path, page)).sections[-1] == Section(
+        "Appendix 1", "Glossary", ()
+    )
+
+
+def test_text_belongs_to_the_heading_above_it_on_the_page(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        *heading("1.1", "Purpose", 160),
+        *heading("1.2", "Scope", 300),
+        Text(400, 250, "Side note."),
+    ]
+    found = boxes(parse_pdf(build(tmp_path, page)))
+    assert found["1.1"] == ("Side note.",)
+    assert found["1.2"] == ()
+
+
+def test_lines_of_a_box_join_and_boxes_stay_apart(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        Text(99, 130, "The non-"),
+        Text(99, 143, "development well."),
+        Text(99, 220, "Second box."),
+    ]
+    assert boxes(parse_pdf(build(tmp_path, page)))["1"] == (
+        "The non-development well.",
+        "Second box.",
+    )
+
+
+def test_table_boxes_read_row_by_row_from_the_left(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        Text(99, 130, "Bitumen wells in"),
+        Text(99, 143, "any other area"),
+        Text(300, 130, "None"),
+        Text(450, 130, "Always"),
+        Text(99, 175, "Crude oil wells in"),
+        Text(99, 188, "any other area"),
+        Text(300, 175, "Three days"),
+        Text(450, 175, "Once"),
+    ]
+    assert boxes(parse_pdf(build(tmp_path, page)))["1"] == (
+        "Bitumen wells in any other area",
+        "None",
+        "Always",
+        "Crude oil wells in any other area",
+        "Three days",
+        "Once",
+    )
+
+
+def test_raised_digits_are_written_as_powers(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        Text(99, 130, "Limit is 10"),
+        Text(160, 126, "3", size=7),
+        Text(164, 130, " m"),
+        Text(175, 126, "3", size=7),
+    ]
+    assert boxes(parse_pdf(build(tmp_path, page)))["1"] == ("Limit is 10^3 m^3",)
+
+
+def test_raised_symbols_are_left_alone(tmp_path: Path) -> None:
+    page = [*INTRO, Text(99, 130, "Limit"), Text(127, 126, "*", size=7)]
+    assert boxes(parse_pdf(build(tmp_path, page)))["1"] == ("Limit*",)
+
+
+def test_outline_entry_without_a_heading_fails_naming_it(tmp_path: Path) -> None:
+    path = build(tmp_path, INTRO, outline=[*OUTLINE, ("1.2 Missing", 1)])
+    with pytest.raises(ParseError, match=r"1\.2"):
+        parse_pdf(path)
+
+
+def test_repeated_section_number_fails(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        *heading("1.1", "Purpose", 160),
+        *heading("1.1", "Again", 220),
+    ]
+    with pytest.raises(ParseError, match=r"1\.1"):
+        parse_pdf(build(tmp_path, page))
+
+
+def test_blank_page_outline_entries_are_ignored(tmp_path: Path) -> None:
+    path = build(tmp_path, INTRO, outline=[*OUTLINE, ("Blank Page", 1)])
+    assert [s.section for s in parse_pdf(path).sections] == ["1"]
+
+
+def test_pdf_without_outline_fails(tmp_path: Path) -> None:
+    with pytest.raises(ParseError, match="outline"):
+        parse_pdf(build(tmp_path, INTRO, outline=[]))
+
+
+def test_pdf_without_release_date_fails(tmp_path: Path) -> None:
+    with pytest.raises(ParseError, match="Release date"):
+        parse_pdf(build(tmp_path, INTRO, cover=[Text(72, 100, "A cover")]))
+
+
+def test_file_that_is_not_a_pdf_fails_naming_it(tmp_path: Path) -> None:
+    path = tmp_path / "broken.pdf"
+    path.write_bytes(b"hello")
+    with pytest.raises(ParseError, match="broken.pdf"):
+        parse_pdf(path)
+
+
+@pytest.fixture(scope="module")
+def venting() -> Directive:
+    return parse_pdf(RAW / "Directive060.pdf")
+
+
+@pytest.fixture(scope="module")
+def measurement() -> Directive:
+    return parse_pdf(RAW / "Directive017.pdf")
+
+
+def headings(directive: Directive) -> dict[str, str]:
+    return {s.section: s.heading for s in directive.sections}
+
+
+def test_real_release_dates_are_read(
+    venting: Directive, measurement: Directive
+) -> None:
+    assert venting.edition_date == date(2026, 3, 27)
+    assert measurement.edition_date == date(2026, 9, 28)
+
+
+@pytest.mark.parametrize(
+    ("fixture", "numbered", "appendices"),
+    [("venting", 114, 3), ("measurement", 386, 9)],
+)
+def test_real_files_yield_every_heading(
+    request: pytest.FixtureRequest, fixture: str, numbered: int, appendices: int
+) -> None:
+    directive: Directive = request.getfixturevalue(fixture)
+    found = [s.section.startswith("Appendix") for s in directive.sections]
+    assert (found.count(False), found.count(True)) == (numbered, appendices)
+
+
+def test_real_heading_titles_are_whole(
+    venting: Directive, measurement: Directive
+) -> None:
+    assert headings(venting)["2.3"] == "Notification Requirements"
+    assert headings(venting)["3.2"] == ("Duration Limits Around Oil and Gas Well Tests")
+    assert headings(venting)["Appendix 1"] == (
+        "Definitions of Terms as Used in Directive 060"
+    )
+    assert headings(measurement)["7.4"] == (
+        "Gas Multiwell Effluent Measurement Proration Batteries"
+    )
+    assert headings(measurement)["7.4.1.1"] == (
+        "Well Measurement and Testing Decision Tree"
+    )
+    assert headings(measurement)["10.5.2"] == "Weigh Scales"
+
+
+def test_real_section_with_a_two_digit_part_has_text(venting: Directive) -> None:
+    assert boxes(venting)["7.10"]
+
+
+def test_real_running_footers_are_in_no_box(
+    venting: Directive, measurement: Directive
+) -> None:
+    footer = re.compile(r"Venting \( ?March 2026\)|Operations \(September 2026\)")
+    assert not [
+        box
+        for directive in (venting, measurement)
+        for section in directive.sections
+        for box in section.boxes
+        if footer.search(box)
+    ]
+
+
+def test_real_powers_are_marked(venting: Directive) -> None:
+    assert any("m^3/d" in box for box in boxes(venting)["3.2"])
+
+
+def test_real_table_rows_stay_together(venting: Directive) -> None:
+    text = " ".join("\n".join(boxes(venting)["3.2"]).split())
+    position = 0
+    for cell in (
+        "Bitumen",
+        "As per section 3.2(4)",
+        "Crude oil",
+        "72 hours as per section 3.2(1)(a)",
+        "Condensate (condensate",
+        "72 hours as per sections 3.2(1)(a) or (b)",
+        "Dry coalbed methane, development",
+        "120 hours",
+        "Dry coalbed methane, non",
+        "336 hours",
+    ):
+        position = text.find(cell, position)
+        assert position >= 0, cell
+        position += len(cell)
