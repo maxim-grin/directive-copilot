@@ -128,12 +128,12 @@ Finding sections (builder's side of the work, decided here):
 | Document fields | Directive number and title from the PDF's title; `edition_date` from "Release date:" on page 1; `source_url` is `https://static.aer.ca/prd/documents/directives/Directive<number>.pdf`; `sha256` of the file |
 | Body | Headings are looked for from the outline page of section 1, and text from that heading to the end is kept. Cover, contents and 060's "Abbreviations" are left out |
 | Margins | Lines within 50 pt of the top or bottom are dropped |
-| Order | Text belongs to the nearest heading above it by page and height, not by the order the library emits it; within a section the library's order is kept |
-| Headings | As measured above. Appendices: an Arial line "Appendix N", at least 10.9 pt, gives section `Appendix N`. A title on its own line beside the number, or wrapped, is joined |
+| Order | Text belongs to the nearest heading above it by page and height. Within a section, boxes run by page, then row (tops within 3 pt of the row's first), then left edge: the library's own order reads down table columns and varies between runs |
+| Headings | As measured above. Appendices: an Arial line "Appendix N", at least 10.9 pt, gives section `Appendix N`. A title on its own line beside the number (whatever its size), or wrapped (same size), is joined |
 | Check | Every numbered or appendix outline entry must be found, and no section id repeats; otherwise the file fails, naming them. "Blank Page" entries are ignored |
 | Empty sections | A heading with no text of its own makes no chunk |
 | Text | Lines of one text box are joined with a space (none after a trailing hyphen); boxes are separated by a newline |
-| Superscripts | Raised small characters (rule above) that are digits, optionally with a minus, are written `^n` (`10^3 m^3`). Footnote numbers get the same mark; symbols are left alone. The extra raised `1` and `2` in 017 are inspected, and the rule tightened if they are not superscripts |
+| Superscripts | A raised small run (rule above) that is a number, optionally with a minus, decimals, comma-separated parts or a trailing comma, is written `^n` (`10^3 m^3`, `^0.5`). Footnote numbers get the same mark; symbols are left alone. The extra raised `1` and `2` in 017 are inspected, and the rule tightened if they are not superscripts |
 
 A file without a release date, an outline or any section fails.
 
