@@ -13,7 +13,7 @@ scores, token costs or rows exist.
 | `Directive060.pdf` (sha256 `7eb972f7…`) | 060 | 2026-03-27 | 109 | ~63,000 |
 | `Directive017.pdf` (sha256 `928d9a7e…`) | 017 | 2026-09-28 | 413 | ~215,000 |
 
-Measured with PyMuPDF on those files:
+Measured with `pdfminer.six` on those files, except the table results:
 
 - **Headings.** Lines in an Arial font, at least 9.9 pt, starting at most
   105 pt from the left with a section number, found every numbered outline
@@ -21,17 +21,25 @@ Measured with PyMuPDF on those files:
   number twice. 017 yields 92 more, subsections its outline omits; the ones
   inspected are real. 060 yields none.
 - **Outline alone is not enough.** 017's destinations often do not point at
-  the heading, and the outline omits those 92 subsections.
+  the heading (seen with PyMuPDF), and the outline omits those 92 subsections.
+- **Heading layout.** The number and its title are often separate lines at the
+  same height (93 headings in 060, 129 in 017). Headings come out in numeric
+  order; on three table pages of 017 the library emits text above a heading
+  after it, or the reverse.
 - **Running header and footer** sit 35 pt from the top and 34 pt from the
   bottom. All pages are portrait letter except four landscape ones in 017.
-- **Superscripts** flatten (`10³ m³` reads `103 m3`): 170 superscript spans in
-  060 (146 are `3`), 1,147 in 017 (1,027 are `3`).
-- **Tables.** PyMuPDF's detector kept every cell in place on fully ruled test
+- **Superscripts** flatten (`10³ m³` reads `103 m3`) and carry no flag.
+  Taking characters under 0.8 of the line's usual size and raised more than
+  1.5 pt finds 146 raised `3` in 060 and 1,035 in 017. PyMuPDF's own flag gave
+  146 and 1,027; in 017 the size rule also finds more raised `1` and `2`
+  (52 and 58), not yet inspected.
+- **Tables** (tried with PyMuPDF). Its detector kept every cell in place on fully ruled test
   tables, 11 of 16 without gridlines. On 060 page 11 it returned 13 rows for
   6, invented a `ColN` header and cut a cell in two, so a quote of that cell
   matched the plain text and not the Markdown. It invented headers in 10 of 24
   tables (060) and 53 of 110 (017). Plain text drops empty cells.
-- Reading both files took seconds; peak memory was 157 MiB.
+- On 060 page 11, 3 of 3 whole-cell quotes survive in `pdfminer.six` text.
+- Reading both files took about 31 s; peak memory was 58 MiB.
 - Ollama's `nomic-embed-text:v1.5` sets `num_ctx` 8192 and has no template, so
   it adds no task prefix. The model expects `search_document: ` and
   `search_query: `.
@@ -95,6 +103,14 @@ Tables:
 Not tested: whether a model answers better from either. Revisit if table eval
 cases fail.
 
+PDF library:
+
+| Approach | Trade-off |
+| --- | --- |
+| **`pdfminer.six`** (picked) | MIT, like this repo; no superscript flag, slower |
+| `pymupdf`, as `PLAN.md` said | Fast, flags superscripts, detects tables; AGPL-3.0 or commercial |
+| `pdfplumber` | MIT, adds table detection and packages nothing here uses; its default text mode mixes table columns |
+
 Finding sections (builder's side of the work, decided here):
 
 | Approach | Trade-off |
@@ -112,18 +128,19 @@ Finding sections (builder's side of the work, decided here):
 | Document fields | Directive number and title from the PDF's title; `edition_date` from "Release date:" on page 1; `source_url` is `https://static.aer.ca/prd/documents/directives/Directive<number>.pdf`; `sha256` of the file |
 | Body | Headings are looked for from the outline page of section 1, and text from that heading to the end is kept. Cover, contents and 060's "Abbreviations" are left out |
 | Margins | Lines within 50 pt of the top or bottom are dropped |
-| Headings | As measured above. Appendices: an Arial line "Appendix N", at least 10.9 pt, gives section `Appendix N`. A wrapped title is joined |
+| Order | Text belongs to the nearest heading above it by page and height, not by the order the library emits it; within a section the library's order is kept |
+| Headings | As measured above. Appendices: an Arial line "Appendix N", at least 10.9 pt, gives section `Appendix N`. A title on its own line beside the number, or wrapped, is joined |
 | Check | Every numbered or appendix outline entry must be found, and no section id repeats; otherwise the file fails, naming them. "Blank Page" entries are ignored |
 | Empty sections | A heading with no text of its own makes no chunk |
-| Text | Lines of one text block are joined with a space (none after a trailing hyphen); blocks are separated by a newline |
-| Superscripts | A superscript of digits only, optionally with a minus, is written `^n` (`10^3 m^3`). Footnote numbers get the same mark; symbols are left alone |
+| Text | Lines of one text box are joined with a space (none after a trailing hyphen); boxes are separated by a newline |
+| Superscripts | Raised small characters (rule above) that are digits, optionally with a minus, are written `^n` (`10^3 m^3`). Footnote numbers get the same mark; symbols are left alone. The extra raised `1` and `2` in 017 are inspected, and the rule tightened if they are not superscripts |
 
 A file without a release date, an outline or any section fails.
 
 ### Chunks
 
 - Never across sections. A section of at most 3,200 characters (about 800
-  tokens) is one chunk; a longer one splits at block, then sentence, then word
+  tokens) is one chunk; a longer one splits at box, then sentence, then word
   boundaries, with about 400 characters of overlap.
 - Expect several hundred chunks.
 - `text` holds body only. The embedded string is the document prefix, then
@@ -185,10 +202,11 @@ retrieval can reuse.
 
 ### Image and docs
 
-- `pymupdf` becomes a runtime dependency; the image gains `data/raw/`.
+- `pdfminer.six` becomes a runtime dependency; the image gains `data/raw/`.
 - `make check-image` also runs ingest and search with the fake provider.
 - `README.md`: running ingest, and AER named as the source of the PDFs.
-- `PLAN.md`: ingestion and config sections match this design.
+- `PLAN.md`: ingestion and config sections match this design, `pdfminer.six`
+  replacing `pymupdf`.
 - `REFERENCES.md`: 017's edition is September 2026, not December 2024.
 - ADR: ingest is started by hand.
 - Version 0.2.0.
@@ -245,10 +263,8 @@ retrieval can reuse.
 
 ## Risks
 
-- PyMuPDF is AGPL-3.0 or commercial; this repo is MIT and publishes an image.
-  `PLAN.md` names it, and the source is public. Swapping it later means
-  rewriting the parser.
-- Table answers may be wrong (see Approaches).
+- Table answers may be wrong (see Approaches). If tables need converting,
+  `pdfplumber` adds detection on the same library.
 - Embedding speed and Ollama's memory use under a few hundred chunks are
   unknown; its limit is 2 GiB. The Job deadline starts generous.
 - How ArgoCD reports a suspended CronJob has not been tried here.
