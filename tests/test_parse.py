@@ -8,7 +8,14 @@ from pathlib import Path
 import pytest
 from pdf_fixture import Text, directive_pdf, write_pdf
 
-from copilot.parse import Directive, ParseError, Section, parse_pdf
+from copilot.parse import (
+    Directive,
+    ParseError,
+    Section,
+    _in_rows,
+    _Line,
+    parse_pdf,
+)
 
 RAW = Path(__file__).parent.parent / "data" / "raw"
 COVER = [Text(72, 100, "Release date: May 4, 2030")]
@@ -66,6 +73,19 @@ def test_a_title_stops_at_the_next_headings_row(tmp_path: Path) -> None:
     ]
     sections = parse_pdf(build(tmp_path, page)).sections
     assert [s.heading for s in sections] == ["Introduction", "Purpose", "Scope"]
+
+
+def test_a_title_beside_the_number_may_be_set_smaller(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        Text(99, 160, "1.1", "Arial"),
+        Text(135, 160.5, "Record Keeping", "Arial", size=9.96),
+        Text(135, 173, "A Smaller Caption", "Arial", size=9.96),
+        Text(300, 160, "Body beside."),
+    ]
+    section = parse_pdf(build(tmp_path, page)).sections[-1]
+    assert section.heading == "Record Keeping"
+    assert section.boxes == ("Body beside.", "A Smaller Caption")
 
 
 def test_document_fields_come_from_the_title_and_cover(tmp_path: Path) -> None:
@@ -150,6 +170,29 @@ def test_table_boxes_read_row_by_row_from_the_left(tmp_path: Path) -> None:
     )
 
 
+def test_boxes_starting_within_three_points_form_one_row(tmp_path: Path) -> None:
+    # The third starts within 3 pt of the second but not of the row's first.
+    page = [
+        *INTRO,
+        Text(450, 130, "Right"),
+        Text(300, 132.5, "Middle"),
+        Text(99, 135, "Next row"),
+    ]
+    assert boxes(parse_pdf(build(tmp_path, page)))["1"] == (
+        "Middle",
+        "Right",
+        "Next row",
+    )
+
+
+def test_boxes_at_the_same_place_do_not_keep_the_order_they_came_in() -> None:
+    first, second = (
+        [_Line(page=1, box=box, top=100, x0=99, font="Times", size=11, text=text)]
+        for box, text in enumerate(("Alpha", "Beta"))
+    )
+    assert _in_rows([second, first]) == _in_rows([first, second]) == [first, second]
+
+
 def test_raised_digits_are_written_as_powers(tmp_path: Path) -> None:
     page = [
         *INTRO,
@@ -159,6 +202,32 @@ def test_raised_digits_are_written_as_powers(tmp_path: Path) -> None:
         Text(175, 126, "3", size=7),
     ]
     assert boxes(parse_pdf(build(tmp_path, page)))["1"] == ("Limit is 10^3 m^3",)
+
+
+@pytest.mark.parametrize("raised", ["0.5", "1,", "1,2", "1, 2", "-1.2"])
+def test_raised_decimals_and_footnote_lists_are_marked(
+    tmp_path: Path, raised: str
+) -> None:
+    page = [*INTRO, Text(99, 130, "Limit"), Text(127, 126, raised, size=7)]
+    assert boxes(parse_pdf(build(tmp_path, page)))["1"] == (f"Limit^{raised}",)
+
+
+@pytest.mark.parametrize("raised", ["a", "1a", ",", ".5"])
+def test_raised_text_that_is_not_a_number_is_left_alone(
+    tmp_path: Path, raised: str
+) -> None:
+    page = [*INTRO, Text(99, 130, "Limit"), Text(127, 126, raised, size=7)]
+    assert boxes(parse_pdf(build(tmp_path, page)))["1"] == (f"Limit{raised}",)
+
+
+def test_a_space_set_with_a_raised_number_stays_after_it(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        Text(99, 130, "Limit"),
+        Text(127, 126, "3 ", size=7),
+        Text(134, 130, "m"),
+    ]
+    assert boxes(parse_pdf(build(tmp_path, page)))["1"] == ("Limit^3 m",)
 
 
 def test_raised_symbols_are_left_alone(tmp_path: Path) -> None:
@@ -252,6 +321,13 @@ def test_real_heading_titles_are_whole(
         "Well Measurement and Testing Decision Tree"
     )
     assert headings(measurement)["10.5.2"] == "Weigh Scales"
+
+
+def test_real_smaller_titles_are_read(measurement: Directive) -> None:
+    assert headings(measurement)["7.4.1.3"] == "Record Keeping"
+    assert headings(measurement)["8.3.1.1"] == (
+        "Calculated Well Stream Compositional Analysis"
+    )
 
 
 def test_real_section_with_a_two_digit_part_has_text(venting: Directive) -> None:

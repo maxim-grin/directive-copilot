@@ -173,16 +173,12 @@ def _mark_powers(line: LTTextLine, chars: list[LTChar]) -> str:
     text = ""
     for raised, run in groupby(
         line,
-        lambda c: (
-            isinstance(c, LTChar)
-            and not c.get_text().isspace()
-            and c.size < 0.8 * body
-            and c.y0 > base + 1.5
-        ),
+        lambda c: isinstance(c, LTChar) and c.size < 0.8 * body and c.y0 > base + 1.5,
     ):
         part = "".join(c.get_text() for c in run)
-        if raised and re.fullmatch(r"[-−]?\d+", part):
-            part = f"^{part}"
+        # Digits, decimals such as exponents, and lists of footnote marks.
+        if raised and re.fullmatch(r"[-−]?\d+(?:[.,] ?\d+)*,?", part.strip()):
+            part = part.replace(part.strip(), f"^{part.strip()}")
         text += part
     return text.strip()
 
@@ -215,7 +211,12 @@ def _title_lines(heading: _Line, page: list[_Line]) -> list[_Line]:
             for line in page
             if line != heading
             and "Arial" in line.font
-            and abs(line.size - heading.size) <= 0.5
+            # Some titles are set smaller than the number beside them, which
+            # left their headings empty; only wrapped lines must match in size.
+            and (
+                abs(line.top - heading.top) <= SAME_ROW
+                or abs(line.size - heading.size) <= 0.5
+            )
             and line.top >= heading.top - SAME_ROW
         ),
         key=lambda line: (line.top > heading.top + SAME_ROW, line.top, line.x0),
@@ -246,15 +247,29 @@ def _join(lines: Iterable[str]) -> str:
     return text
 
 
-def _position(segment: list[_Line]) -> tuple[int, int, float]:
-    """Return the page, top and left edge of one box's lines."""
-    # The library's own order reads down table columns, splitting each row, and
-    # changes from run to run on equal distances.
+def _position(segment: list[_Line]) -> tuple[int, float, float, str]:
+    """Return a box's page, top and left edge, then its text to settle ties."""
     return (
         segment[0].page,
-        round(min(line.top for line in segment)),
+        min(line.top for line in segment),
         min(line.x0 for line in segment),
+        " ".join(line.text for line in segment),
     )
+
+
+def _in_rows(segments: Iterable[list[_Line]]) -> list[list[_Line]]:
+    """Order boxes by page, row and left edge, whatever order they arrive in."""
+    # The library's own order reads down table columns, splitting each row, and
+    # changes from run to run on equal distances.
+    page, top = 0, -1.0
+    placed = []
+    for segment in sorted(segments, key=_position):
+        here, start, left, _ = _position(segment)
+        # Cells of one row start slightly apart, so rounding their tops splits it.
+        if here != page or start - top > SAME_ROW:
+            page, top = here, start
+        placed.append(((page, top, left), segment))
+    return [segment for _, segment in sorted(placed, key=lambda item: item[0])]
 
 
 def _sections(
@@ -312,7 +327,7 @@ def _sections(
             title,
             tuple(
                 _join(line.text for line in segment)
-                for segment in sorted(found.values(), key=_position)
+                for segment in _in_rows(found.values())
             ),
         )
         for (_, section, _), title, found in zip(
