@@ -73,15 +73,36 @@ docker run -d --name directive-copilot-db -p 127.0.0.1:55432:5432 \
 export DATABASE_URL=postgresql+psycopg://copilot:copilot@127.0.0.1:55432/copilot
 
 uv run python -m copilot.migrate    # if refused, the database is still starting
+
+# Ingest the PDFs in data/raw/ and search them. The fake embedder needs no model
+# gateway and matches shared words, not meaning.
+LLM_PROVIDER=fake EMBED_MODEL_NAME=fake uv run python -m copilot.ingest
+LLM_PROVIDER=fake EMBED_MODEL_NAME=fake uv run python -m copilot.search \
+  "Who must be notified before flaring?"
+
 uv run fastapi dev copilot/api.py   # API on :8000
 npm --prefix web run dev            # in another shell; Vite proxies to the API
 
 docker rm -f -v directive-copilot-db   # when done
 ```
 
-Configuration is environment variables only, and `DATABASE_URL` is the only
-required one. The Config section of [PLAN.md](PLAN.md#config) also lists what
-later features add.
+Configuration is environment variables only. The app and the migration need
+only `DATABASE_URL`; ingest and search also need `EMBED_MODEL_NAME` and, unless
+`LLM_PROVIDER=fake`, `LLM_BASE_URL` and `LLM_API_KEY`. The Config section of
+[PLAN.md](PLAN.md#config) lists the rest, including what later features add.
+
+Chunks from two embedding models never share a table: to switch from fake to
+real embeddings, start with a fresh database.
+
+## Source documents
+
+The PDFs in `data/raw/` are published by the
+[Alberta Energy Regulator](https://www.aer.ca) (AER), downloaded from aer.ca.
+The MIT license of this repository does not cover them. The AER permits
+non-commercial reproduction with the AER credited as the source
+([copyright and disclaimer](https://www.aer.ca/copyright-and-disclaimer)).
+This project is not affiliated with or endorsed by the AER, and its copies are
+not official versions.
 
 ## Checks
 
@@ -113,7 +134,7 @@ which deploys the app.
 
    ```bash
    git switch main && git pull
-   git tag v0.1.0 && git push origin v0.1.0
+   git tag v0.2.0 && git push origin v0.2.0
    ```
 
 3. Check the package's visibility on GitHub and make it public if it is not:

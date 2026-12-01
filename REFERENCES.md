@@ -20,9 +20,9 @@ Sources behind the design of Directive Copilot, grouped by topic. Each entry has
   https://www.aer.ca/node/4259
 - **Directive 017: Measurement Requirements for Oil and Gas Operations** (directive page). The second suggested corpus.
   https://www.aer.ca/node/494
-- **Directive 017 (PDF, December 2024 edition).**
+- **Directive 017 (PDF, September 2026 edition, released 2026-09-28).** The file to ingest.
   https://static.aer.ca/prd/documents/directives/Directive017.pdf
-- **Bulletin 2024-34: New Edition of Directive 017 and Directive 042.** What changed in the current edition.
+- **Bulletin 2024-34: New Edition of Directive 017 and Directive 042.** Describes the previous (December 2024) edition, not the ingested one.
   https://www.aer.ca/node/4587
 - **IEA policy database: AER Directive 060.** A neutral third-party summary of the directive's scope.
   https://www.iea.org/policies/8712-alberta-aer-directive-060-upstream-petroleum-industry-flaring-incinerating-and-venting-upstream-provisions
