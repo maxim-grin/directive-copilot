@@ -88,3 +88,47 @@ def test_probes_during_a_hung_check_queue_nothing(
     monkeypatch.setattr(db, "READY_TIMEOUT_S", 5)
     assert db.database_ready(URL)
     assert len(submitted) == 2
+
+
+# The driver quotes the host or database it was given, which after an unescaped
+# "@" is the rest of the password. Only its words before the first quote are safe.
+@pytest.mark.parametrize(
+    ("refusal", "kept"),
+    [
+        (
+            "failed to resolve host 'S3CRET@db.invalid': Name or service not known",
+            "failed to resolve host",
+        ),
+        (
+            'connection to server at "S3" (10.0.0.1), port 5432 failed: FATAL:  '
+            'database "CRET@db.invalid:5432/copilot" does not exist',
+            "connection to server at",
+        ),
+    ],
+)
+def test_an_unescaped_at_sign_keeps_only_the_words_before_a_quote(
+    refusal: str, kept: str
+) -> None:
+    url = "postgresql+psycopg://copilot:pa@S3CRET@db.invalid:5432/copilot"
+    summary = db.error_summary(
+        url, OperationalError("SELECT 1", {}, Exception(refusal))
+    )
+    assert summary.startswith(f"OperationalError: {kept} (rest withheld")
+    assert "S3" not in summary and "CRET" not in summary
+    assert "%40" in summary
+
+
+# With nothing quoted there is no telling which words came from the password.
+def test_an_unescaped_at_sign_and_nothing_quoted_withholds_the_whole_message() -> None:
+    url = "postgresql+psycopg://copilot:pa@S3CRET@db.invalid:5432/copilot"
+    refusal = Exception("no route to S3CRET")
+    summary = db.error_summary(url, OperationalError("SELECT 1", {}, refusal))
+    assert summary.startswith("OperationalError (message withheld")
+    assert "S3CRET" not in summary
+
+
+def test_an_encoded_at_sign_keeps_the_driver_message_without_the_password() -> None:
+    url = "postgresql+psycopg://copilot:pa%40S3CRET@db.invalid:5432/copilot"
+    refusal = Exception("password pa@S3CRET refused")
+    summary = db.error_summary(url, OperationalError("SELECT 1", {}, refusal))
+    assert summary == "password *** refused"

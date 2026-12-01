@@ -1,6 +1,7 @@
 """Database engine and readiness check."""
 
 import logging
+import re
 import threading
 from concurrent.futures import Future, ThreadPoolExecutor
 from functools import lru_cache
@@ -83,6 +84,21 @@ def error_summary(url: str, exc: Exception) -> str:
     # pieces of the URL, password included.
     if not isinstance(exc, DBAPIError):
         return type(exc).__name__
+    if url.count("@") > 1:
+        return _misread_url_summary(exc)
     password = make_url(url).password
     message = str(exc.orig)
     return message.replace(str(password), "***") if password else message
+
+
+def _misread_url_summary(exc: DBAPIError) -> str:
+    """Describe ``exc`` without any value the driver took from the URL."""
+    # The password is read up to the first "@", so the rest of it becomes the
+    # host or database name: masking cannot find it, but the driver quotes it.
+    parts = re.split("['\"]", str(exc.orig), maxsplit=1)
+    words = parts[0].strip() if len(parts) > 1 else ""
+    kept = f": {words} (rest" if words else " (message"
+    return (
+        f"{type(exc).__name__}{kept} withheld: DATABASE_URL holds more than one "
+        "'@'; write one inside the password as %40)"
+    )
