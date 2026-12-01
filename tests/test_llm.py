@@ -195,6 +195,14 @@ def test_silent_gateway_times_out(gateway: Gateway) -> None:
         client(gateway.url, timeout=0.2).embed(["a"])
 
 
+def test_a_slow_embedder_has_ten_minutes_per_request() -> None:
+    embedder = get_embedder(
+        Settings(llm_base_url="http://litellm:4000", llm_api_key=SecretStr("k"))
+    )
+    assert isinstance(embedder, OpenAIEmbedder)
+    assert embedder.timeout == 600
+
+
 def test_get_embedder_names_the_missing_variable() -> None:
     with pytest.raises(ValueError, match="LLM_BASE_URL"):
         get_embedder(

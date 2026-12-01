@@ -53,8 +53,10 @@ class FakeEmbedder:
 class OpenAIEmbedder:
     """Embeds through an OpenAI-compatible ``/v1/embeddings`` endpoint."""
 
+    # A CPU embedder's speed is unmeasured, and a timeout throws away the whole
+    # file's vectors; the Job's deadline already bounds a hang.
     def __init__(
-        self, base_url: str, api_key: str, model: str, dim: int, timeout: float = 120
+        self, base_url: str, api_key: str, model: str, dim: int, timeout: float = 600
     ) -> None:
         """Call ``model`` at ``base_url``, expecting vectors of length ``dim``."""
         self.url = base_url.rstrip("/") + "/v1/embeddings"
