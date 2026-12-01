@@ -14,6 +14,8 @@ from copilot.settings import Settings
 
 # Enough for a gateway's reason without burying the log in an echoed input.
 ERROR_BODY_LIMIT = 500
+# Someone is waiting on a query, so a hung or busy gateway must be told early.
+QUERY_TIMEOUT_S = 30.0
 
 
 class EmbeddingError(Exception):
@@ -56,10 +58,13 @@ class FakeEmbedder:
 class OpenAIEmbedder:
     """Embeds through an OpenAI-compatible ``/v1/embeddings`` endpoint."""
 
-    # A CPU embedder's speed is unmeasured, and a timeout throws away the whole
-    # file's vectors; the Job's deadline already bounds a hang.
     def __init__(
-        self, base_url: str, api_key: str, model: str, dim: int, timeout: float = 600
+        self,
+        base_url: str,
+        api_key: str,
+        model: str,
+        dim: int,
+        timeout: float = QUERY_TIMEOUT_S,
     ) -> None:
         """Call ``model`` at ``base_url``, expecting vectors of length ``dim``."""
         self.url = base_url.rstrip("/") + "/v1/embeddings"
@@ -123,10 +128,11 @@ class OpenAIEmbedder:
         return f": {body[:ERROR_BODY_LIMIT]}" if body else ""
 
 
-def get_embedder(settings: Settings) -> Embedder:
+def get_embedder(settings: Settings, timeout: float = QUERY_TIMEOUT_S) -> Embedder:
     """Return the embedder ``LLM_PROVIDER`` names.
 
-    Raises ``ValueError`` naming the variable if ``openai_compatible`` lacks one.
+    ``timeout`` is how long the gateway may stay silent, in seconds. Raises
+    ``ValueError`` naming the variable if ``openai_compatible`` lacks one.
     """
     if settings.llm_provider == "fake":
         return FakeEmbedder(settings.embed_dim)
@@ -139,4 +145,5 @@ def get_embedder(settings: Settings) -> Embedder:
         settings.llm_api_key.get_secret_value(),
         settings.embed_model,
         settings.embed_dim,
+        timeout,
     )

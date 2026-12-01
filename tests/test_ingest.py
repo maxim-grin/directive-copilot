@@ -6,6 +6,8 @@ import pytest
 from pdf_fixture import directive_pdf
 
 from copilot.ingest import main
+from copilot.llm import Embedder
+from copilot.settings import Settings
 
 
 @pytest.fixture(autouse=True)
@@ -62,3 +64,18 @@ def test_main_keeps_a_malformed_database_url_out_of_the_log(
     assert main([str(directive_pdf(tmp_path / "good.pdf"))]) != 0
     assert "ValueError" in caplog.text
     assert "s3cret" not in caplog.text
+
+
+# A timeout discards the whole file's vectors, and a CPU embedder may be slow.
+def test_main_gives_each_batch_ten_minutes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[float] = []
+
+    def record(settings: Settings, timeout: float) -> Embedder:
+        asked.append(timeout)
+        raise ValueError("stop before any database work")
+
+    monkeypatch.setattr("copilot.ingest.get_embedder", record)
+    assert main([str(directive_pdf(tmp_path / "good.pdf"))]) != 0
+    assert asked == [600]
