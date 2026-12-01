@@ -73,3 +73,22 @@ def test_chunks_never_cross_sections() -> None:
     for chunk in chunks:
         owner = first_whole if chunk.section == "1" else second_whole
         assert chunk.text in owner
+
+
+def test_a_split_after_a_double_space_still_overlaps_the_next_slice() -> None:
+    text = "a" * 1000 + "  " + "b" * 5000
+
+    chunks = chunk_sections([section("1", text)])
+
+    assert chunks[0].text == "a" * 1000
+    assert chunks[1].text.startswith("a" * 399)
+
+
+def test_the_next_slice_starts_at_a_word_exactly_cut_minus_overlap() -> None:
+    # Cut at 1001; the word at 601 is exactly 400 before it, and a nearer
+    # word at 802 must not win.
+    text = "a" * 600 + " " + "c" * 200 + " " + "e" * 199 + " " + "b" * 5000
+
+    chunks = chunk_sections([section("1", text)])
+
+    assert chunks[1].text.startswith("c" * 200 + " " + "e")

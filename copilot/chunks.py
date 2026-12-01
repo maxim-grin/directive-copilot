@@ -71,10 +71,10 @@ def _cut(text: str, start: int) -> int:
 def _next_start(text: str, cut: int) -> int:
     """Return where the slice after one ending at ``cut`` starts.
 
-    It starts just after the first space or newline within OVERLAP_CHARS before
-    ``cut``, so the overlap never exceeds OVERLAP_CHARS and never splits a word.
+    It is the first position p with cut - OVERLAP_CHARS <= p < cut that follows a
+    space or newline, so the overlap is 1 to OVERLAP_CHARS and no word is split.
     """
-    for index in range(cut - OVERLAP_CHARS, cut):
+    for index in range(cut - OVERLAP_CHARS - 1, cut - 1):
         if text[index] in " \n":
             return index + 1
     return cut - OVERLAP_CHARS
