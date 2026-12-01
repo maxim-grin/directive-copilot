@@ -1,14 +1,18 @@
 """Parsing directive PDFs into sections."""
 
 import re
+from collections.abc import Iterator, Sequence
 from datetime import date
 from hashlib import sha256
 from pathlib import Path
 
 import pytest
-from pdf_fixture import Text, directive_pdf, write_pdf
+from pdf_fixture import Image, Text, directive_pdf, write_pdf
+from pdfminer.high_level import extract_pages
+from pdfminer.layout import LTContainer, LTImage
 
 from copilot.parse import (
+    LIST_NUMBERS,
     Directive,
     ParseError,
     Section,
@@ -31,7 +35,7 @@ INTRO = heading("1", "Introduction", 100)
 
 def build(
     tmp_path: Path,
-    *pages: list[Text],
+    *pages: Sequence[Text | Image],
     outline: list[tuple[str, int]] = OUTLINE,
     cover: list[Text] = COVER,
 ) -> Path:
@@ -248,6 +252,58 @@ def test_raised_symbols_are_left_alone(tmp_path: Path) -> None:
     assert boxes(parse_pdf(build(tmp_path, page)))["1"] == ("Limit*",)
 
 
+PIXELS = b"\x00\x80\xff"
+# Beside the start of a line whose baseline is at 130.
+NUMBER = Image(99, 121, PIXELS)
+ITEM = Text(117, 130, "Common ownership.")
+
+
+@pytest.fixture
+def known_number(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(LIST_NUMBERS, sha256(PIXELS).hexdigest(), "7)")
+
+
+@pytest.mark.usefixtures("known_number")
+def test_a_list_number_drawn_as_an_image_starts_its_items_line(
+    tmp_path: Path,
+) -> None:
+    page: list[Text | Image] = [*INTRO, ITEM, NUMBER, Text(117, 143, "More of it.")]
+    assert boxes(parse_pdf(build(tmp_path, page)))["1"] == (
+        "7) Common ownership. More of it.",
+    )
+
+
+def test_an_unknown_list_number_image_fails_naming_file_and_page(
+    tmp_path: Path,
+) -> None:
+    # A new edition's bitmaps must not drop numbers without anyone noticing.
+    path = build(tmp_path, [*INTRO, ITEM, NUMBER])
+    with pytest.raises(ParseError, match=r"^test\.pdf: page 2: unknown list-number"):
+        parse_pdf(path)
+
+
+@pytest.mark.usefixtures("known_number")
+def test_a_list_number_with_no_line_beside_it_fails(tmp_path: Path) -> None:
+    path = build(tmp_path, [*INTRO, NUMBER, Text(117, 200, "Far below.")])
+    with pytest.raises(ParseError, match=r"page 2: list number 7\) has no line"):
+        parse_pdf(path)
+
+
+@pytest.mark.parametrize(
+    "image",
+    [
+        Image(99, 121, PIXELS, width=300),
+        Image(99, 121, PIXELS, height=90),
+        Image(300, 121, PIXELS),
+        Image(99, 400, PIXELS),
+    ],
+    ids=["wide", "tall", "far from any line", "alone on its row"],
+)
+def test_images_unlike_a_list_number_are_ignored(tmp_path: Path, image: Image) -> None:
+    page: list[Text | Image] = [*INTRO, ITEM, image]
+    assert boxes(parse_pdf(build(tmp_path, page)))["1"] == ("Common ownership.",)
+
+
 def test_outline_entry_without_a_heading_fails_naming_it(tmp_path: Path) -> None:
     path = build(tmp_path, INTRO, outline=[*OUTLINE, ("1.2 Missing", 1)])
     with pytest.raises(ParseError, match=r"1\.2"):
@@ -389,3 +445,55 @@ def test_real_values_in_one_box_keep_their_columns(measurement: Directive) -> No
     text = " ".join(boxes(measurement)["4.3.6.2"])
     assert "N/A 1.0007 0.9981 0.9981" in text
     assert "31.175 31.179" in text
+
+
+def test_real_list_numbers_come_before_their_items(measurement: Directive) -> None:
+    [section] = [s for s in measurement.sections if s.section == "5.5.3.1"]
+    text = "\n".join(section.boxes)
+    # As the section's "criteria listed in nos. 1 to 8" and "1 to 12" refer to them.
+    items = [
+        "1) Volumetric criteria",
+        "2) All proration wells",
+        "3) The gas and liquid phases",
+        "4) Gas volumes received",
+        "5) If the tied-in measured gas sources",
+        "6) In the case of an oil battery or a gas proration",
+        "7) In the case of an oil battery, the monthly liquid",
+        "8) Oil or oil emulsion",
+        "9) Single point measurement uncertainty",
+        "10) EFM must be installed",
+        "11) Gas proration factor targets",
+        "12) Potential reservoir engineering",
+    ]
+    found = [text.find(item) for item in items]
+    assert -1 not in found
+    assert found == sorted(found)
+
+
+def images(item: object) -> Iterator[LTImage]:
+    if isinstance(item, LTImage):
+        yield item
+    elif isinstance(item, LTContainer):
+        for child in item:
+            yield from images(child)
+
+
+def test_real_every_list_number_image_is_recovered(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    path = RAW / "Directive017.pdf"
+    # The text has its own "1)", so the images' labels get a mark to be counted by.
+    for digest in LIST_NUMBERS:
+        monkeypatch.setitem(LIST_NUMBERS, digest, "\N{SECTION SIGN}#")
+    # Every image smaller than a few characters in this file is a list number.
+    drawn = sum(
+        image.width < 20 and image.height < 15
+        for page in extract_pages(path)
+        for image in images(page)
+    )
+    recovered = sum(
+        text.count("\N{SECTION SIGN}#")
+        for section in parse_pdf(path).sections
+        for text in (section.heading, *section.boxes)
+    )
+    assert recovered == drawn == 218

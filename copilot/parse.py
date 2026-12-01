@@ -4,18 +4,25 @@ import hashlib
 import re
 from bisect import bisect_right
 from collections import Counter
-from collections.abc import Iterable
-from dataclasses import dataclass
+from collections.abc import Iterable, Iterator
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from itertools import groupby
 from pathlib import Path
 
 from pdfminer.high_level import extract_pages
-from pdfminer.layout import LTChar, LTTextContainer, LTTextLine
+from pdfminer.layout import (
+    LTChar,
+    LTContainer,
+    LTImage,
+    LTPage,
+    LTTextContainer,
+    LTTextLine,
+)
 from pdfminer.pdfdocument import PDFDocument, PDFNoOutlines
 from pdfminer.pdfpage import PDFPage
 from pdfminer.pdfparser import PDFParser
-from pdfminer.pdftypes import resolve1, str_value
+from pdfminer.pdftypes import resolve1, str_value, stream_value
 from pdfminer.psparser import PSLiteral, literal_name
 from pdfminer.utils import decode_text
 
@@ -26,6 +33,35 @@ MARGIN = 50
 SAME_ROW = 3
 # How far below the line before it a wrapped heading title continues.
 TITLE_LEADING = 15
+# Directive 017 draws many list numbers as images, about 10.6 pt high, 8 to 14 pt
+# wide and at most 9 pt before their item's text.
+NUMBER_WIDTHS = (6.0, 16.0)
+NUMBER_HEIGHTS = (9.5, 12.0)
+NUMBER_GAP = 20
+# SHA-256 of the pixels each number shows (the soft mask, if the image has one:
+# the image itself is a flat colour), read off the rendered bitmaps.
+LIST_NUMBERS = {
+    "c3364a97aa7c10b6bf694f881be95aded439c19bb9a82a6ae8b15af92ade5f15": "1)",
+    "dcafd9eaeb51e27d662d1809f860b3684e55dac6486fb1bfb9b4d7bef4eab993": "2)",
+    "4931a78b83e1573e71387712cf33502bf547b11f5bf1c9988bafa1d1ba4b759d": "2)",
+    "46fadbb61acbe5be043bfcef31b2338ac62d55ad8aab8d0696ce2e6434486f4f": "2)",
+    "ccc84076b508fefd2add07aaf93b715169901ad155eae06be77244263fedf210": "3)",
+    "379d2e5f1ef424cf557dd4278bc655ee8751333f33faeae5e7983b12e504d4f8": "3)",
+    "7f853ff0a0bbc0f98c5867058ea25782efc163479bd34103c422fb81391ca024": "3)",
+    "7eca0d39af2e57b17aea9c479a1c46bbe5a285985071502ac62b84429320262d": "4)",
+    "6b60b15d0dd4f7f62c0b7db2ae60b36385e096597f40c0ad7fd42248d9359149": "5)",
+    "b2b671e3248600f9ed362395517ca86d3891fec5ed155922bebbfab12a0d71a9": "5)",
+    "638ed1b7d0b613c852369094bdea82ba9340cf09194909faf61911e74936ddfc": "6)",
+    "0d0cefb0ebfe10f6184895ceca9879ee251d0a9520e727f2438c82a6891a8f0a": "7)",
+    "6b729274c4952858b30d9f1835e901cc402c47fa786a2079f2292c1370360d8f": "8)",
+    "633252623ddfd9a31ef5dab28da832ee5aa4560f3e3a0477d1141cd75b212108": "8)",
+    "485a6c27965a95f3d58bb30ad73345ff1dd1fa4ab2e544ce322d34ae5d3ad738": "9)",
+    "3defcb359d7c67fb3d78ae6a4dc43adb16d836db1959794bc24cea342c3909e2": "9)",
+    "14c8167e9fc16a2998a31ebd0cd8ef1a5eefcfc5f909342eaa5ed98dd5c734f0": "10)",
+    "8499579f61adf97d426f9b53a03f54057b35625ff86db1dab4f0469a80e1ce4b": "11)",
+    "05f92ea26405fc4006215045f4edfe85860f7f36ebade23ce3f66da0a4d1fc3b": "11)",
+    "5f0daf37757bf6dca9c1a89c4d706e1c8a7d209e1994a6f18c4b034ea4ba69ea": "12)",
+}
 
 
 class ParseError(Exception):
@@ -136,6 +172,7 @@ def _read_lines(path: Path) -> tuple[str, list[_Line]]:
     lines = []
     for index, page in enumerate(extract_pages(path)):
         boxes = (item for item in page if isinstance(item, LTTextContainer))
+        found: list[_Line] = []
         for number, box in enumerate(boxes):
             if index == 0:
                 cover += box.get_text()
@@ -151,7 +188,7 @@ def _read_lines(path: Path) -> tuple[str, list[_Line]]:
                 if not chars:
                     continue
                 first = chars[0]
-                lines.append(
+                found.append(
                     _Line(
                         page=index,
                         box=number,
@@ -162,7 +199,53 @@ def _read_lines(path: Path) -> tuple[str, list[_Line]]:
                         text=_mark_powers(line, chars),
                     )
                 )
+        _add_list_numbers(page, index + 1, found)
+        lines += found
     return cover, lines
+
+
+def _images(item: object) -> Iterator[LTImage]:
+    """Yield every image in ``item``, however deep in figures."""
+    if isinstance(item, LTImage):
+        yield item
+    elif isinstance(item, LTContainer):
+        for child in item:
+            yield from _images(child)
+
+
+def _add_list_numbers(page: LTPage, number: int, lines: list[_Line]) -> None:
+    """Write each list number drawn as an image before the text of its item's line.
+
+    Changes ``lines``, those of page ``number``. Raises ``ParseError`` for a known
+    number with no line beside it, and for an unknown image that has a number's
+    size and a line beside it. Other images are ignored.
+    """
+    for image in _images(page):
+        if not (
+            NUMBER_WIDTHS[0] <= image.width <= NUMBER_WIDTHS[1]
+            and NUMBER_HEIGHTS[0] <= image.height <= NUMBER_HEIGHTS[1]
+        ):
+            continue
+        top = page.height - image.y1
+        beside = [
+            (line.x0 - image.x1, index)
+            for index, line in enumerate(lines)
+            if abs(line.top - top) <= SAME_ROW and 0 < line.x0 - image.x1 <= NUMBER_GAP
+        ]
+        mask = image.stream.get("SMask")
+        pixels = (stream_value(mask) if mask else image.stream).get_data()
+        digest = hashlib.sha256(pixels).hexdigest()
+        label = LIST_NUMBERS.get(digest)
+        if beside and label:
+            index = min(beside)[1]
+            lines[index] = replace(lines[index], text=f"{label} {lines[index].text}")
+        # Ignoring either would drop a number the text may refer to.
+        elif beside:
+            raise ParseError(f"page {number}: unknown list-number image {digest}")
+        elif label:
+            raise ParseError(
+                f"page {number}: list number {label} has no line beside it"
+            )
 
 
 def _mark_powers(line: LTTextLine, chars: list[LTChar]) -> str:

@@ -16,9 +16,20 @@ class Text:
     size: float = 11
 
 
+@dataclass(frozen=True)
+class Image:
+    """A grey one-pixel-per-byte bitmap; ``y`` is its top, from the page's top."""
+
+    x: float
+    y: float
+    pixels: bytes
+    width: float = 9
+    height: float = 10.56
+
+
 def write_pdf(
     path: Path,
-    pages: list[list[Text]],
+    pages: Sequence[Sequence[Text | Image]],
     title: str,
     outline: list[tuple[str, int]],
 ) -> Path:
@@ -52,19 +63,36 @@ def write_pdf(
         )
     font_refs = " ".join(f"/{key} {ref} 0 R" for key, ref in resources.items())
     page_refs = []
-    for runs in pages:
-        stream = "".join(
-            f"BT /{r.font} {r.size} Tf 1 0 0 1 {r.x} {792 - r.y} Tm "
-            f"{literal(r.text)} Tj ET\n"
-            for r in runs
-        ).encode("cp1252")
+    for shown in pages:
+        drawn: list[str] = []
+        images: list[str] = []
+        for r in shown:
+            if isinstance(r, Text):
+                drawn.append(
+                    f"BT /{r.font} {r.size} Tf 1 0 0 1 {r.x} {792 - r.y} Tm "
+                    f"{literal(r.text)} Tj ET\n"
+                )
+                continue
+            ref = add(
+                b"<< /Type /XObject /Subtype /Image /Width %d /Height 1 "
+                b"/ColorSpace /DeviceGray /BitsPerComponent 8 /Length %d >>\n"
+                b"stream\n%s\nendstream" % (len(r.pixels), len(r.pixels), r.pixels)
+            )
+            name = f"Im{len(images)}"
+            images.append(f"/{name} {ref} 0 R")
+            drawn.append(
+                f"q {r.width} 0 0 {r.height} {r.x} {792 - r.y - r.height} cm "
+                f"/{name} Do Q\n"
+            )
+        stream = "".join(drawn).encode("cp1252")
         content = add(
             b"<< /Length %d >>\nstream\n%s\nendstream" % (len(stream), stream)
         )
         page_refs.append(
             add(
                 f"<< /Type /Page /Parent {tree} 0 R /MediaBox [0 0 612 792] "
-                f"/Resources << /Font << {font_refs} >> >> /Contents {content} 0 R >>"
+                f"/Resources << /Font << {font_refs} >> "
+                f"/XObject << {' '.join(images)} >> >> /Contents {content} 0 R >>"
             )
         )
     items = [add("") for _ in outline]
