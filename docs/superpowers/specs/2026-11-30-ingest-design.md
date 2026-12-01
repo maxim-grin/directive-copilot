@@ -184,8 +184,9 @@ With no paths, every PDF in the packaged `data/raw/`.
 1. Refuse, before any work, if `chunks` holds another `embed_model`.
 2. Per file: skip as unchanged if the stored hash matches.
 3. Refuse an edition older than the stored one.
-4. Parse and embed everything, then in one transaction delete the directive's
-   old rows and insert the new ones.
+4. Parse and embed everything, then in one transaction take an advisory lock,
+   repeat the model and edition refusals (two Jobs can overlap), delete the
+   directive's old rows and insert the new ones.
 5. Log directive, edition, section and chunk counts, and duration.
 
 `--force` re-ingests an unchanged file and accepts an older edition: it is how a
