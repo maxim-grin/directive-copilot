@@ -1,4 +1,5 @@
-# One image for the app and the migration (`python -m copilot.migrate`).
+# One image for the app and the commands: `python -m copilot.migrate`,
+# `copilot.ingest` and `copilot.search`.
 
 FROM node:22.23.5-trixie-slim AS web
 WORKDIR /web
@@ -20,9 +21,10 @@ RUN uv sync --frozen --no-dev
 FROM python:3.12.16-slim-trixie
 WORKDIR /app
 COPY --from=deps /app/.venv .venv
-# Source layout, not an installed package: the app finds web/dist and the
-# migrations by paths relative to copilot/.
+# Source layout, not an installed package: web/dist, the migrations and the
+# PDFs are found by paths relative to copilot/.
 COPY copilot copilot
+COPY data/raw data/raw
 COPY --from=web /web/dist web/dist
 ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1
 # Numeric, so Kubernetes can check runAsNonRoot.

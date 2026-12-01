@@ -76,6 +76,7 @@ The same two models run in both environments, so the homelab-vs-Azure comparison
 | Orchestration | LangGraph (with a Postgres checkpointer for human-in-the-loop interrupts) |
 | LLM / embeddings | `llm.py` adapter: `openai_compatible` (LiteLLM, in both environments) or `fake` (tests) |
 | Judge | `Judge` interface with two implementations: LLM judge (default; Claude Haiku 5.5 via the `judge` alias) and GLiNER2.5-Decide behind a small in-cluster service |
+| PDF parsing | `pdfminer.six`; sections found by heading font and margin, checked against the PDF outline; chunks of at most 3,200 characters |
 | Storage | PostgreSQL 16 + pgvector |
 | UI | React + TypeScript SPA (Vite), TanStack Query, React Router; built to static files and served by FastAPI |
 | API types | Generate a TS client from FastAPI's OpenAPI schema (`openapi-typescript`) so types stay in sync |
@@ -222,12 +223,26 @@ SPA routes (client-side): `/` (ask), `/review`, `/evals`, `/costs`, `/runs/:id`.
 
 ## Ingestion
 
-`python -m copilot.ingest data/raw/*.pdf` (runs as the `ingest` Job in both environments)
+`python -m copilot.ingest [--force] [paths…]` (the `ingest` Job in both environments, started by hand: [ADR 0010](docs/decisions/0010-ingest-is-started-by-hand.md)). With no paths it takes every PDF in `data/raw/`.
 
-1. Extract text with `pymupdf`.
-2. Split on section headings (e.g. regex for `^\d+(\.\d+)*\s` patterns), then sub-chunk to about 800 tokens with overlap and keep `section` + `heading` metadata.
-3. Record `edition_date` (from the PDF's front page: "Release date") and a `sha256` of the file.
-4. Embed and upsert. Ingestion is idempotent: re-running with the same file and embedding model is a no-op, and a new edition of a directive replaces the old one's chunks.
+1. **Refuse** to start if `chunks` holds another `embed_model`.
+2. **Skip** a file whose `sha256` is already stored with chunks; **refuse** an edition older than the stored one.
+3. **Parse** with `pdfminer.six`:
+   - Directive number and title come from the PDF's title, `edition_date` from "Release date:" on page 1.
+   - A heading is an Arial line of at least 9.9 pt that starts with a section number at most 105 pt from the left, or an Arial "Appendix N" line of at least 10.9 pt. A title beside the number on the same row (any size) or wrapped below it (same size) is joined.
+   - Text from the heading of section 1 on is kept, without lines within 50 pt of the top or bottom of a page. It belongs to the nearest heading above it by page and height.
+   - Boxes, and the lines inside a box, are ordered by page, row (tops within 3 pt) and left edge, because the library's order reads down table columns. Lines of a box are joined with a space (none after a trailing hyphen), boxes with a newline. Tables stay plain text.
+   - List numbers that 017 draws as images are recognised by a digest of the bitmap and written before their item's line (`1) text`). An unknown bitmap of that size beside a line, or a known one without a line, fails the file.
+   - A number under 0.8 of its line's usual size and raised more than 1.5 pt is written `^n` (`10^3 m^3`).
+   - The file fails if a numbered or appendix outline entry has no heading, or a section number repeats.
+4. **Chunk** each section on its own: at most 3,200 characters (about 800 tokens), longer ones split at a box, sentence or word boundary with about 400 characters of overlap.
+5. **Embed** every chunk (document prefix, directive, section, heading, then the text), then **replace** in one transaction: take an advisory lock, repeat the model and edition refusals (two Jobs can overlap), delete the directive's old rows and insert the new ones.
+
+Known limits: text inside images (formulas, 060's permit decision tree, other figures) is not extracted; 060 Appendix 1 has two columns, so wrapped terms are split around their definitions; a table whose column is one text box is stored column by column (017 Table 6.2).
+
+A second run with the same files and model changes nothing, and a new edition replaces the old one's chunks. `--force` ingests an unchanged file again and accepts an older edition (how a parser or prefix change reaches stored chunks); it never mixes models. A failure exits non-zero and leaves that directive as it was.
+
+`python -m copilot.search "<question>" [--k 5]` prints the stored chunks nearest to a question by cosine distance, to check what was ingested.
 
 ## Evaluation
 
@@ -328,7 +343,10 @@ copilot/
   db.py           # SQLAlchemy / psycopg engine + readiness check
   migrate.py      # python -m copilot.migrate: upgrade the database
   migrations/     # alembic env.py + versions/
-  ingest.py
+  parse.py        # directive PDF -> numbered sections
+  chunks.py       # sections -> overlapping chunks
+  ingest.py       # python -m copilot.ingest: parse, chunk, embed, replace
+  search.py       # python -m copilot.search: nearest chunks to a question
   evals.py        # runner, fact checks, judge + profile comparison
   usage.py        # UsageTracker callback + price lookup
   costs.py        # infra cost refresh (estimate or Azure Cost Management)
@@ -387,7 +405,10 @@ LLM_BASE_URL=http://litellm:4000  # LiteLLM in both environments
 LLM_API_KEY=...                   # LiteLLM master key (provider keys live in LiteLLM's Secret)
 CHAT_MODEL=chat                   # LiteLLM alias; chat-dev while building (free model)
 EMBED_MODEL=embed                 # LiteLLM alias
-EMBED_DIM=768                     # must match EMBED_MODEL (1536 on Azure)
+EMBED_MODEL_NAME=nomic-embed-text:v1.5  # model behind the alias, stored on each chunk; ingest and search require it
+EMBED_DIM=768                     # default 768; must match EMBED_MODEL (1536 on Azure)
+EMBED_DOC_PREFIX="search_document: "    # default empty; nomic expects it; quote the trailing space
+EMBED_QUERY_PREFIX="search_query: "     # default empty; same
 
 CONFIDENCE_THRESHOLD=0.7
 JUDGE=llm                         # llm | decision | fake (tests)
