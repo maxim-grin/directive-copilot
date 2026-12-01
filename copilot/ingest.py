@@ -52,12 +52,12 @@ def ingest(
 ) -> list[Outcome]:
     """Store each file's directive, in order, and return one outcome per file.
 
-    A file already stored is ``"unchanged"`` and an edition older than the stored
-    one is refused, unless ``force``. Raises ``IngestError`` for a refusal,
-    including chunks stored under a model other than ``model_name``; also raises
-    ``ParseError``, ``EmbeddingError``, ``OSError`` and database errors. The file
-    that fails changes nothing; those before it stay stored. Runs on one database
-    replace one at a time, so a call waits while another is replacing.
+    A file already stored with chunks is ``"unchanged"`` and an edition older
+    than the stored one is refused, unless ``force``. Raises ``IngestError`` for a
+    refusal, including chunks stored under a model other than ``model_name``; also
+    raises ``ParseError``, ``EmbeddingError``, ``OSError`` and database errors. The
+    file that fails changes nothing; those before it stay stored. Runs on one
+    database replace one at a time, so a call waits while another is replacing.
     """
     engine = get_engine(database_url)
     with engine.connect() as connection:
@@ -113,7 +113,8 @@ def _ingest_file(
             ),
             {"sha256": file_sha256(path)},
         ).one_or_none()
-    if same and not force:
+    # A document that lost its chunks is not stored: search would find nothing.
+    if same and same[2] and not force:
         number, edition, count = same
         logger.info(
             "directive %s unchanged: edition %s, %d chunks, %.1f s",

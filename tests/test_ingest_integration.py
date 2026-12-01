@@ -168,6 +168,17 @@ def test_second_run_changes_nothing(db: str, old: Path) -> None:
     assert embedder.calls == []
 
 
+def test_an_unchanged_file_without_stored_chunks_is_ingested_again(
+    db: str, old: Path
+) -> None:
+    # Skipping it reported success while search said to run ingest.
+    run(db, old)
+    with get_engine(db).begin() as connection:
+        connection.execute(text("DELETE FROM chunks"))
+    assert run(db, old) == [Outcome("099", "ingested", 2)]
+    assert query(db, "SELECT count(*) FROM chunks") == ["2"]
+
+
 def test_force_ingests_an_unchanged_file_again(db: str, old: Path) -> None:
     run(db, old)
     before = {row[4] for row in stored(db)}
