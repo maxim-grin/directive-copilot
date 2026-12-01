@@ -99,8 +99,10 @@ real embeddings, start with a fresh database.
 The PDFs in `data/raw/` are published by the
 [Alberta Energy Regulator](https://www.aer.ca) (AER), downloaded from aer.ca.
 The MIT license of this repository does not cover them. The AER permits
-non-commercial reproduction with the AER credited as the source
-([copyright and disclaimer](https://www.aer.ca/copyright-and-disclaimer)).
+non-commercial reproduction with the AER credited as the source and due
+diligence to ensure accuracy
+([copyright and disclaimer](https://www.aer.ca/copyright-and-disclaimer));
+the reuse here is non-commercial and educational.
 This project is not affiliated with or endorsed by the AER, and its copies are
 not official versions.
 
