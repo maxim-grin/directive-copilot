@@ -1,7 +1,9 @@
 """Ingesting generated directives into a database each test creates and drops."""
 
 import logging
-from collections.abc import Sequence
+import time
+from collections.abc import Callable, Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from uuid import uuid4
 
@@ -12,7 +14,7 @@ from sqlalchemy import make_url, text
 from sqlalchemy.exc import DBAPIError
 
 from copilot.db import get_engine
-from copilot.ingest import IngestError, Outcome, ingest, main
+from copilot.ingest import LOCK_KEY, IngestError, Outcome, ingest, main
 from copilot.llm import EmbeddingError, FakeEmbedder
 from copilot.migrate import migrate
 from copilot.parse import ParseError
@@ -39,6 +41,18 @@ class Broken(FakeEmbedder):
 
     def embed(self, texts: Sequence[str]) -> list[list[float]]:
         raise EmbeddingError("gateway down")
+
+
+class Meanwhile(FakeEmbedder):
+    """An embedder during whose work something else happens to the database."""
+
+    def __init__(self, happens: Callable[[], object]) -> None:
+        super().__init__(8)
+        self.happens = happens
+
+    def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        self.happens()
+        return super().embed(texts)
 
 
 @pytest.fixture
@@ -225,6 +239,70 @@ def test_two_editions_in_one_run_keep_the_newer(db: str, old: Path, new: Path) -
         run(db, new, old)
     assert query(db, "SELECT edition_date FROM documents") == ["2031-06-01"]
     assert query(db, "SELECT text FROM chunks") == [NEW_BODY[0][2]]
+
+
+def test_another_models_chunks_stored_while_embedding_refuse_the_run(
+    db: str, old: Path, tmp_path: Path
+) -> None:
+    other = directive_pdf(tmp_path / "other.pdf", number="098")
+    theirs: list[tuple[object, ...]] = []
+
+    def other_run() -> None:
+        run(db, other, model="m2")
+        theirs.extend(stored(db))
+
+    with pytest.raises(IngestError, match="m2"):
+        ingest([old], db, Meanwhile(other_run), "m1", force=True)
+    assert len(theirs) == 2
+    assert stored(db) == theirs
+
+
+def test_a_newer_edition_stored_while_embedding_refuses_the_older_one(
+    db: str, old: Path, new: Path
+) -> None:
+    theirs: list[tuple[object, ...]] = []
+
+    def other_run() -> None:
+        run(db, new)
+        theirs.extend(stored(db))
+
+    with pytest.raises(IngestError, match="2030-05-04.*2031-06-01"):
+        ingest([old], db, Meanwhile(other_run), "m1")
+    assert len(theirs) == 1
+    assert stored(db) == theirs
+
+
+def test_force_replaces_a_newer_edition_stored_while_embedding(
+    db: str, old: Path, new: Path
+) -> None:
+    embedder = Meanwhile(lambda: run(db, new))
+    assert ingest([old], db, embedder, "m1", force=True) == [
+        Outcome("099", "ingested", 2)
+    ]
+    assert query(db, "SELECT edition_date FROM documents") == ["2030-05-04"]
+
+
+def test_a_run_waits_while_another_holds_the_replace_lock(db: str, old: Path) -> None:
+    waiting = (
+        "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted"
+        " AND database = (SELECT oid FROM pg_database"
+        " WHERE datname = current_database())"
+    )
+    with ThreadPoolExecutor() as pool:
+        # Closed before the pool, so a failed assert cannot leave the run waiting.
+        with get_engine(db).connect() as holder:
+            holder.execute(
+                text("SELECT pg_advisory_xact_lock(:key)"), {"key": LOCK_KEY}
+            )
+            result = pool.submit(run, db, old)
+            give_up = time.monotonic() + 10
+            while query(db, waiting) == ["0"] and not result.done():
+                assert time.monotonic() < give_up
+                time.sleep(0.05)
+            assert query(db, waiting) == ["1"]
+            assert not result.done()
+            assert query(db, "SELECT count(*) FROM documents") == ["0"]
+        assert result.result(timeout=10) == [Outcome("099", "ingested", 2)]
 
 
 def test_main_exits_zero_and_reports_each_directive(

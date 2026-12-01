@@ -12,18 +12,20 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from sqlalchemy import Engine, text
+from sqlalchemy import Connection, Engine, text
 
 from copilot.chunks import chunk_sections
 from copilot.db import error_summary, get_engine
 from copilot.llm import Embedder, EmbeddingError, get_embedder
-from copilot.parse import ParseError, file_sha256, parse_pdf
+from copilot.parse import Directive, ParseError, file_sha256, parse_pdf
 from copilot.settings import get_settings
 
 # Run as a script this module is ``__main__``, which names nothing in a log.
 logger = logging.getLogger("copilot.ingest")
 
 BATCH_SIZE = 16
+# Postgres advisory lock key; any number, as long as every run uses the same one.
+LOCK_KEY = 60_017
 RAW_DIR = Path(__file__).parents[1] / "data" / "raw"
 
 
@@ -54,21 +56,42 @@ def ingest(
     one is refused, unless ``force``. Raises ``IngestError`` for a refusal,
     including chunks stored under a model other than ``model_name``; also raises
     ``ParseError``, ``EmbeddingError``, ``OSError`` and database errors. The file
-    that fails changes nothing; those before it stay stored.
+    that fails changes nothing; those before it stay stored. Runs on one database
+    replace one at a time, so a call waits while another is replacing.
     """
     engine = get_engine(database_url)
     with engine.connect() as connection:
-        stored = connection.scalars(text("SELECT DISTINCT embed_model FROM chunks"))
-        others = sorted(set(stored) - {model_name})
-    # Vectors of two models are not comparable, so not even ``force`` mixes them.
-    if others:
-        raise IngestError(
-            f"chunks are embedded with {', '.join(others)}, not {model_name}"
-        )
+        _check_model(connection, model_name)
     return [
         _ingest_file(engine, path, embedder, model_name, doc_prefix, force)
         for path in paths
     ]
+
+
+def _check_model(connection: Connection, model_name: str) -> None:
+    """Raise ``IngestError`` if any chunk is stored under another model."""
+    stored = connection.scalars(text("SELECT DISTINCT embed_model FROM chunks"))
+    # Vectors of two models are not comparable, so not even ``force`` mixes them.
+    if others := sorted(set(stored) - {model_name}):
+        raise IngestError(
+            f"chunks are embedded with {', '.join(others)}, not {model_name}"
+        )
+
+
+def _check_edition(
+    connection: Connection, name: str, directive: Directive, force: bool
+) -> None:
+    """Raise ``IngestError`` if the stored edition is newer, unless ``force``."""
+    current = connection.scalar(
+        text("SELECT edition_date FROM documents WHERE directive = :directive"),
+        {"directive": directive.number},
+    )
+    if current and directive.edition_date < current and not force:
+        raise IngestError(
+            f"{name}: edition {directive.edition_date} of directive"
+            f" {directive.number} is older than the stored {current};"
+            " --force replaces it"
+        )
 
 
 def _ingest_file(
@@ -102,17 +125,9 @@ def _ingest_file(
         return Outcome(number, "unchanged", count)
 
     directive = parse_pdf(path)
+    # Also checked before embedding, so a refusal costs no model calls.
     with engine.connect() as connection:
-        current = connection.scalar(
-            text("SELECT edition_date FROM documents WHERE directive = :directive"),
-            {"directive": directive.number},
-        )
-    if current and directive.edition_date < current and not force:
-        raise IngestError(
-            f"{path.name}: edition {directive.edition_date} of directive"
-            f" {directive.number} is older than the stored {current};"
-            " --force replaces it"
-        )
+        _check_edition(connection, path.name, directive, force)
     chunks = chunk_sections(directive.sections)
     # Storing none would delete the directive's chunks and report success.
     if not chunks:
@@ -130,6 +145,13 @@ def _ingest_file(
     ]
     # One transaction, so queries see the old edition or the new, never a part.
     with engine.begin() as connection:
+        # Another run can commit while this one embeds, so only a check made while
+        # no one else can replace keeps its newer edition or its model's chunks.
+        connection.execute(
+            text("SELECT pg_advisory_xact_lock(:key)"), {"key": LOCK_KEY}
+        )
+        _check_model(connection, model_name)
+        _check_edition(connection, path.name, directive, force)
         connection.execute(
             text("DELETE FROM documents WHERE directive = :directive"),
             {"directive": directive.number},
