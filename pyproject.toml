@@ -1,7 +1,7 @@
 [project]
 name = "directive-copilot"
 # CI's `image` job checks that a `v*` tag matches this version.
-version = "0.2.0"
+version = "0.2.1"
 description = "RAG + human-in-the-loop Q&A over AER directives"
 readme = "README.md"
 requires-python = ">=3.12"
