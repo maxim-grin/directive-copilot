@@ -27,6 +27,8 @@ class Gateway:
     body: bytes = b""
     location: str | None = None
     silent: bool = False
+    length: int | None = None
+    hangs: bool = False
     release: threading.Event = field(default_factory=threading.Event)
     requests: list[tuple[str, str | None, bytes]] = field(default_factory=list)
 
@@ -50,9 +52,12 @@ def gateway() -> Iterator[Gateway]:
             if stub.location:
                 self.send_header("Location", stub.location)
                 stub.status, stub.location = 200, None
-            self.send_header("Content-Length", str(len(stub.body)))
+            length = len(stub.body) if stub.length is None else stub.length
+            self.send_header("Content-Length", str(length))
             self.end_headers()
             self.wfile.write(stub.body)
+            if stub.hangs:
+                stub.release.wait(10)
 
         # A followed 302 arrives as a GET.
         do_GET = do_POST
@@ -149,6 +154,49 @@ def test_http_error_names_the_status_without_the_key(gateway: Gateway) -> None:
         client(gateway.url, key="sk-secret").embed(["a"])
     assert "500" in str(caught.value)
     assert "sk-secret" not in str(caught.value)
+
+
+def test_http_error_says_what_the_gateway_said(gateway: Gateway) -> None:
+    gateway.status = 400
+    gateway.body = b'{"error": "input length exceeds\nthe context length"}'
+    with pytest.raises(EmbeddingError) as caught:
+        client(gateway.url).embed(["a"])
+    assert str(caught.value) == (
+        'embedding request failed: HTTP 400: {"error": "input length exceeds'
+        ' the context length"}'
+    )
+
+
+def test_a_long_error_body_is_cut_after_the_key_is_replaced(gateway: Gateway) -> None:
+    # Cutting first would leave the start of a key that straddles the limit.
+    gateway.status = 500
+    gateway.body = ("x" * 495 + SECRET + "y" * 5000).encode()
+    with pytest.raises(EmbeddingError) as caught:
+        client(gateway.url, key=SECRET).embed(["a"])
+    trace = "".join(traceback.format_exception(caught.value))
+    assert "sk-" not in trace
+    assert len(str(caught.value)) < 560
+    assert "x" * 495 in str(caught.value)
+
+
+@pytest.mark.parametrize("status", [401, 403])
+def test_a_refused_keys_error_body_is_left_out(gateway: Gateway, status: int) -> None:
+    # The gateway may echo the key masked, which replacing the key would miss.
+    gateway.status = status
+    gateway.body = b"Received API Key = sk-...cret"
+    with pytest.raises(EmbeddingError) as caught:
+        client(gateway.url, key=SECRET).embed(["a"])
+    assert str(caught.value) == f"embedding request failed: HTTP {status}"
+
+
+@pytest.mark.parametrize("hangs", [False, True], ids=["cut short", "stalls"])
+def test_an_error_body_that_cannot_be_read_still_names_the_status(
+    gateway: Gateway, hangs: bool
+) -> None:
+    gateway.status, gateway.body = 500, b"half"
+    gateway.length, gateway.hangs = 100, hangs
+    with pytest.raises(EmbeddingError, match="HTTP 500"):
+        client(gateway.url, timeout=0.2).embed(["a"])
 
 
 def test_unsendable_key_never_reaches_the_traceback(gateway: Gateway) -> None:

@@ -145,6 +145,20 @@ def test_chunks_are_embedded_in_batches_and_each_keeps_its_own_vector(
             assert sent.endswith(f"\n{nearest}")
 
 
+def test_each_batch_is_logged_before_it_is_embedded(
+    db: str,
+    old: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # The last line then names the file and batch that failed or hangs.
+    monkeypatch.setattr("copilot.ingest.BATCH_SIZE", 1)
+    caplog.set_level(logging.INFO, logger="copilot.ingest")
+    seen: list[str] = []
+    ingest([old], db, Meanwhile(lambda: seen.append(caplog.messages[-1])), "m1")
+    assert seen == ["old.pdf: embedding batch 1/2", "old.pdf: embedding batch 2/2"]
+
+
 def test_second_run_changes_nothing(db: str, old: Path) -> None:
     run(db, old)
     before = stored(db)

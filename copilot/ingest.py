@@ -138,11 +138,12 @@ def _ingest_file(
         for chunk in chunks
     ]
     # Before the transaction: embedding takes long and may fail part way.
-    vectors = [
-        vector
-        for start in range(0, len(inputs), BATCH_SIZE)
-        for vector in embedder.embed(inputs[start : start + BATCH_SIZE])
-    ]
+    batches = range(0, len(inputs), BATCH_SIZE)
+    vectors: list[list[float]] = []
+    for batch, start in enumerate(batches, 1):
+        # Logged first, so a failed or hung request is named by the last line.
+        logger.info("%s: embedding batch %d/%d", path.name, batch, len(batches))
+        vectors += embedder.embed(inputs[start : start + BATCH_SIZE])
     # One transaction, so queries see the old edition or the new, never a part.
     with engine.begin() as connection:
         # Another run can commit while this one embeds, so only a check made while

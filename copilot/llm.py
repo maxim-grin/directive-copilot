@@ -12,6 +12,9 @@ from typing import Protocol
 
 from copilot.settings import Settings
 
+# Enough for a gateway's reason without burying the log in an echoed input.
+ERROR_BODY_LIMIT = 500
+
 
 class EmbeddingError(Exception):
     """The texts could not be embedded; the message never holds the API key."""
@@ -86,9 +89,10 @@ class OpenAIEmbedder:
             indexes = [row["index"] for row in rows]
             vectors = [[float(value) for value in row["embedding"]] for row in rows]
         except urllib.error.HTTPError as error:
-            error.close()
+            with error:
+                detail = self._error_detail(error)
             raise EmbeddingError(
-                f"embedding request failed: HTTP {error.code}"
+                f"embedding request failed: HTTP {error.code}{detail}"
             ) from None
         except (OSError, HTTPException) as error:
             raise EmbeddingError(f"embedding request failed: {error}") from error
@@ -104,6 +108,19 @@ class OpenAIEmbedder:
                 f"expected {len(texts)} vectors of {self.dim} numbers, one per text"
             )
         return vectors
+
+    def _error_detail(self, error: urllib.error.HTTPError) -> str:
+        """Return ``": <body>"`` on one line without the key, or ``""``."""
+        # A refused key may be echoed masked, which replacing it would miss.
+        if error.code in (401, 403):
+            return ""
+        try:
+            body = error.read().decode(errors="replace")
+        except (OSError, HTTPException):
+            return ""
+        # Replace before cutting: a cut through the key would leave its start.
+        body = " ".join(body.replace(self.api_key, "***").split())
+        return f": {body[:ERROR_BODY_LIMIT]}" if body else ""
 
 
 def get_embedder(settings: Settings) -> Embedder:
