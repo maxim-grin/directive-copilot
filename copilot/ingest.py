@@ -24,6 +24,9 @@ from copilot.settings import get_settings
 logger = logging.getLogger("copilot.ingest")
 
 BATCH_SIZE = 16
+# A CPU embedder's speed is unmeasured, and a timeout throws away the whole
+# file's vectors; the Job's deadline already bounds a hang.
+BATCH_TIMEOUT_S = 600.0
 # Postgres advisory lock key; any number, as long as every run uses the same one.
 LOCK_KEY = 60_017
 RAW_DIR = Path(__file__).parents[1] / "data" / "raw"
@@ -235,7 +238,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             raise IngestError(f"no PDF files in {RAW_DIR}")
         if missing := [str(path) for path in paths if not path.is_file()]:
             raise IngestError(f"no such file: {', '.join(missing)}")
-        embedder = get_embedder(settings)
+        embedder = get_embedder(settings, timeout=BATCH_TIMEOUT_S)
         try:
             get_engine(url)
         except ValueError as exc:

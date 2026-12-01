@@ -243,12 +243,15 @@ def test_silent_gateway_times_out(gateway: Gateway) -> None:
         client(gateway.url, timeout=0.2).embed(["a"])
 
 
-def test_a_slow_embedder_has_ten_minutes_per_request() -> None:
-    embedder = get_embedder(
-        Settings(llm_base_url="http://litellm:4000", llm_api_key=SecretStr("k"))
-    )
+# Someone waits on a query: a caller that says nothing must not wait minutes.
+def test_a_caller_that_asks_for_no_timeout_gives_up_after_30_seconds() -> None:
+    settings = Settings(llm_base_url="http://litellm:4000", llm_api_key=SecretStr("k"))
+    embedder = get_embedder(settings)
     assert isinstance(embedder, OpenAIEmbedder)
-    assert embedder.timeout == 600
+    assert embedder.timeout == 30
+    patient = get_embedder(settings, timeout=600)
+    assert isinstance(patient, OpenAIEmbedder)
+    assert patient.timeout == 600
 
 
 def test_get_embedder_names_the_missing_variable() -> None:

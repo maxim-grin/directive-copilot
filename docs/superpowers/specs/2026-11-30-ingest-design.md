@@ -162,7 +162,8 @@ All columns are required. The migration reads `EMBED_DIM`, default 768.
 
 `openai_compatible` calls the LiteLLM `embed` alias; `fake` returns
 deterministic vectors of `EMBED_DIM` for tests. Requests go one batch at a
-time. A reply with the wrong count or dimension is an error.
+time. A reply with the wrong count or dimension is an error. A query waits 30 s
+on a silent gateway; an ingest batch waits 600 s.
 
 | Variable | Default | Homelab |
 | --- | --- | --- |
