@@ -226,16 +226,19 @@ SPA routes (client-side): `/` (ask), `/review`, `/evals`, `/costs`, `/runs/:id`.
 `python -m copilot.ingest [--force] [paths…]` (the `ingest` Job in both environments, started by hand: [ADR 0010](docs/decisions/0010-ingest-is-started-by-hand.md)). With no paths it takes every PDF in `data/raw/`.
 
 1. **Refuse** to start if `chunks` holds another `embed_model`.
-2. **Skip** a file whose `sha256` is already stored; **refuse** an edition older than the stored one.
+2. **Skip** a file whose `sha256` is already stored with chunks; **refuse** an edition older than the stored one.
 3. **Parse** with `pdfminer.six`:
    - Directive number and title come from the PDF's title, `edition_date` from "Release date:" on page 1.
    - A heading is an Arial line of at least 9.9 pt that starts with a section number at most 105 pt from the left, or an Arial "Appendix N" line of at least 10.9 pt. A title beside the number on the same row (any size) or wrapped below it (same size) is joined.
    - Text from the heading of section 1 on is kept, without lines within 50 pt of the top or bottom of a page. It belongs to the nearest heading above it by page and height.
    - Boxes, and the lines inside a box, are ordered by page, row (tops within 3 pt) and left edge, because the library's order reads down table columns. Lines of a box are joined with a space (none after a trailing hyphen), boxes with a newline. Tables stay plain text.
+   - List numbers that 017 draws as images are recognised by a digest of the bitmap and written before their item's line (`1) text`). An unknown bitmap of that size beside a line, or a known one without a line, fails the file.
    - A number under 0.8 of its line's usual size and raised more than 1.5 pt is written `^n` (`10^3 m^3`).
    - The file fails if a numbered or appendix outline entry has no heading, or a section number repeats.
 4. **Chunk** each section on its own: at most 3,200 characters (about 800 tokens), longer ones split at a box, sentence or word boundary with about 400 characters of overlap.
 5. **Embed** every chunk (document prefix, directive, section, heading, then the text), then **replace** in one transaction: take an advisory lock, repeat the model and edition refusals (two Jobs can overlap), delete the directive's old rows and insert the new ones.
+
+Known limits: text inside images (formulas, 060's permit decision tree, other figures) is not extracted; 060 Appendix 1 has two columns, so wrapped terms are split around their definitions; a table whose column is one text box is stored column by column (017 Table 6.2).
 
 A second run with the same files and model changes nothing, and a new edition replaces the old one's chunks. `--force` ingests an unchanged file again and accepts an older edition (how a parser or prefix change reaches stored chunks); it never mixes models. A failure exits non-zero and leaves that directive as it was.
 

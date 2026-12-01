@@ -133,6 +133,7 @@ Finding sections (builder's side of the work, decided here):
 | Check | Every numbered or appendix outline entry must be found, and no section id repeats; otherwise the file fails, naming them. "Blank Page" entries are ignored |
 | Empty sections | A heading with no text of its own makes no chunk |
 | Text | Lines of one text box are joined with a space (none after a trailing hyphen); boxes are separated by a newline |
+| List numbers | 017 draws 218 list numbers, `1)` to `12)`, as images (58 pages, 20 bitmaps). An image 6–16 pt wide and 9.5–12 pt high is identified by the SHA-256 of its decoded soft mask (of its pixels if it has none), and its number is written before the line that starts at most 20 pt to its right on the same row (`1) text`). Such an image with a line beside it but an unknown digest, or a known number with no line beside it, fails the file, naming the page. Other images are ignored. 060 has none |
 | Superscripts | A raised small run (rule above) that is a number, optionally with a minus, decimals, comma-separated parts or a trailing comma, is written `^n` (`10^3 m^3`, `^0.5`). Footnote numbers get the same mark; symbols are left alone. The extra raised `1` and `2` in 017 are inspected, and the rule tightened if they are not superscripts |
 
 A file without a release date, an outline or any section fails.
@@ -182,7 +183,7 @@ prefixes end in a space, which manifests must quote.
 With no paths, every PDF in the packaged `data/raw/`.
 
 1. Refuse, before any work, if `chunks` holds another `embed_model`.
-2. Per file: skip as unchanged if the stored hash matches.
+2. Per file: skip as unchanged if the stored hash matches and chunks are stored.
 3. Refuse an edition older than the stored one.
 4. Parse and embed everything, then in one transaction take an advisory lock,
    repeat the model and edition refusals (two Jobs can overlap), delete the
@@ -265,7 +266,14 @@ retrieval can reuse.
 ## Risks
 
 - Table answers may be wrong (see Approaches). If tables need converting,
-  `pdfplumber` adds detection on the same library.
+  `pdfplumber` adds detection on the same library. A table whose column is one
+  text box is stored column by column (017 Table 6.2).
+- Text inside images is not extracted: formulas (017 section `7.4.1.1`),
+  060's permit decision tree (section `3.3`) and other figures. List numbers
+  are the exception; a new edition that draws them at another size would lose
+  them without an error.
+- 060 Appendix 1 has two columns, and a wrapped term is split around its
+  definition.
 - Embedding speed and Ollama's memory use under a few hundred chunks are
   unknown; its limit is 2 GiB. The Job deadline starts generous.
 - How ArgoCD reports a suspended CronJob has not been tried here.
