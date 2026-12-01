@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build the app image and prove it migrates, serves and notices a lost database.
+# Build the app image and prove it migrates, ingests, searches, serves and
+# notices a lost database.
 # Starts its own throwaway database and removes everything it created.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -78,6 +79,22 @@ extension=$(docker exec "$db" psql -U copilot -d copilot -tAc \
   "SELECT extname FROM pg_extension WHERE extname = 'vector'")
 [ "$extension" = "vector" ] || fail "vector extension is missing"
 ok "vector extension exists"
+
+# The fake provider: the real one would need a model gateway.
+fake=("${locked[@]}" -e LLM_PROVIDER=fake -e EMBED_MODEL_NAME=fake)
+for run in first second; do
+  log=$(docker run --rm "${fake[@]}" "$image" python -m copilot.ingest 2>&1) \
+    || { echo "$log" >&2; fail "$run ingest"; }
+  ok "$run ingest"
+done
+[ "$(grep -c ' unchanged: ' <<<"$log")" = 2 ] \
+  || { echo "$log" >&2; fail "second ingest did not leave both unchanged"; }
+ok "second ingest unchanged"
+found=$(docker run --rm "${fake[@]}" "$image" \
+  python -m copilot.search "Who must be notified before flaring?") \
+  || fail "search"
+[[ "$found" == "1. distance "* ]] || fail "search printed no result"
+ok "search prints a result"
 
 docker run -d --name "$app" "${locked[@]}" -p 127.0.0.1::8000 "$image" >/dev/null
 base="http://$(docker port "$app" 8000/tcp)"
