@@ -5,7 +5,7 @@ short answer that cites the exact clause it came from. If the system isn't
 confident, a person reviews the answer before you see it. Every answer shows
 what it cost.
 
-> Demo project, not legal or regulatory advice. Always check the current
+> Personal project, not legal or regulatory advice. Always check the current
 > directive on [aer.ca](https://www.aer.ca).
 
 ## Why I built this
@@ -29,6 +29,11 @@ sure and hand the question to a person instead of guessing.
 
 ## What it does
 
+> **Status:** in progress. The homelab cluster, GitOps deployment and app
+> skeleton are running; ingestion is being built now. The features below
+> are the design. [PLAN.md](PLAN.md#milestones-about-25-days-7-and-the-cost-management-part-of-9-can-be-cut)
+> tracks progress.
+
 - **Answers with citations.** Retrieval over the current editions of
   Directive 060 (flaring, incinerating, venting) and Directive 017
   (measurement). Every quote is checked word for word against the source.
@@ -42,17 +47,18 @@ sure and hand the question to a person instead of guessing.
   question that includes infrastructure.
 
 It runs on a homelab Kubernetes cluster first (one CPU-only mini PC; chat
-models are hosted, through OpenRouter), then on Azure with the same image,
-the same models through Microsoft Foundry, and different configuration.
+models are hosted, through OpenRouter), and is designed to then run on
+Azure with the same image, the same models through Microsoft Foundry, and
+different configuration.
 
 ## Try it
 
 Questions to ask once it's running:
 
-- *We're flaring during a well test and the gas is about 2% H2S. Who do we
-  notify, and how much notice do we need?*
-- *Same well test, but the gas is 0.5% H2S. What changes?*
-- *What's the flaring limit for a Saskatchewan well?* (outside the
+- _We're flaring during a well test and the gas is about 2% H2S. Who do we
+  notify, and how much notice do we need?_
+- _Same well test, but the gas is 0.5% H2S. What changes?_
+- _What's the flaring limit for a Saskatchewan well?_ (outside the
   directives, so it should decline)
 
 ## Run it locally
@@ -123,9 +129,9 @@ which deploys the app.
 
 ## Docs
 
-| File | For |
-| --- | --- |
-| [PLAN.md](PLAN.md) | Design contract: architecture, data model, evals, costs, milestones |
-| [CLAUDE.md](CLAUDE.md) | How agents (and people) work on the repo |
-| [docs/decisions/](docs/decisions/README.md) | Architecture decision records |
-| [REFERENCES.md](REFERENCES.md) | Sources: regulations, frameworks, models, cloud docs |
+| File                                        | For                                                                 |
+| ------------------------------------------- | ------------------------------------------------------------------- |
+| [PLAN.md](PLAN.md)                          | Design contract: architecture, data model, evals, costs, milestones |
+| [CLAUDE.md](CLAUDE.md)                      | How agents (and people) work on the repo                            |
+| [docs/decisions/](docs/decisions/README.md) | Architecture decision records                                       |
+| [REFERENCES.md](REFERENCES.md)              | Sources: regulations, frameworks, models, cloud docs                |
