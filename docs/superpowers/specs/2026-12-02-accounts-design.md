@@ -86,8 +86,9 @@ roles and the dependencies they use.
 null, created_at)` with `role` constrained to `customer | reviewer | admin`.
 Usernames are stored lower-case and compared lower-case.
 
-**Login.** `POST /api/auth/login` takes `OAuth2PasswordRequestForm`, so
-FastAPI's `/docs` login works. It verifies with `pwdlib`, running a dummy
+**Login.** `POST /api/auth/login` takes a JSON body `{username, password}`
+(not the docs' `OAuth2PasswordRequestForm`: `/docs` Authorize can't set our
+cookie, so a form login would buy nothing and would need `python-multipart`). It verifies with `pwdlib`, running a dummy
 verification when the username is unknown so timing doesn't show which names
 exist. Every failure returns the same 401. On success it signs a JWT
 (`sub` = user id, HS256, 8-hour expiry, key `AUTH_SECRET`) and sets it as an
@@ -97,9 +98,9 @@ HttpOnly, `SameSite=Lax` cookie, `Secure` unless `ENV=local`. `POST
 **Per request.** One dependency reads the cookie, decodes the token, loads the
 user, and rejects a missing, disabled or deleted user. Role and disabled state
 come from the database each time, never from the token. `require_role(*roles)`
-builds on it and allows a user whose role is in the list. CSRF: `SameSite=Lax` keeps the cookie off
-cross-site POSTs, and state-changing routes accept only JSON bodies (login's
-form body is the exception and is a login, not an action on a session).
+builds on it and allows a user whose role is in the list. CSRF: `SameSite=Lax`
+keeps the cookie off cross-site POSTs, and every state-changing route accepts
+only JSON bodies.
 
 **Deny by default.** The API router carries the login dependency; only
 `/healthz`, `/readyz` and `/api/auth/login` sit outside it. The built SPA

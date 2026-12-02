@@ -211,7 +211,7 @@ infra_costs  (id, env, period_start date, period_end date, resource, service,
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/api/auth/login` | form `username`, `password` → sets the session cookie; the only open route besides health |
+| POST | `/api/auth/login` | JSON `{username, password}` → sets the session cookie; the only open route besides health |
 | POST | `/api/auth/logout` | clears the cookie |
 | GET | `/api/auth/me` | `{username, role}` |
 | GET, POST | `/api/admin/users` | admin: list users; create one → temporary password, shown once |
