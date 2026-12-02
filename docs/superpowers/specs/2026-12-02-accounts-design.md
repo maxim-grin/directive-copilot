@@ -8,7 +8,8 @@ FastAPI docs' OAuth2 + JWT tutorial, with a few changes below.
 ## Intent
 
 You hand out accounts to people you choose. Customers ask questions,
-reviewers review answers, and you (admin) create accounts and see everything.
+reviewers review answers, and you (admin) create accounts and see all runs.
+Roles are separate duties, not a ladder: no role does another's job.
 The same image runs on the homelab and Azure; only env vars differ. Reverses
 PLAN's out-of-scope line "Auth / users" and its hard-coded `reviewer = "demo"`.
 
@@ -25,9 +26,11 @@ PLAN's out-of-scope line "Auth / users" and its hard-coded `reviewer = "demo"`.
 
 ## Goals
 
-- Roles, ranked: **customer** can ask; **reviewer** can also review; **admin**
-  can also manage users and see all questions and runs. A higher role can do
-  everything a lower one can.
+- Three disjoint roles. **customer**: ask, and see their own question
+  history. **reviewer**: the review queue and resuming reviews, nothing else.
+  **admin**: manage users and see all questions and runs (read-only); an admin
+  can't ask or review. A person who needs two duties gets two accounts, for
+  example an admin who wants to try the demo creates themselves a customer.
 - A login page, a session that survives page loads, and logout.
 - Admin page: list users; create a user (username and role) and show the
   generated temporary password once; disable and re-enable; change role; reset
@@ -93,8 +96,8 @@ HttpOnly, `SameSite=Lax` cookie, `Secure` unless `ENV=local`. `POST
 
 **Per request.** One dependency reads the cookie, decodes the token, loads the
 user, and rejects a missing, disabled or deleted user. Role and disabled state
-come from the database each time, never from the token. `require_role(r)`
-builds on it and compares ranks. CSRF: `SameSite=Lax` keeps the cookie off
+come from the database each time, never from the token. `require_role(*roles)`
+builds on it and allows a user whose role is in the list. CSRF: `SameSite=Lax` keeps the cookie off
 cross-site POSTs, and state-changing routes accept only JSON bodies (login's
 form body is the exception and is a login, not an action on a session).
 
@@ -131,8 +134,9 @@ The homelab Secret and Azure secret changes live in their own repos.
 
 No cookie, a bad token, an expired token, a disabled user and a deleted user
 are each 401; the same message for a wrong password and an unknown username;
-a role change and a disable apply on the next request; each role passes its
-allowed route and gets 403 on a higher one; the deny-by-default walk; admin
+a role change and a disable apply on the next request; each role passes
+its own routes and gets 403 on every other role's (an admin can't ask, a
+reviewer can't ask or open admin routes, a customer can't review); the deny-by-default walk; admin
 can't disable or demote themselves; temporary passwords appear only in the
 create and reset responses; `create-admin` is idempotent; `AUTH_SECRET` under
 32 characters refuses startup; no log line or response body contains a

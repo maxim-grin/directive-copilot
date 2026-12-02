@@ -31,7 +31,7 @@ It's built to run **first on a homelab Kubernetes cluster** (VMs on a single CPU
 - Two environments: **homelab** (Kubernetes on one mini PC; LLMs via OpenRouter) and **azure** (Container Apps; the same LLMs via Microsoft Foundry).
 
 **Out of scope (stub or skip)**
-- SSO, self-registration, email, MFA, login lockout. Accounts are created by an admin ([spec](docs/superpowers/specs/2026-12-02-accounts-design.md)); roles are `customer` (asks), `reviewer` (also reviews) and `admin` (also manages users, sees all runs).
+- SSO, self-registration, email, MFA, login lockout. Accounts are created by an admin ([spec](docs/superpowers/specs/2026-12-02-accounts-design.md)); roles are separate duties: `customer` (asks, sees own history), `reviewer` (reviews only) and `admin` (manages users, sees all runs; can't ask or review).
 - Multi-tenant, document upload UI, fancy styling.
 - Cloud emulators. The homelab runs real Postgres and real models; Azure-only services aren't emulated.
 - Self-hosted chat models. The homelab has no GPU, and by rough estimate a CPU-only 8B model would take tens of seconds to minutes per answer at this prompt size (about 5,000 tokens of context).
@@ -228,7 +228,7 @@ infra_costs  (id, env, period_start date, period_end date, resource, service,
 | GET | `/api/costs?days=30` | LLM + judge usage by node/model, infra costs, all-in cost per question |
 | GET | `/healthz`, `/readyz` | liveness; readiness checks the database, not the model gateway |
 
-Every `/api` route needs a login except the login route and the health checks; a test fails if a route lacks the dependency. `/api/ask` needs `customer` or higher, review routes `reviewer`, eval, cost and admin routes `admin`.
+Every `/api` route needs a login except the login route and the health checks; a test fails if a route lacks the dependency. `/api/ask` and a user's own history need `customer`, review routes `reviewer`, and eval, cost, admin and all-runs routes `admin`. Roles don't inherit.
 
 SPA routes (client-side): `/login`, `/` (ask), `/review`, `/evals`, `/costs`, `/runs/:id`, `/admin/users`. FastAPI serves `web/dist` at `/` with a catch-all fallback to `index.html`; everything under `/api` stays the JSON API.
 
@@ -477,7 +477,7 @@ AZURE_RESOURCE_GROUP=...
 - [ ] Every answer shows clickable citations with the quoted text and the directive edition.
 - [ ] At least one sample question reliably goes to review.
 - [ ] Unanswerable questions get a refusal, not a made-up answer.
-- [ ] A customer can ask but gets 403 on review and admin routes; a reviewer can review; an admin can create and disable users.
+- [ ] A customer can ask but gets 403 on review and admin routes; a reviewer can review but not ask; an admin can create and disable users and read all runs but not ask or review.
 - [ ] `/evals` shows real numbers from the latest run, including cost per question, and compares the judges against your own labels, broken down by case tag (if milestone 7 is done).
 - [ ] Every answer shows its token count and cost, split by node.
 - [ ] `/costs` shows LLM, judge and infra spend and all-in cost per question, with the environment and data source labelled.
