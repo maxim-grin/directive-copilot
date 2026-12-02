@@ -9,10 +9,7 @@ The demo needs named users with three disjoint roles (customer, reviewer,
 admin) so that `/api/ask`, which bills a paid model, is not open to anyone
 with the URL, and so the review queue has a real reviewer. The forces:
 
-- `fastapi-users` is in maintenance mode, and the FastAPI docs now use
-  `pwdlib` (Argon2) and `PyJWT` for the OAuth2 + JWT pattern. Read
-  2026-12-02. We did not verify `fastapi-users`' internals; we judged it from
-  its documentation: async-first, while this app is sync SQLAlchemy.
+- `fastapi-users` is in maintenance mode, so no point to use it.
 - Roles, admin-only account creation and the lockout policy would stay ours
   with either library, so the library saves only the login code.
 - Measured on the development VM (QEMU virtual CPU, 4 vCPU, 3.8 GiB RAM,
