@@ -243,7 +243,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
     except DuplicateUsername as exc:
         logger.error(
-            "username '%s' is taken by a non-admin account; nothing changed", exc
+            "username '%s' is already used by an account that is not an enabled admin; "
+            "nothing changed",
+            exc,
         )
         return 1
     except ValueError as exc:
