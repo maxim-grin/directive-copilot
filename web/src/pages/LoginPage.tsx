@@ -9,11 +9,14 @@ export default function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
   if (!loading && user) return <Navigate to="/" replace />;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (pending) return;
+    setPending(true);
     setError(null);
     try {
       await login(username, password);
@@ -24,6 +27,8 @@ export default function LoginPage() {
           ? "Incorrect username or password"
           : "Login failed; try again",
       );
+    } finally {
+      setPending(false);
     }
   }
 
@@ -54,7 +59,9 @@ export default function LoginPage() {
             />
           </label>
         </p>
-        <button type="submit">Log in</button>
+        <button type="submit" disabled={pending}>
+          Log in
+        </button>
         {error && <p role="alert">{error}</p>}
       </form>
     </main>

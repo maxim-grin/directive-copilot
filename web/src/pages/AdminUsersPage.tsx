@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
+  ApiError,
   createUser,
   listUsers,
   resetPassword,
@@ -19,6 +20,8 @@ export default function AdminUsersPage() {
   const [secret, setSecret] = useState<Created | null>(null);
   const [username, setUsername] = useState("");
   const [role, setRole] = useState<Role>("customer");
+  // Blocks a second request while one runs, so a double-click cannot show a stale password.
+  const [busy, setBusy] = useState(false);
 
   const reload = useCallback(
     () =>
@@ -32,25 +35,39 @@ export default function AdminUsersPage() {
     void reload();
   }, [reload]);
 
-  async function act(fn: () => Promise<void>) {
+  async function act(fn: () => Promise<void>, conflict: string) {
+    if (busy) return;
+    setBusy(true);
     setError(null);
     try {
       await fn();
       await reload();
-    } catch {
-      setError("Request failed (you cannot demote or disable yourself)");
+    } catch (err) {
+      const status = err instanceof ApiError ? err.status : 0;
+      setError(
+        status === 409
+          ? conflict
+          : status === 422
+            ? "Invalid username or role"
+            : "Request failed",
+      );
+    } finally {
+      setBusy(false);
     }
   }
 
   const patch = (id: number, p: Patch) =>
-    act(async () => void (await updateUser(id, p)));
+    act(
+      async () => void (await updateUser(id, p)),
+      "You cannot demote or disable yourself",
+    );
 
   function create(e: FormEvent) {
     e.preventDefault();
     void act(async () => {
       setSecret(await createUser(username, role));
       setUsername("");
-    });
+    }, "That username is taken");
   }
 
   return (
@@ -89,7 +106,9 @@ export default function AdminUsersPage() {
             ))}
           </select>
         </label>{" "}
-        <button type="submit">Create user</button>
+        <button type="submit" disabled={busy}>
+          Create user
+        </button>
       </form>
       <table>
         <thead>
@@ -108,6 +127,7 @@ export default function AdminUsersPage() {
                 <select
                   aria-label={`Role for ${u.username}`}
                   value={u.role}
+                  disabled={busy}
                   onChange={(e) =>
                     void patch(u.id, { role: e.target.value as Role })
                   }
@@ -121,14 +141,19 @@ export default function AdminUsersPage() {
               <td>
                 <button
                   type="button"
+                  disabled={busy}
                   onClick={() => void patch(u.id, { disabled: !u.disabled })}
                 >
                   {u.disabled ? "Enable" : "Disable"}
                 </button>{" "}
                 <button
                   type="button"
+                  disabled={busy}
                   onClick={() =>
-                    void act(async () => setSecret(await resetPassword(u.id)))
+                    void act(
+                      async () => setSecret(await resetPassword(u.id)),
+                      "Request failed",
+                    )
                   }
                 >
                   Reset password
