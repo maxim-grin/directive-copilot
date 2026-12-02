@@ -1,7 +1,6 @@
 """Password hashing and signed session tokens."""
 
 import secrets
-import string
 from datetime import UTC, datetime, timedelta
 from functools import cache
 
@@ -11,7 +10,6 @@ from pwdlib import PasswordHash
 TOKEN_TTL = timedelta(hours=8)
 
 _hasher = PasswordHash.recommended()
-_ALPHABET = string.ascii_letters + string.digits
 
 
 @cache
@@ -38,8 +36,8 @@ def verify_password(password: str, password_hash: str | None) -> bool:
 
 
 def generate_password() -> str:
-    """Return a random 16-character alphanumeric password."""
-    return "".join(secrets.choice(_ALPHABET) for _ in range(16))
+    """Return a random 16-character URL-safe password."""
+    return secrets.token_urlsafe(12)
 
 
 def issue_token(user_id: int, secret: str, now: datetime | None = None) -> str:
