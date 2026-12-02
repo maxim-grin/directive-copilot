@@ -68,9 +68,9 @@ roles and the dependencies they use.
 
 ## Approaches
 
-- **`fastapi-users`:** less login code, but in maintenance mode, async-first
-  (this app is sync), and roles, admin-only creation and lockout would still be
-  ours. Not chosen.
+- **`fastapi-users`:** less login code, but in maintenance mode, probably
+  async-first (unchecked; this app is sync), and roles, admin-only creation
+  and lockout would still be ours. Not chosen.
 - **External identity provider** (a small self-hosted one) with an OIDC
   client in the app: least auth code, but another Deployment per environment
   against a ~1.5 GB memory budget, and a redirect flow. Not chosen.
