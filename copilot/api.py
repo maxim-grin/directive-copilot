@@ -11,7 +11,9 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -94,6 +96,15 @@ def create_app(
         yield
 
     app = FastAPI(title="Directive Copilot", lifespan=lifespan)
+
+    # The default 422 body echoes each rejected value in ``input``, which for
+    # login is the password.
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+        """Answer 422 with where and why, never the rejected value."""
+        detail = [{k: e[k] for k in ("loc", "msg", "type")} for e in exc.errors()]
+        return JSONResponse({"detail": detail}, status_code=422)
+
     app.state.settings = settings
     app.state.users = users
     app.include_router(auth_routes.public)

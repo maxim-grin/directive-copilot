@@ -305,3 +305,19 @@ def test_health_checks_and_the_page_need_no_login(
     assert c.get("/readyz").status_code == 503
     assert c.get("/").status_code == 200
     assert c.get("/api/nothing").status_code == 404
+
+
+@pytest.mark.parametrize("password", ["", "x" * 1025, "p" * 1_000_000])
+def test_a_422_never_echoes_the_rejected_input(client: Client, password: str) -> None:
+    response = client.login("alice", password)
+    assert response.status_code == 422
+    assert len(response.text) < 500
+    if password:
+        assert password not in response.text
+    assert all(
+        set(item) <= {"loc", "msg", "type"} for item in response.json()["detail"]
+    )
+
+
+def test_a_nul_in_the_username_is_422_not_500(client: Client) -> None:
+    assert client.login("a\x00b").status_code == 422

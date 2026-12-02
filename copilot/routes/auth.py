@@ -24,7 +24,8 @@ protected = APIRouter(
 class Credentials(BaseModel):
     """Login body. The length cap keeps Argon2 off megabyte-sized inputs."""
 
-    username: str = Field(max_length=256)
+    # NUL cannot be stored in Postgres text; unchecked it reaches the query as a 500.
+    username: str = Field(max_length=256, pattern=r"^[^\x00]*$")
     password: str = Field(min_length=1, max_length=1024)
 
 
