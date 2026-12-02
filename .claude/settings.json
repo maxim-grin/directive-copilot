@@ -28,9 +28,6 @@
       "Bash(az group delete *)",
       "Bash(gh pr merge)",
       "Bash(gh pr merge *)"
-    ],
-    "ask": [
-      "Bash(git push *)"
     ]
   },
   "hooks": {
