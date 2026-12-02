@@ -32,9 +32,8 @@ Not chosen:
 - **An identity provider or Cloudflare Access / HTTP basic auth in front of
   the app.** Either adds a service or a shared credential per environment,
   and neither gives a per-user identity for roles or the reviewer name.
-- **`fastapi-users`.** Maintenance mode, and its async-first design does not
-  fit our sync SQLAlchemy. Roles, admin-only creation and lockout would still
-  be ours.
+- **`fastapi-users`.** Maintenance mode. Roles, admin-only creation and
+  lockout still need to be implemented.
 
 ## Consequences
 
