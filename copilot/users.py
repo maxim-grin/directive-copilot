@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal, Protocol
 
+from pydantic import ValidationError
 from sqlalchemy import text
 
 from copilot.auth import hash_password
@@ -212,10 +213,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     logging.basicConfig(
         level=logging.INFO, format="%(levelname)s %(name)s: %(message)s"
     )
-    url = ""
     try:
         settings = get_settings()
-        url = settings.database_url or ""
+    except ValidationError as exc:
+        # str(exc) quotes each rejected value, so a mistyped secret would be logged.
+        fields = sorted(
+            {str(error["loc"][0]) for error in exc.errors() if error["loc"]}
+        )
+        logger.error("invalid settings: %s", ", ".join(fields) or "unknown")
+        return 1
+    url = settings.database_url or ""
+    try:
         if not url:
             raise ValueError("DATABASE_URL is not set")
         if not settings.admin_username:

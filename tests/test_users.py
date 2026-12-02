@@ -110,3 +110,16 @@ def test_main_never_logs_a_short_password(
     monkeypatch.setenv("ADMIN_PASSWORD", "hunter2-xy")
     assert main(["create-admin"]) != 0
     assert "hunter2-xy" not in caplog.text
+
+
+def test_main_never_logs_a_rejected_setting_value(
+    store: FakeUserStore,
+    admin_env: None,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    monkeypatch.setenv("AUTH_SECRET", "short")
+    assert main(["create-admin"]) != 0
+    assert "short" not in caplog.text
+    assert "auth_secret" in caplog.text
+    assert store.all() == []
