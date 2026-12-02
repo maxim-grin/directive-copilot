@@ -175,9 +175,10 @@ documents (id, directive, title, edition_date, source_url, sha256)
 chunks    (id, document_id, section, heading, text, tsv tsvector,
            embedding vector(EMBED_DIM), embed_model)
 questions (id, text, created_at)
-runs      (id, question_id, thread_id, status, draft jsonb, grade jsonb,
+runs      (id, question_id, user_id, thread_id, status, draft jsonb, grade jsonb,
            final_answer jsonb, judge, profile, created_at, resolved_at)
-           -- status: answered | pending_review | approved | edited | rejected
+           -- status: answered | failed | pending_review | approved | edited | rejected
+           -- user_id: who asked
 reviews   (id, run_id, decision, edited_answer, note, reviewer, created_at)
 
 eval_cases   (id, slug, directive, question, expected_answer, answerable bool,
@@ -209,7 +210,8 @@ infra_costs  (id, env, period_start date, period_end date, resource, service,
 | Method | Path | Purpose |
 |---|---|---|
 | POST | `/api/ask` | `{question}` → `{run_id, status, answer?, citations?, cost?}` |
-| GET | `/api/runs/{id}` | run detail incl. draft, grade, final, usage by node |
+| GET | `/api/runs` | the caller's own runs, newest first; an admin sees all (`?user=` filters) |
+| GET | `/api/runs/{id}` | run detail incl. draft, grade, final, usage by node; owner or admin, else 404 |
 | GET | `/api/reviews` | pending review queue |
 | POST | `/api/reviews/{run_id}` | `{decision, edited_answer?, note?}` → resumes graph |
 | POST | `/api/evals/run` | `{judge?: "llm" \| "decision"}` → runs the eval set, returns summary |
@@ -219,7 +221,7 @@ infra_costs  (id, env, period_start date, period_end date, resource, service,
 | GET | `/api/costs?days=30` | LLM + judge usage by node/model, infra costs, all-in cost per question |
 | GET | `/healthz`, `/readyz` | liveness; readiness checks the database, not the model gateway |
 
-SPA routes (client-side): `/` (ask), `/review`, `/evals`, `/costs`, `/runs/:id`. FastAPI serves `web/dist` at `/` with a catch-all fallback to `index.html`; everything under `/api` stays the JSON API.
+SPA routes (client-side): `/` (ask), `/questions` (my questions), `/review`, `/evals`, `/costs`, `/runs/:id`. FastAPI serves `web/dist` at `/` with a catch-all fallback to `index.html`; everything under `/api` stays the JSON API.
 
 ## Ingestion
 
@@ -404,6 +406,7 @@ LLM_PROVIDER=openai_compatible    # openai_compatible | fake (tests)
 LLM_BASE_URL=http://litellm:4000  # LiteLLM in both environments
 LLM_API_KEY=...                   # LiteLLM master key (provider keys live in LiteLLM's Secret)
 CHAT_MODEL=chat                   # LiteLLM alias; chat-dev while building (free model)
+ASKS_PER_HOUR=60                  # global cap on /api/ask; over it returns 429
 EMBED_MODEL=embed                 # LiteLLM alias
 EMBED_MODEL_NAME=nomic-embed-text:v1.5  # model behind the alias, stored on each chunk; ingest and search require it
 EMBED_DIM=768                     # default 768; must match EMBED_MODEL (1536 on Azure)
@@ -441,7 +444,7 @@ AZURE_RESOURCE_GROUP=...
 0. **Cluster prep (half a day):** in the homelab repo: destroy the `dev` Kubernetes cluster, grow the `prod` workers to 7 GB and the nodes to 4 vCPU; add the `directive-copilot` app: namespace, Postgres + pgvector on `nfs-prod` + nightly `pg_dump` CronJob, Ollama with `nomic-embed-text` only (`OLLAMA_NUM_PARALLEL=1`, CPU limit), LiteLLM with `chat`/`judge`/`chat-dev`/`embed` aliases, secrets in Vault. OpenRouter account with ~$15 of credits. Check every alias with `curl`.
 1. **Skeleton (1.5h):** FastAPI hello + health checks, alembic migrations, Vite React app, multi-stage Dockerfile, image published to GHCR, app and migrations added to the homelab app, app reachable through the Ingress.
 2. **Ingest (1.5h):** parse 2 directives (current editions), chunk, record edition date, embed, run as a Job, verify with a raw similarity query.
-3. **Graph happy path (2h):** retrieve → answer → respond with citations on `/`, built against `chat-dev`; structured output + Pydantic validation + one retry; then switch to `chat` and check cost per answer.
+3. **Graph happy path (2h):** retrieve → answer → respond with citations on `/`, built against `chat-dev`; structured output + Pydantic validation + one retry; then switch to `chat` and check cost per answer. Runs are saved with who asked, token counts and cost; a "My questions" page lists them; `/api/ask` has an hourly cap ([spec](docs/superpowers/specs/2026-12-02-graph-happy-path-design.md)). Needs 2a.
 4. **Grading + HITL (2h):** deterministic citation checks, `Judge` interface + `LLMJudge`, interrupt, review queue page, resume.
 5. **Evals (2h):** write cases.yaml by hand, fact checks, runner (locally and as a Job), `/evals` page with human-label toggle.
 6. **Token tracking + homelab cost (2h):** `UsageTracker`, `llm_usage` table, prices.yaml, cost badge on answers, cost columns on evals, `infra.homelab.yaml` + costs CronJob, `/costs` page.
