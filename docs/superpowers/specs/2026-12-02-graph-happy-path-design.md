@@ -129,13 +129,14 @@ stores `cost_usd` null and logs a warning rather than inventing a price.
 carries `quote`, `directive`, `edition`, `section`. `GET /api/runs/{id}`
 returns the stored run. Both are sync `def` handlers (the graph blocks).
 `failed` returns 502 with the run id. Over the hourly cap returns 429.
-`/api/ask` needs role `customer` or higher.
+`/api/ask` needs role `customer`; admins and reviewers get 403.
 
-`GET /api/runs` lists the caller's own runs, newest first (id, question,
-status, asked-at, cost); an admin sees everyone's and can filter by `user`.
-`GET /api/runs/{id}` returns the run to its owner or an admin, and 404 to
-anyone else, so a customer can't tell which ids exist. (Stage 4 lets a
-reviewer open runs pending review.)
+`GET /api/runs` is the customer's question history: their own runs, newest
+first (id, question, status, asked-at, cost). An admin gets everyone's
+(read-only) and can filter by `user`; a reviewer gets 403.
+`GET /api/runs/{id}` returns the run to its owner (a customer) or an admin,
+and 404 to anyone else, so a customer can't tell which ids exist. (Stage 4
+gives a reviewer access to runs pending review through the review routes.)
 
 **Web.** `/` becomes the ask page: a textarea, a submit button, and an answer
 card with citations, tokens and cost, labelled "citations not yet checked".

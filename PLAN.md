@@ -210,7 +210,7 @@ infra_costs  (id, env, period_start date, period_end date, resource, service,
 | Method | Path | Purpose |
 |---|---|---|
 | POST | `/api/ask` | `{question}` → `{run_id, status, answer?, citations?, cost?}` |
-| GET | `/api/runs` | the caller's own runs, newest first; an admin sees all (`?user=` filters) |
+| GET | `/api/runs` | customer: own question history, newest first; admin: all runs (`?user=` filters); reviewer: 403 |
 | GET | `/api/runs/{id}` | run detail incl. draft, grade, final, usage by node; owner or admin, else 404 |
 | GET | `/api/reviews` | pending review queue |
 | POST | `/api/reviews/{run_id}` | `{decision, edited_answer?, note?}` → resumes graph |
