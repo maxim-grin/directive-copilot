@@ -20,6 +20,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import Scope
 
 from copilot.db import database_ready
+from copilot.routes import admin as admin_routes
 from copilot.routes import auth as auth_routes
 from copilot.settings import Settings, get_settings
 from copilot.users import UserStore
@@ -109,6 +110,7 @@ def create_app(
     app.state.users = users
     app.include_router(auth_routes.public)
     app.include_router(auth_routes.protected)
+    app.include_router(admin_routes.router)
 
     # async: stays answerable when slow requests have used up the thread pool.
     @app.get("/healthz")
