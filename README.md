@@ -117,6 +117,17 @@ exists):
 python -m copilot.users create-admin
 ```
 
+`create-admin` also recovers when no admin is enabled. Two admins demoting
+each other can leave zero admins; `create-admin` fixes that.
+
+The session cookie is `Secure` whenever `ENV` is not `local`, and `local` is
+the default, so a deployment must set `ENV` (the homelab sets `homelab`; Azure
+must set one too).
+
+A password reset does not end the user's existing sessions. Re-enabling a user
+within 8 hours revives their old token; a disable takes effect on the next
+request.
+
 To rotate `AUTH_SECRET`, change it in the environment and restart the app.
 Every session is signed out, and everyone logs in again.
 
