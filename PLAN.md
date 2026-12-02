@@ -350,8 +350,9 @@ copilot/
   nodes/          # retrieve.py, answer.py, grade.py, review.py
   judges/         # base.py (Judge, Decision), llm.py, decision.py, fake.py
   llm.py          # provider adapter: openai_compatible (LiteLLM) | fake
-  auth.py         # login, session cookie, require_role (pwdlib + PyJWT)
-  users.py        # user queries; python -m copilot.users create-admin
+  auth.py         # password hashing and session tokens (pwdlib + PyJWT)
+  users.py        # user store; python -m copilot.users create-admin
+  routes/         # auth.py (login, logout, me), admin.py, deps.py (role dependencies)
   settings.py     # pydantic-settings; all config from env vars
   db.py           # SQLAlchemy / psycopg engine + readiness check
   migrate.py      # python -m copilot.migrate: upgrade the database
