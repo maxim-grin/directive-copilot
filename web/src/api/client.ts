@@ -57,7 +57,7 @@ async function request<T>(
 
 export const login = (username: string, password: string) =>
   request<Me>("POST", "/api/auth/login", { username, password });
-export const logout = () => request<void>("POST", "/api/auth/logout");
+export const logout = () => request<void>("POST", "/api/auth/logout", {});
 export const fetchMe = () => request<Me>("GET", "/api/auth/me");
 export const listUsers = () => request<UserOut[]>("GET", "/api/admin/users");
 export const createUser = (username: string, role: Role) =>
@@ -65,4 +65,4 @@ export const createUser = (username: string, role: Role) =>
 export const updateUser = (id: number, patch: Patch) =>
   request<UserOut>("PATCH", `/api/admin/users/${id}`, patch);
 export const resetPassword = (id: number) =>
-  request<Created>("POST", `/api/admin/users/${id}/reset-password`);
+  request<Created>("POST", `/api/admin/users/${id}/reset-password`, {});

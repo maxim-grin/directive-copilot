@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from copilot.auth import TOKEN_TTL, issue_token, verify_password
 from copilot.routes.deps import (
     COOKIE,
+    Empty,
     Store,
     auth_secret,
     current_user,
@@ -64,7 +65,7 @@ def login(
 
 
 @protected.post("/logout", status_code=204)
-def logout(request: Request, response: Response) -> None:
+def logout(_body: Empty, request: Request, response: Response) -> None:
     """Clear the session cookie."""
     response.delete_cookie(
         COOKIE,

@@ -191,6 +191,13 @@ export interface components {
             /** Password */
             password: string;
         };
+        /**
+         * Empty
+         * @description Body of a state-changing route with no fields.
+         *
+         *     Requiring JSON keeps a plain HTML form POST from reaching the route.
+         */
+        Empty: Record<string, never>;
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -345,7 +352,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Empty"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {
@@ -353,6 +364,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };
@@ -494,7 +514,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Empty"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

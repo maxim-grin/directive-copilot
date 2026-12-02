@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from copilot.auth import generate_password, hash_password
-from copilot.routes.deps import Store, require_role
+from copilot.routes.deps import Empty, Store, require_role
 from copilot.users import (
     USERNAME_PATTERN,
     DuplicateUsername,
@@ -113,7 +113,7 @@ def patch_user(user_id: int, body: Patch, store: Store, caller: Admin) -> UserOu
     "/users/{user_id}/reset-password",
     responses={404: {"description": "Unknown user"}},
 )
-def reset_password(user_id: int, store: Store) -> Created:
+def reset_password(user_id: int, _body: Empty, store: Store) -> Created:
     """Replace the user's password with a new random temporary one."""
     user = store.by_id(user_id)
     password = generate_password()

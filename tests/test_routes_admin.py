@@ -36,7 +36,7 @@ def test_every_admin_route_is_401_logged_out_and_403_for_customers_and_reviewers
         ("GET", "/api/admin/users", {}),
         ("POST", "/api/admin/users", {"json": {"username": "bob", "role": "customer"}}),
         ("PATCH", "/api/admin/users/1", {"json": {"disabled": True}}),
-        ("POST", "/api/admin/users/1/reset-password", {}),
+        ("POST", "/api/admin/users/1/reset-password", {"json": {}}),
     ]
     for method, path, kw in calls:
         assert Client(app).request(method, path, **kw).status_code == 401, path
@@ -150,7 +150,7 @@ def test_an_admin_cannot_disable_or_demote_themselves(
 def test_reset_password_invalidates_the_old_password_and_returns_a_working_new_one(
     admin: Client, store: FakeUserStore
 ) -> None:
-    response = admin.post("/api/admin/users/1/reset-password")
+    response = admin.post("/api/admin/users/1/reset-password", json={})
     assert response.status_code == 200
     body = response.json()
     assert body["user"]["username"] == "alice"
@@ -160,8 +160,19 @@ def test_reset_password_invalidates_the_old_password_and_returns_a_working_new_o
     assert fresh.login("alice", body["temporary_password"]).status_code == 200
 
 
+def test_reset_password_without_a_json_body_is_422_and_changes_nothing(
+    admin: Client, store: FakeUserStore
+) -> None:
+    path = "/api/admin/users/1/reset-password"
+    before = store.by_id(1).password_hash  # type: ignore[union-attr]
+    form = admin.post(path, data={"x": "1"})
+    bare = admin.post(path)
+    assert form.status_code == bare.status_code == 422
+    assert store.by_id(1).password_hash == before  # type: ignore[union-attr]
+
+
 def test_reset_of_an_unknown_id_is_404(admin: Client) -> None:
-    assert admin.post("/api/admin/users/99/reset-password").status_code == 404
+    assert admin.post("/api/admin/users/99/reset-password", json={}).status_code == 404
 
 
 def test_temporary_passwords_never_reach_the_logs(
@@ -171,7 +182,7 @@ def test_temporary_passwords_never_reach_the_logs(
     created = admin.post(
         "/api/admin/users", json={"username": "carol", "role": "customer"}
     )
-    reset = admin.post("/api/admin/users/1/reset-password")
+    reset = admin.post("/api/admin/users/1/reset-password", json={})
     listing = admin.get("/api/admin/users")
     for secret in (
         created.json()["temporary_password"],

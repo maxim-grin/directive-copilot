@@ -189,10 +189,21 @@ def test_a_role_change_and_a_disable_apply_on_the_next_request_with_the_same_coo
 
 def test_logout_clears_the_cookie(client: Client) -> None:
     client.login("alice")
-    response = client.post("/api/auth/logout")
+    response = client.post("/api/auth/logout", json={})
     assert response.status_code == 204
     assert "Max-Age=0" in response.headers["set-cookie"]
     assert client.get("/api/auth/me").status_code == 401
+
+
+def test_logout_without_a_json_body_is_422_and_keeps_the_cookie(
+    client: Client,
+) -> None:
+    client.login("alice")
+    for kw in ({"data": {"x": "1"}}, {}):
+        response = client.post("/api/auth/logout", **kw)
+        assert response.status_code == 422
+        assert "set-cookie" not in response.headers
+    assert client.get("/api/auth/me").status_code == 200
 
 
 def test_login_without_auth_secret_is_503(store: FakeUserStore) -> None:
@@ -246,7 +257,10 @@ def _depends_on(dependant: Any, target: Callable[..., User]) -> bool:
 
 
 def _api_routes(app: Any) -> Iterator[Any]:
-    """Yield every route with a ``dependant``, looking inside included routers."""
+    """Yield every route with a ``dependant``, looking inside included routers.
+
+    ``effective_route_contexts`` is a semi-private FastAPI API; revisit on upgrade.
+    """
     for route in app.routes:
         if hasattr(route, "effective_route_contexts"):
             yield from route.effective_route_contexts()
@@ -255,6 +269,12 @@ def _api_routes(app: Any) -> Iterator[Any]:
 
 
 def test_every_api_route_requires_login_except_login(store: FakeUserStore) -> None:
+    # The walk below skips mounted sub-apps, so none may sit under /api.
+    assert not [
+        r
+        for r in make_app(store).routes
+        if type(r).__name__ == "Mount" and r.path.startswith("/api")
+    ]
     open_paths = {"/api/auth/login", "/api", "/api/{path:path}"}
     checked = [
         r

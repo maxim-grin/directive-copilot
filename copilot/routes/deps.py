@@ -4,12 +4,22 @@ from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
+from pydantic import BaseModel, ConfigDict
 
 from copilot.auth import read_token
 from copilot.settings import Settings, get_settings
 from copilot.users import Role, SqlUserStore, User, UserStore
 
 COOKIE = "session"
+
+
+class Empty(BaseModel):
+    """Body of a state-changing route with no fields.
+
+    Requiring JSON keeps a plain HTML form POST from reaching the route.
+    """
+
+    model_config = ConfigDict(extra="forbid")
 
 
 def request_settings(request: Request) -> Settings:
