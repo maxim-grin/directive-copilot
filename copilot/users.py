@@ -1,14 +1,24 @@
 """User accounts: lookup, creation and changes, stored in the ``users`` table."""
 
+import argparse
+import logging
 import re
+import sys
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal, Protocol
 
 from sqlalchemy import text
 
-from copilot.db import get_engine
+from copilot.auth import hash_password
+from copilot.db import error_summary, get_engine
+from copilot.settings import get_settings
 
+# Run as a script this module is ``__main__``, which names nothing in a log.
+logger = logging.getLogger("copilot.users")
+
+MIN_PASSWORD_LENGTH = 12
 Role = Literal["customer", "reviewer", "admin"]
 
 # Mirrors the CHECK in migration 0003; keep the two in step.
@@ -167,3 +177,79 @@ class SqlUserStore:
                     )
                 )
             )
+
+
+def create_admin(store: UserStore, username: str, password: str) -> bool:
+    """Create the first admin; return ``False`` and change nothing if one exists.
+
+    Raises ``ValueError`` for a username outside ``USERNAME_PATTERN`` or a password
+    under 12 characters; the message never contains the password. Raises
+    ``DuplicateUsername`` when another account already holds the name.
+    """
+    username = normalize_username(username)
+    if not USERNAME_PATTERN.fullmatch(username):
+        raise ValueError(
+            "username must be 3-64 characters from a-z, 0-9, '.', '_' and '-',"
+            " starting with a letter or digit"
+        )
+    if len(password) < MIN_PASSWORD_LENGTH:
+        raise ValueError(f"password must be at least {MIN_PASSWORD_LENGTH} characters")
+    if store.has_admin():
+        return False
+    store.create(username, "admin", hash_password(password))
+    return True
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run ``create-admin`` with ADMIN_USERNAME and ADMIN_PASSWORD from the environment.
+
+    Return the exit status; failures are logged without the password or the URL.
+    """
+    parser = argparse.ArgumentParser(prog="python -m copilot.users")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("create-admin", help="create the first admin account")
+    parser.parse_args(argv)
+    logging.basicConfig(
+        level=logging.INFO, format="%(levelname)s %(name)s: %(message)s"
+    )
+    url = ""
+    try:
+        settings = get_settings()
+        url = settings.database_url or ""
+        if not url:
+            raise ValueError("DATABASE_URL is not set")
+        if not settings.admin_username:
+            raise ValueError("ADMIN_USERNAME is not set")
+        if settings.admin_password is None:
+            raise ValueError("ADMIN_PASSWORD is not set")
+        try:
+            get_engine(url)
+        except ValueError as exc:
+            # Its message quotes pieces of the URL, password included.
+            raise ValueError(
+                f"DATABASE_URL is invalid: {error_summary(url, exc)}"
+            ) from None
+        username = settings.admin_username
+        created = create_admin(
+            SqlUserStore(url), username, settings.admin_password.get_secret_value()
+        )
+    except DuplicateUsername as exc:
+        logger.error(
+            "username '%s' is taken by a non-admin account; nothing changed", exc
+        )
+        return 1
+    except ValueError as exc:
+        logger.error("create-admin failed: %s", exc)
+        return 1
+    except Exception as exc:
+        logger.error("create-admin failed: %s", error_summary(url, exc))
+        return 1
+    if created:
+        logger.info("created admin '%s'", normalize_username(username))
+    else:
+        logger.info("an admin already exists; nothing changed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 
 from copilot.db import get_engine
 from copilot.migrate import migrate
-from copilot.users import DuplicateUsername, SqlUserStore
+from copilot.users import DuplicateUsername, SqlUserStore, main
 
 pytestmark = pytest.mark.integration
 
@@ -103,3 +103,15 @@ def test_all_lists_users_in_id_order(store: SqlUserStore) -> None:
     second = store.create("bob", "reviewer", "h")
     third = store.create("carol", "admin", "h")
     assert [user.id for user in store.all()] == [first.id, second.id, third.id]
+
+
+def test_running_main_twice_creates_one_admin(
+    database: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    migrate(database)
+    monkeypatch.setenv("ADMIN_USERNAME", "root")
+    monkeypatch.setenv("ADMIN_PASSWORD", "correct horse battery")
+    assert main(["create-admin"]) == 0
+    assert main(["create-admin"]) == 0
+    admins = [user for user in SqlUserStore(database).all() if user.role == "admin"]
+    assert [user.username for user in admins] == ["root"]
