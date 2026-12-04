@@ -39,12 +39,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
-    // Clear locally even if the request fails; the cookie expires on its own.
-    try {
-      await api.logout();
-    } finally {
-      setUser(null);
-    }
+    // Clear only once the server confirms: the HttpOnly cookie survives a failed
+    // request, so showing "logged out" would be false and a refresh would undo it.
+    await api.logout();
+    setUser(null);
   }, []);
 
   const value = useMemo(

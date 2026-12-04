@@ -35,8 +35,28 @@ function Home() {
   );
 }
 
+// Its own component so a failure message is dropped when the user is cleared.
+function LogoutButton() {
+  const { logout } = useAuth();
+  const [failed, setFailed] = useState(false);
+
+  function onClick() {
+    setFailed(false);
+    logout().catch(() => setFailed(true));
+  }
+
+  return (
+    <>
+      <button type="button" onClick={onClick}>
+        Log out
+      </button>
+      {failed && <span role="alert"> Log out failed. Try again</span>}
+    </>
+  );
+}
+
 function Header() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   if (!user) return null;
   return (
     <header>
@@ -45,9 +65,7 @@ function Header() {
       <span>
         {user.username} ({user.role})
       </span>{" "}
-      <button type="button" onClick={() => void logout()}>
-        Log out
-      </button>
+      <LogoutButton />
     </header>
   );
 }
