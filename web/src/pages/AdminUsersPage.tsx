@@ -27,7 +27,7 @@ export default function AdminUsersPage() {
     () =>
       listUsers()
         .then(setUsers)
-        .catch(() => setError("Could not load users")),
+        .catch(() => setError("Could not refresh the list. Reload the page")),
     [],
   );
 
