@@ -356,12 +356,19 @@ def ask_structured(model: FakeChatModel, question: str) -> dict[str, Any]:
 
 
 def test_the_fake_chat_model_cites_the_first_chunk_of_the_question() -> None:
+    header = "[chunk 7] Directive 060, section 2.1 Notification"
     text = "Operators must notify the AER 24 hours before planned flaring."
-    result = ask_structured(FakeChatModel(), f"[chunk 7] {text}\n[chunk 9] Other.")
+    other = "[chunk 9] Directive 060, section 2.2 Other\nOther text."
+    result = ask_structured(
+        FakeChatModel(), f"{header}\n{text}\n\n{other}\n\nQuestion: How much notice?"
+    )
     assert result["parsing_error"] is None
     assert result["parsed"]["answerable"] is True
     assert result["parsed"]["answer"]
-    assert result["parsed"]["citations"] == [{"chunk_id": 7, "quote": text[:40]}]
+    [citation] = result["parsed"]["citations"]
+    assert citation == {"chunk_id": 7, "quote": text[:40]}
+    assert citation["quote"] in text
+    assert citation["quote"] not in header
     assert result["raw"].usage_metadata["input_tokens"] == 10
     assert result["raw"].usage_metadata["output_tokens"] == 5
     assert result["raw"].response_metadata["model_name"] == "fake"
@@ -377,7 +384,8 @@ def test_the_fake_chat_model_reports_an_unparsable_reply(reply: str) -> None:
 
 def test_the_fake_chat_model_gives_its_replies_in_order_then_drafts() -> None:
     model = FakeChatModel(replies=['{"n": 1}', '{"n": 2}'])
-    parsed = [ask_structured(model, "[chunk 3] Text.")["parsed"] for _ in range(3)]
+    question = "[chunk 3] Directive 060, section 1 Scope\nText.\n\nQuestion: Why?"
+    parsed = [ask_structured(model, question)["parsed"] for _ in range(3)]
     assert parsed[:2] == [{"n": 1}, {"n": 2}]
     assert parsed[2]["citations"] == [{"chunk_id": 3, "quote": "Text."}]
 

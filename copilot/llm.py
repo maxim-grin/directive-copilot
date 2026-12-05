@@ -194,16 +194,19 @@ class FakeChatModel(BaseChatModel):
     def _draft(self, messages: list[BaseMessage]) -> str:
         """Return an answer as JSON citing the first chunk the question shows.
 
-        Raises ``ValueError`` if the last human message has no ``[chunk N]``.
+        The quote is the first 40 characters of the line under that chunk's
+        ``[chunk N]`` header. Raises ``ValueError`` if the last human message has
+        no such header with a line under it.
         """
         question = next(
             (str(m.text) for m in reversed(messages) if isinstance(m, HumanMessage)),
             "",
         )
-        tag = re.search(r"\[chunk (\d+)\]\s*", question)
-        if tag is None:
+        # The header line is not chunk text: quoting it would cite nothing real.
+        chunk = re.search(r"\[chunk (\d+)\].*\n(.+)", question)
+        if chunk is None:
             raise ValueError("the fake chat model found no [chunk N] to cite")
-        citation = {"chunk_id": int(tag[1]), "quote": question[tag.end() :][:40]}
+        citation = {"chunk_id": int(chunk[1]), "quote": chunk[2][:40]}
         return json.dumps(
             {"answer": "A fake answer.", "citations": [citation], "answerable": True}
         )
