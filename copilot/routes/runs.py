@@ -1,0 +1,248 @@
+"""Asking a question and reading run history."""
+
+import logging
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import datetime
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, StringConstraints
+
+from copilot.graph import AskFailed, Pipeline
+from copilot.routes.deps import Runs, get_pipeline, require_role
+from copilot.runs import RateLimited, Run, Status
+from copilot.users import User
+
+logger = logging.getLogger(__name__)
+
+router = APIRouter(prefix="/api", tags=["runs"])
+
+Customer = Annotated[User, Depends(require_role("customer"))]
+Reader = Annotated[User, Depends(require_role("customer", "admin"))]
+# Postgres refuses a NUL in text, which would surface as a 500.
+NO_NUL = r"^[^\x00]*$"
+
+
+class AskIn(BaseModel):
+    """A question. Requiring JSON keeps a plain HTML form POST out."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    question: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=1000, pattern=NO_NUL
+        ),
+    ]
+
+
+class CitationOut(BaseModel):
+    """A quote and where it is from; ``None`` for a chunk that was not retrieved."""
+
+    quote: str
+    directive: str | None
+    edition: str | None
+    section: str | None
+
+
+class CostOut(BaseModel):
+    """A run's model usage; ``usd`` is ``None`` when the cost is unknown."""
+
+    usd: float | None
+    input_tokens: int
+    output_tokens: int
+
+
+class AskOut(BaseModel):
+    """The answer to a question."""
+
+    run_id: int
+    status: Status
+    answer: str
+    answerable: bool
+    citations: list[CitationOut]
+    cost: CostOut
+
+
+class UsageOut(BaseModel):
+    """One model call; ``cost_usd`` is ``None`` when the price is unknown."""
+
+    node: str
+    model: str
+    input_tokens: int
+    output_tokens: int
+    cost_usd: float | None
+
+
+class RunSummary(BaseModel):
+    """A run as the history lists it."""
+
+    id: int
+    question: str
+    status: Status
+    created_at: datetime
+    username: str
+    cost_usd: float | None
+
+
+class RunOut(RunSummary):
+    """A run in full; the answer fields are empty unless the status is ``answered``."""
+
+    answer: str | None
+    answerable: bool | None
+    citations: list[CitationOut]
+    cost: CostOut
+    usage: list[UsageOut]
+
+
+class ErrorOut(BaseModel):
+    """Why a request was refused."""
+
+    detail: str
+
+
+class AskFailedOut(ErrorOut):
+    """No answer came of the ask; ``run_id`` names the stored run."""
+
+    run_id: int
+
+
+UNAVAILABLE: dict[int | str, dict[str, Any]] = {
+    503: {"model": ErrorOut, "description": "Not configured"}
+}
+
+
+@contextmanager
+def _store_errors() -> Iterator[None]:
+    """Turn an unexpected error into a bare 500, logged by type only."""
+    try:
+        yield
+    except (HTTPException, RateLimited, AskFailed):
+        raise
+    except Exception as exc:
+        # Unhandled, the server logs its traceback, which can quote the database URL.
+        logger.error("run request failed: %s", type(exc).__name__)
+        raise HTTPException(status_code=500, detail="Internal Server Error") from None
+
+
+def _usd(run: Run) -> float | None:
+    """Return the run's cost for JSON, keeping unknown as ``None``."""
+    cost = run.cost_usd
+    return None if cost is None else float(cost)
+
+
+def _cost(run: Run) -> CostOut:
+    """Return the run's total cost and tokens."""
+    return CostOut(
+        usd=_usd(run),
+        input_tokens=sum(row.input_tokens for row in run.usage),
+        output_tokens=sum(row.output_tokens for row in run.usage),
+    )
+
+
+def _summary(run: Run) -> RunSummary:
+    """Return the list view of ``run``."""
+    return RunSummary(
+        id=run.id,
+        question=run.question,
+        status=run.status,
+        created_at=run.created_at,
+        username=run.username,
+        cost_usd=_usd(run),
+    )
+
+
+def _detail(run: Run) -> RunOut:
+    """Return the full view of ``run``."""
+    # Any other status may hold an answer nobody has cleared for the asker.
+    answer = (run.final_answer if run.status == "answered" else None) or {}
+    return RunOut(
+        **_summary(run).model_dump(),
+        answer=answer.get("answer"),
+        answerable=answer.get("answerable"),
+        citations=answer.get("citations", []),
+        cost=_cost(run),
+        usage=[
+            UsageOut(
+                node=row.node,
+                model=row.model,
+                input_tokens=row.input_tokens,
+                output_tokens=row.output_tokens,
+                cost_usd=None if row.cost_usd is None else float(row.cost_usd),
+            )
+            for row in run.usage
+        ],
+    )
+
+
+# def, here and below: the model and the database must not block the event loop.
+@router.post(
+    "/ask",
+    response_model=AskOut,
+    responses={
+        429: {
+            "model": ErrorOut,
+            "description": "Hourly limit reached",
+            "headers": {"Retry-After": {"schema": {"type": "integer"}}},
+        },
+        502: {"model": AskFailedOut, "description": "Ask failed"},
+        **UNAVAILABLE,
+    },
+)
+def ask(
+    body: AskIn,
+    user: Customer,
+    # After the user: a logged-out caller learns nothing about the configuration.
+    pipeline: Annotated[Pipeline, Depends(get_pipeline)],
+    runs: Runs,
+) -> AskOut | JSONResponse:
+    """Answer a question from the directives and store the run."""
+    try:
+        with _store_errors():
+            run = runs.get(pipeline.ask(user.id, body.question))
+            assert run is not None and run.final_answer is not None
+            return AskOut(
+                run_id=run.id,
+                status=run.status,
+                cost=_cost(run),
+                **run.final_answer,
+            )
+    except RateLimited as limit:
+        raise HTTPException(
+            status_code=429,
+            detail="Hourly limit reached",
+            headers={"Retry-After": str(limit.retry_after)},
+        ) from None
+    except AskFailed as failure:
+        body_out = AskFailedOut(detail="Ask failed", run_id=failure.run_id)
+        return JSONResponse(body_out.model_dump(), status_code=502)
+
+
+@router.get("/runs", responses=UNAVAILABLE)
+def list_runs(
+    caller: Reader,
+    runs: Runs,
+    user: Annotated[str | None, Query(max_length=256, pattern=NO_NUL)] = None,
+) -> list[RunSummary]:
+    """Return runs newest first: a customer's own; for an admin all, or ``user``'s."""
+    with _store_errors():
+        if caller.role == "admin":
+            found = runs.newest(username=user)
+        else:
+            found = runs.newest(user_id=caller.id)
+        return [_summary(run) for run in found]
+
+
+@router.get(
+    "/runs/{run_id}",
+    responses={404: {"model": ErrorOut, "description": "Unknown run"}, **UNAVAILABLE},
+)
+def get_run(run_id: int, caller: Reader, runs: Runs) -> RunOut:
+    """Return one run; to a customer another's id looks like a missing one."""
+    with _store_errors():
+        run = runs.get(run_id)
+        if run is None or (caller.role != "admin" and run.user_id != caller.id):
+            raise HTTPException(status_code=404, detail="Unknown run")
+        return _detail(run)

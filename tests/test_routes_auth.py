@@ -14,7 +14,9 @@ from pydantic import SecretStr
 
 from copilot import auth
 from copilot.api import create_app
+from copilot.graph import Pipeline
 from copilot.routes.deps import current_user, require_role
+from copilot.runs import RunStore
 from copilot.settings import Settings
 from copilot.users import Role, User
 
@@ -56,9 +58,14 @@ def store() -> FakeUserStore:
     return s
 
 
-def make_app(store: FakeUserStore, **settings: Any) -> Any:
+def make_app(
+    store: FakeUserStore,
+    runs: RunStore | None = None,
+    pipeline: Pipeline | None = None,
+    **settings: Any,
+) -> Any:
     settings.setdefault("auth_secret", SECRET)
-    return create_app(Settings(**settings), users=store)
+    return create_app(Settings(**settings), users=store, runs=runs, pipeline=pipeline)
 
 
 @pytest.fixture
