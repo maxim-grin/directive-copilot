@@ -1,32 +1,33 @@
 import type { components } from "./schema";
 
-export type Readiness = components["schemas"]["Readiness"];
-
-/** Asks /readyz whether the database answers. Any failure, including a network error, is "unavailable". */
-export async function fetchReadiness(): Promise<Readiness["status"]> {
-  try {
-    const res = await fetch("/readyz");
-    if (!res.ok) return "unavailable";
-    const body: Readiness = await res.json();
-    return body.status;
-  } catch {
-    return "unavailable";
-  }
-}
-
 export type Me = components["schemas"]["Me"];
 export type Role = Me["role"];
 export type UserOut = components["schemas"]["UserOut"];
 export type Created = components["schemas"]["Created"];
 export type Patch = components["schemas"]["Patch"];
+export type AskResult = components["schemas"]["AskOut"];
+export type Run = components["schemas"]["RunOut"];
+export type RunSummary = components["schemas"]["RunSummary"];
+export type Citation = components["schemas"]["CitationOut"];
+export type Cost = components["schemas"]["CostOut"];
 
-/** A non-2xx API response; callers branch on `status`. */
+/** A non-2xx API response; callers branch on `status`. `runId` is set on an ask's 502. */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    readonly runId?: number,
   ) {
     super(message);
+  }
+}
+
+async function runIdOf(res: Response): Promise<number | undefined> {
+  try {
+    const body: { run_id?: unknown } = await res.json();
+    return typeof body.run_id === "number" ? body.run_id : undefined;
+  } catch {
+    return undefined;
   }
 }
 
@@ -50,7 +51,13 @@ async function request<T>(
   if (!res.ok) {
     // A wrong password on /login is also a 401; the login form handles that itself.
     if (res.status === 401 && path !== "/api/auth/login") onUnauthorized();
-    throw new ApiError(res.status, `${method} ${path} failed: ${res.status}`);
+    // Only an ask's 502 names the stored run; other bodies are not read.
+    const runId = res.status === 502 ? await runIdOf(res) : undefined;
+    throw new ApiError(
+      res.status,
+      `${method} ${path} failed: ${res.status}`,
+      runId,
+    );
   }
   return res.status === 204 ? (undefined as T) : await res.json();
 }
@@ -66,3 +73,7 @@ export const updateUser = (id: number, patch: Patch) =>
   request<UserOut>("PATCH", `/api/admin/users/${id}`, patch);
 export const resetPassword = (id: number) =>
   request<Created>("POST", `/api/admin/users/${id}/reset-password`, {});
+export const ask = (question: string) =>
+  request<AskResult>("POST", "/api/ask", { question });
+export const listRuns = () => request<RunSummary[]>("GET", "/api/runs");
+export const getRun = (id: number) => request<Run>("GET", `/api/runs/${id}`);
