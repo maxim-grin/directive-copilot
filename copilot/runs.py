@@ -1,0 +1,268 @@
+"""Asked questions and their runs: the hourly cap, results and model usage."""
+
+import json
+from collections.abc import Sequence
+from dataclasses import asdict, dataclass
+from datetime import datetime, timedelta
+from decimal import Decimal
+from typing import Any, Literal, Protocol
+from uuid import UUID
+
+from sqlalchemy import text
+
+from copilot.db import get_engine
+
+Status = Literal[
+    "running",
+    "answered",
+    "failed",
+    "pending_review",
+    "approved",
+    "edited",
+    "rejected",
+]
+# A run still "running" after this long lost its process and will not finish.
+STALE_AFTER = timedelta(minutes=10)
+
+
+@dataclass(frozen=True)
+class UsageRow:
+    """One model call's tokens; ``cost_usd`` is ``None`` when the price is unknown."""
+
+    node: str
+    kind: str
+    provider: str
+    model: str
+    input_tokens: int
+    output_tokens: int
+    cost_usd: Decimal | None
+
+
+@dataclass(frozen=True)
+class Run:
+    """One asked question and what became of it."""
+
+    id: int
+    user_id: int
+    username: str
+    question: str
+    status: Status
+    draft: dict[str, Any] | None
+    final_answer: dict[str, Any] | None
+    created_at: datetime
+    usage: tuple[UsageRow, ...]
+
+    @property
+    def cost_usd(self) -> Decimal | None:
+        """Return the summed cost, or ``None`` with no usage or any unknown cost."""
+        # A partial sum would pass for the whole price of the run.
+        costs = [row.cost_usd for row in self.usage if row.cost_usd is not None]
+        if not costs or len(costs) != len(self.usage):
+            return None
+        return sum(costs, Decimal(0))
+
+
+class RateLimited(Exception):
+    """The hourly cap is reached; ``retry_after`` is whole seconds, at least 1."""
+
+    def __init__(self, retry_after: int) -> None:
+        """Remember how long until a new run is allowed."""
+        super().__init__(f"hourly cap reached; retry in {retry_after} s")
+        self.retry_after = retry_after
+
+
+class RunStore(Protocol):
+    """Where runs live."""
+
+    def start(
+        self, user_id: int, question: str, thread_id: UUID, profile: str, per_hour: int
+    ) -> int:
+        """Store a ``running`` run and return its id.
+
+        Raise ``RateLimited``, storing nothing, when ``per_hour`` runs of any user
+        and status were already started in the last hour.
+        """
+        ...
+
+    def finish(
+        self,
+        run_id: int,
+        status: Status,
+        draft: dict[str, Any] | None,
+        final_answer: dict[str, Any] | None,
+        usage: Sequence[UsageRow],
+    ) -> None:
+        """Set the run's result and add its usage rows, all or nothing."""
+        ...
+
+    def get(self, run_id: int) -> Run | None:
+        """Return the run with this id, or ``None``."""
+        ...
+
+    def newest(
+        self, user_id: int | None = None, username: str | None = None
+    ) -> list[Run]:
+        """Return runs newest first, narrowed by each filter that is not ``None``."""
+        ...
+
+    def expire_stale(self) -> int:
+        """Fail runs ``running`` longer than ``STALE_AFTER``; return how many."""
+        ...
+
+
+class SqlRunStore:
+    """``RunStore`` backed by Postgres at ``database_url``."""
+
+    def __init__(self, database_url: str) -> None:
+        """Remember the database; connections are made per call."""
+        self._url = database_url
+
+    def start(
+        self, user_id: int, question: str, thread_id: UUID, profile: str, per_hour: int
+    ) -> int:
+        """Store a ``running`` run and return its id.
+
+        Raise ``RateLimited``, storing nothing, when ``per_hour`` runs of any user
+        and status were already started in the last hour.
+        """
+        with get_engine(self._url).begin() as connection:
+            # Held until commit: without it parallel asks all count the same rows
+            # and pass the cap together.
+            connection.execute(
+                text("SELECT pg_advisory_xact_lock(hashtext('copilot.asks'))")
+            )
+            wait = connection.scalar(
+                text(
+                    "SELECT CEIL(EXTRACT(EPOCH FROM"
+                    " created_at + interval '1 hour' - now()))"
+                    " FROM runs WHERE created_at > now() - interval '1 hour'"
+                    " ORDER BY created_at DESC OFFSET :per_hour - 1 LIMIT 1"
+                ),
+                {"per_hour": per_hour},
+            )
+            if wait is not None:
+                raise RateLimited(max(int(wait), 1))
+            question_id = connection.scalar(
+                text("INSERT INTO questions (text) VALUES (:question) RETURNING id"),
+                {"question": question},
+            )
+            run_id = connection.scalar(
+                text(
+                    "INSERT INTO runs (question_id, user_id, thread_id, status,"
+                    " profile) VALUES (:question_id, :user_id, :thread_id,"
+                    " 'running', :profile) RETURNING id"
+                ),
+                {
+                    "question_id": question_id,
+                    "user_id": user_id,
+                    "thread_id": thread_id,
+                    "profile": profile,
+                },
+            )
+        return int(run_id)
+
+    def finish(
+        self,
+        run_id: int,
+        status: Status,
+        draft: dict[str, Any] | None,
+        final_answer: dict[str, Any] | None,
+        usage: Sequence[UsageRow],
+    ) -> None:
+        """Set the run's result and add its usage rows, all or nothing."""
+        with get_engine(self._url).begin() as connection:
+            # No status guard: a run that outlived the cleaner keeps its real result.
+            connection.execute(
+                text(
+                    "UPDATE runs SET status = :status,"
+                    " draft = CAST(:draft AS jsonb),"
+                    " final_answer = CAST(:final_answer AS jsonb)"
+                    " WHERE id = :run_id"
+                ),
+                {
+                    "status": status,
+                    "draft": _json(draft),
+                    "final_answer": _json(final_answer),
+                    "run_id": run_id,
+                },
+            )
+            if usage:
+                connection.execute(
+                    text(
+                        "INSERT INTO llm_usage (run_id, node, kind, provider, model,"
+                        " input_tokens, output_tokens, cost_usd) VALUES (:run_id,"
+                        " :node, :kind, :provider, :model, :input_tokens,"
+                        " :output_tokens, :cost_usd)"
+                    ),
+                    [{"run_id": run_id, **asdict(row)} for row in usage],
+                )
+
+    def get(self, run_id: int) -> Run | None:
+        """Return the run with this id, or ``None``."""
+        runs = self._select(["r.id = :run_id"], {"run_id": run_id})
+        return runs[0] if runs else None
+
+    def newest(
+        self, user_id: int | None = None, username: str | None = None
+    ) -> list[Run]:
+        """Return runs newest first, narrowed by each filter that is not ``None``."""
+        # shortcut: returns every matching run; add a limit or paging when the
+        # list grows past what one response should carry.
+        conditions: list[str] = []
+        params: dict[str, object] = {}
+        if user_id is not None:
+            conditions.append("r.user_id = :user_id")
+            params["user_id"] = user_id
+        if username is not None:
+            conditions.append("u.username = :username")
+            params["username"] = username
+        return self._select(conditions, params)
+
+    def expire_stale(self) -> int:
+        """Fail runs ``running`` longer than ``STALE_AFTER``; return how many."""
+        with get_engine(self._url).begin() as connection:
+            result = connection.execute(
+                text(
+                    "UPDATE runs SET status = 'failed'"
+                    " WHERE status = 'running' AND created_at < now() - :stale_after"
+                ),
+                {"stale_after": STALE_AFTER},
+            )
+        return result.rowcount
+
+    def _select(self, conditions: list[str], params: dict[str, object]) -> list[Run]:
+        """Return the runs matching every condition, newest first, with usage."""
+        where = f" WHERE {' AND '.join(conditions)}" if conditions else ""
+        with get_engine(self._url).connect() as connection:
+            runs = (
+                connection.execute(
+                    text(
+                        "SELECT r.id, r.user_id, u.username, q.text AS question,"
+                        " r.status, r.draft, r.final_answer, r.created_at"
+                        " FROM runs r JOIN users u ON u.id = r.user_id"
+                        " JOIN questions q ON q.id = r.question_id"
+                        f"{where} ORDER BY r.created_at DESC, r.id DESC"
+                    ),
+                    params,
+                )
+                .mappings()
+                .all()
+            )
+            usage: dict[int, list[UsageRow]] = {run["id"]: [] for run in runs}
+            rows = connection.execute(
+                text(
+                    "SELECT run_id, node, kind, provider, model, input_tokens,"
+                    " output_tokens, cost_usd FROM llm_usage"
+                    " WHERE run_id = ANY(:ids) ORDER BY id"
+                ),
+                {"ids": list(usage)},
+            ).mappings()
+            for row in rows:
+                fields = dict(row)
+                usage[fields.pop("run_id")].append(UsageRow(**fields))
+        return [Run(**run, usage=tuple(usage[run["id"]])) for run in runs]
+
+
+def _json(value: dict[str, Any] | None) -> str | None:
+    """Serialise for a jsonb parameter, keeping ``None`` as SQL NULL."""
+    return None if value is None else json.dumps(value)
