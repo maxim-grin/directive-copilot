@@ -86,6 +86,8 @@ def test_the_loop_survives_an_error_without_logging_the_database_url(
 def lifespan(app: Any, inside: Callable[[], bool]) -> None:
     async def main() -> None:
         async with app.router.lifespan_context(app):
+            # A task cancelled before its first step records nothing: let it start.
+            await asyncio.sleep(0)
             await until(inside)
 
     asyncio.run(main())
