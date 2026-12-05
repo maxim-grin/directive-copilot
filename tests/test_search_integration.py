@@ -12,7 +12,7 @@ from copilot.db import get_engine
 from copilot.ingest import ingest
 from copilot.llm import FakeEmbedder
 from copilot.migrate import migrate
-from copilot.search import main, nearest
+from copilot.search import hybrid, main, nearest
 
 pytestmark = pytest.mark.integration
 
@@ -111,3 +111,83 @@ def test_search_on_an_empty_table_fails(
 ) -> None:
     assert main([QUESTION]) != 0
     assert "no chunks" in caplog.text
+
+
+def unit(axis: int) -> list[float]:
+    """A unit vector on one axis; vectors on different axes are 1 apart."""
+    return [1.0 if i == axis else 0.0 for i in range(DIM)]
+
+
+def store(
+    url: str, heading: str, body: str, embedding: Sequence[float], model: str = "m1"
+) -> int:
+    """Store one chunk in directive 099 and return its id."""
+    with get_engine(url).begin() as connection:
+        document = connection.scalar(
+            text(
+                "INSERT INTO documents"
+                " (directive, title, edition_date, source_url, sha256)"
+                " VALUES ('099', 'Title', '2030-05-04', 'https://example.com/099', 'x')"
+                " ON CONFLICT (directive) DO UPDATE SET title = EXCLUDED.title"
+                " RETURNING id"
+            )
+        )
+        return int(
+            connection.scalar(
+                text(
+                    "INSERT INTO chunks"
+                    " (document_id, section, heading, text, embedding, embed_model)"
+                    " VALUES (:document, '1', :heading, :body,"
+                    " CAST(:embedding AS vector), :model) RETURNING id"
+                ),
+                {
+                    "document": document,
+                    "heading": heading,
+                    "body": body,
+                    "embedding": str(list(embedding)),
+                    "model": model,
+                },
+            )
+        )
+
+
+def test_hybrid_ranks_a_chunk_found_by_both_sides_first(empty: str) -> None:
+    # Vector-only search ranks the unrelated chunk first.
+    unrelated = store(empty, "Other", "Other words.", unit(0))
+    both = store(empty, "Weigh", "Trucks are weighed.", [0.6, 0.8] + [0.0] * (DIM - 2))
+    result = hybrid(empty, "weighed trucks", unit(0), "m1")
+    assert [hit.chunk_id for hit in result] == [both, unrelated]
+
+
+def test_a_keyword_only_match_is_returned_though_its_vector_is_far(empty: str) -> None:
+    for _ in range(25):
+        store(empty, "Other", "Unrelated words here.", unit(0))
+    target = store(empty, "Maintenance", "Scales are calibrated yearly.", unit(1))
+    # Only "scales" is shared with the question, so an AND query would miss it.
+    result = hybrid(empty, "weighed trucks empty full scales", unit(0), "m1")
+    assert target in [hit.chunk_id for hit in result]
+
+
+def test_hybrid_ignores_chunks_of_another_embed_model(empty: str) -> None:
+    other = store(empty, "Weigh", "Trucks are weighed.", unit(0), model="m2")
+    own = store(empty, "Other", "Unrelated.", unit(1), model="m1")
+    ids = [hit.chunk_id for hit in hybrid(empty, "weighed trucks", unit(0), "m1")]
+    assert other not in ids
+    assert ids == [own]
+
+
+def test_a_question_of_only_stopwords_still_returns_vector_matches(empty: str) -> None:
+    first = store(empty, "Other", "Anything at all.", unit(0))
+    second = store(empty, "Other", "Something else.", unit(1))
+    result = hybrid(empty, "what is it", unit(0), "m1")
+    assert [hit.chunk_id for hit in result] == [first, second]
+
+
+def test_hybrid_returns_at_most_k(empty: str) -> None:
+    for axis in range(3):
+        store(empty, "Other", "Unrelated.", unit(axis))
+    assert len(hybrid(empty, "weighed trucks", unit(0), "m1", k=2)) == 2
+
+
+def test_hybrid_returns_nothing_on_an_empty_table(empty: str) -> None:
+    assert hybrid(empty, "weighed trucks", unit(0), "m1") == []

@@ -25,6 +25,19 @@ class SearchError(Exception):
 
 
 @dataclass(frozen=True)
+class Passage:
+    """One stored chunk ranked by hybrid search; higher ``score`` is better."""
+
+    chunk_id: int
+    directive: str
+    edition_date: date
+    section: str
+    heading: str
+    text: str
+    score: float
+
+
+@dataclass(frozen=True)
 class Hit:
     """One stored chunk and its cosine distance to the question; lower is closer."""
 
@@ -57,6 +70,62 @@ def nearest(
             {"query": str(list(vector)), "model": model_name, "k": k},
         )
         return [Hit(**row) for row in found.mappings()]
+
+
+# Reciprocal rank fusion's constant; the usual value from the original paper.
+RRF_K = 60
+# How many chunks each side contributes to the fusion.
+SIDE_LIMIT = 20
+
+
+def hybrid(
+    database_url: str,
+    question: str,
+    vector: Sequence[float],
+    model_name: str,
+    k: int = 6,
+) -> list[Passage]:
+    """Return up to ``k`` chunks ranked by reciprocal rank fusion of both searches.
+
+    Only chunks embedded by ``model_name`` are considered. Keyword terms are OR-ed:
+    AND-ing a whole question matches almost no chunk. A question with only stopwords
+    has no keyword match and ranks by vector alone. Raises database errors.
+    """
+    with get_engine(database_url).connect() as connection:
+        found = connection.execute(
+            text(
+                "WITH q AS (SELECT replace(plainto_tsquery('english', :question)::text,"
+                " '&', '|')::tsquery AS query),"
+                " vector_side AS (SELECT c.id,"
+                " row_number() OVER (ORDER BY c.embedding <=> CAST(:query AS vector),"
+                " c.id) AS rank FROM chunks c WHERE c.embed_model = :model"
+                " ORDER BY c.embedding <=> CAST(:query AS vector), c.id LIMIT :side),"
+                " keyword_side AS (SELECT c.id,"
+                " row_number() OVER (ORDER BY ts_rank_cd(c.tsv, q.query) DESC, c.id)"
+                " AS rank FROM chunks c, q"
+                " WHERE c.embed_model = :model AND c.tsv @@ q.query"
+                " ORDER BY ts_rank_cd(c.tsv, q.query) DESC, c.id LIMIT :side),"
+                " fused AS (SELECT sides.id,"
+                " CAST(sum(1.0 / (:rrf + sides.rank)) AS float8) AS score"
+                " FROM (SELECT id, rank FROM vector_side"
+                " UNION ALL SELECT id, rank FROM keyword_side) AS sides"
+                " GROUP BY sides.id)"
+                " SELECT c.id AS chunk_id, d.directive, d.edition_date, c.section,"
+                " c.heading, c.text, fused.score"
+                " FROM fused JOIN chunks c ON c.id = fused.id"
+                " JOIN documents d ON d.id = c.document_id"
+                " ORDER BY fused.score DESC, c.id LIMIT :k"
+            ),
+            {
+                "question": question,
+                "query": str(list(vector)),
+                "model": model_name,
+                "side": SIDE_LIMIT,
+                "rrf": RRF_K,
+                "k": k,
+            },
+        )
+        return [Passage(**row) for row in found.mappings()]
 
 
 def _why_empty(database_url: str, model_name: str) -> str:
