@@ -66,7 +66,7 @@ Needs the cluster. The owner runs it or approves each command; the `chat` calls 
 - Modify: this plan's Results section
 - Create: nothing in the repo; the script goes to a temporary directory
 
-- [ ] **Step 1: Run the probe in the app pod** — it has `LLM_BASE_URL` and `LLM_API_KEY` and needs only the standard library:
+- [x] **Step 1: Run the probe in the app pod** — it has `LLM_BASE_URL` and `LLM_API_KEY` and needs only the standard library:
 
   ```python
   # spike.py: kubectl --kubeconfig "$PROD_KC" -n directive-copilot exec -i deploy/app -- python - < spike.py
@@ -99,10 +99,10 @@ Needs the cluster. The owner runs it or approves each command; the `chat` calls 
               print(model, "error", error)
   ```
 
-- [ ] **Step 2: Gate** — `chat` must answer `valid` 3 of 3. If it rejects `response_format` or returns invalid output, stop and ask the owner. `chat-dev` may fail some: record the rate and carry on.
-- [ ] **Step 3: Get prices** — USD per 1M input and output tokens for `openai/gpt-6-luna` from `https://openrouter.ai/api/v1/models` (public, no key; per-token values times 1,000,000). Record them with the date, and the exact `model` strings the probe printed.
-- [ ] **Step 4: Memory baseline** — with release 0.3.0 running, log in a few times, then `kubectl --kubeconfig "$PROD_KC" -n directive-copilot exec deploy/app -- cat /sys/fs/cgroup/memory.current`. Record bytes.
-- [ ] **Step 5: Record in Results, commit and push** — `git commit -m "docs: record gateway probe results"`.
+- [x] **Step 2: Gate** — `chat` must answer `valid` 3 of 3. If it rejects `response_format` or returns invalid output, stop and ask the owner. `chat-dev` may fail some: record the rate and carry on.
+- [x] **Step 3: Get prices** — USD per 1M input and output tokens for `openai/gpt-6-luna` from `https://openrouter.ai/api/v1/models` (public, no key; per-token values times 1,000,000). Record them with the date, and the exact `model` strings the probe printed.
+- [x] **Step 4: Memory baseline** — with release 0.3.0 running, log in a few times, then `kubectl --kubeconfig "$PROD_KC" -n directive-copilot exec deploy/app -- cat /sys/fs/cgroup/memory.current`. Record bytes.
+- [x] **Step 5: Record in Results, commit and push** — `git commit -m "docs: record gateway probe results"`.
 
 ### Task 2: Run tables and run store
 
@@ -230,7 +230,7 @@ class UsageTracker(BaseCallbackHandler):
     rows: list[UsageRow]                                  # provider = "litellm"
 ```
 
-`prices.yaml` shape: `<model string>: {input: <USD per 1M>, output: <USD per 1M>}`. Keys and values come from Task 1: the `model` strings seen for `chat`, and every `chat-dev` price is 0. `chat-dev` replies name whichever free model the router picked, so a model name ending in `:free` is priced 0 by rule.
+`prices.yaml` shape: `<model string>: {input: <USD per 1M>, output: <USD per 1M>}`. The gateway reports the alias as the model (see Results), so the keys are `chat` (0.10 / 0.50, a comment naming `openai/gpt-6-luna`: repointing the alias means editing this file), `chat-dev` (0 / 0) and `fake` (0 / 0).
 
 `FakeChatModel` pops `replies`; with none left it builds a valid `Draft` JSON citing the first `[chunk N]` in the last human message (quote: first 40 characters after the tag), `answerable: true`, usage 10 in / 5 out, model `"fake"`. `"fake"` is priced 0 in `prices.yaml`.
 
@@ -384,4 +384,10 @@ Behaviour:
 
 ## Results
 
-(Task 1 and Task 8 Step 5 fill this in.)
+Gateway probe, 2026-12-05, from the app pod (release 0.3.0):
+
+- `chat-dev`: valid JSON-schema output 5 of 5, 1.4-4.7 s, cost 0, 20-284 reasoning tokens.
+- `chat`: valid 3 of 3, 0.9-1.5 s, 104 tokens in, 45 out, no reasoning tokens. OpenRouter reported $0.0000329 per call, equal to the list price below.
+- The gateway reports `model` as the alias (`chat`, `chat-dev`).
+- Price of `openai/gpt-6-luna` (`openrouter.ai/api/v1/models`, 2026-12-05): $0.10 in, $0.50 out per 1M tokens.
+- App memory after a few logins: `memory.current` 68,972,544 bytes (65.8 MiB), limit 512Mi.
