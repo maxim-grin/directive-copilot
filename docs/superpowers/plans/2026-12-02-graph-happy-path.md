@@ -192,16 +192,16 @@ q AS (SELECT replace(plainto_tsquery('english', :question)::text, '&', '|')::tsq
 -- keyword side: WHERE c.tsv @@ q.query ORDER BY ts_rank_cd(c.tsv, q.query) DESC, c.id LIMIT 20
 ```
 
-- [ ] **Step 1: Write failing integration tests:**
+- [x] **Step 1: Write failing integration tests:**
   - `test_hybrid_ranks_a_chunk_found_by_both_sides_first`
   - `test_a_keyword_only_match_is_returned_though_its_vector_is_far`: more than 20 chunks closer by vector, the target shares only one word with a many-word question
   - `test_hybrid_ignores_chunks_of_another_embed_model`
   - `test_a_question_of_only_stopwords_still_returns_vector_matches` (`"what is it"`)
   - `test_hybrid_returns_at_most_k` and `[]` on an empty table
-- [ ] **Step 2: Run** `make test-integration`. Expected: FAIL, `hybrid` undefined.
-- [ ] **Step 3: Implement `hybrid` beside `nearest`.**
-- [ ] **Step 4: Run** `make test-integration && make lint`. Expected: PASS.
-- [ ] **Step 5: Commit and push** — `git commit -m "feat: add hybrid search over chunks"`.
+- [x] **Step 2: Run** `make test-integration`. Expected: FAIL, `hybrid` undefined.
+- [x] **Step 3: Implement `hybrid` beside `nearest`.**
+- [x] **Step 4: Run** `make test-integration && make lint`. Expected: PASS.
+- [x] **Step 5: Commit and push** — `git commit -m "feat: add hybrid search over chunks"`.
 
 ### Task 4: Chat model, usage tracker and prices
 
