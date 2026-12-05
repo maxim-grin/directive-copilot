@@ -37,17 +37,19 @@ Not measured yet (first plan task measures them and records them in the plan):
   cost for a question about the ingested directives.
 - `answerable: false` is a first-class answer ("the context doesn't say").
 - Every ask stores a `questions` row, a `runs` row and `llm_usage` rows.
-- One retry on invalid structured output, then a stored `failed` run.
+- One retry on invalid structured output, then a stored `failed` run. A
+  gateway error or timeout (embed or chat) also ends in a stored `failed` run.
 - A global cap of `ASKS_PER_HOUR` (default 60, my guess) asks: `/api/ask`
-  counts `runs` created in the last hour, failed ones included, and returns
-  429 with `Retry-After` past the cap.
+  counts `runs` created in the last hour, running and failed ones included,
+  and returns 429 with `Retry-After` past the cap. Concurrent asks can't pass
+  it together.
 - Switching `CHAT_MODEL` between `chat-dev` and `chat` is an env var only.
 
 ## Non-goals
 
 Grading, the quote-is-substring check, the judge, confidence, `interrupt()`,
 the review queue, evals, the `/costs` page, query-embedding usage (Ollama,
-priced $0; added with stage 6), streaming, auth (separate change), per-client rate limiting.
+priced $0; added with stage 6), streaming, per-client rate limiting.
 
 ## Anti-goals
 
@@ -63,9 +65,9 @@ priced $0; added with stage 6), streaming, auth (separate change), per-client ra
 - Costs stored when the row is written, at that moment's prices.
 - Unit tests use a fake chat model and no network or DB; the hybrid SQL gets
   an `integration` test.
-- `/api/ask` spends money. Accounts and roles are their own change (spec
-  `2026-12-02-accounts-design.md`) and land first; this spec uses its
-  `require_role` dependency and `users` table. It adds only a backstop:
+- `/api/ask` spends money. Accounts and roles shipped in 0.3.0 (spec
+  `2026-12-02-accounts-design.md`); this spec uses their `require_role`
+  dependency and `users` table. It adds only a backstop:
   question length capped at 1000 characters and a global hourly cap on asks.
   Stage 8 sets a spend limit on the provider keys (OpenRouter, Foundry), the
   real ceiling if an account leaks.
@@ -87,10 +89,16 @@ similar) is a separate decision, not part of this work.
 
 ## Design
 
+**Run row first.** Before the graph starts, one transaction takes an advisory
+lock, counts the last hour's runs, and inserts the `questions` row and a `runs`
+row with status `running`, `thread_id` and `profile`. A row written only after
+the model call would let parallel or crashed asks slip past the cap. A killed
+process leaves its run `running`; nothing cleans that up yet.
+
 **Graph.** `StateGraph` with `retrieve → answer → respond`, compiled once, no
 checkpointer yet (stage 4 adds one). State: `question`, `chunks`, `draft`,
 `run_id`. A `thread_id` (uuid) is stored on every run now so stage 4 can
-resume without a migration.
+resume without a migration. `run_id` is the row inserted above.
 
 **retrieve.** Embeds the question with the existing `Embedder` (query
 prefix applied), then one SQL query fuses the vector rank and the full-text
@@ -107,15 +115,17 @@ text appended; a second failure sets the run to `failed`. The model is chosen
 by a `get_chat_model(settings)` factory; `LLM_PROVIDER=fake` returns a fake
 for tests.
 
-**respond.** Writes `questions`, `runs` (status `answered` or `failed`,
-`draft`, `final_answer` = draft, `thread_id`, `profile`) and `llm_usage`
-rows (node `answer`, kind `chat`) in one transaction. Cost is computed here
+**respond.** Updates the run (status `answered` or `failed`, `draft`,
+`final_answer` = draft) and writes its `llm_usage` rows (node `answer`, kind
+`chat`) in one transaction. If a node raises, the run is still set to `failed`
+and the usage collected so far is stored. Cost is computed here
 from `config/prices.yaml` and stored. `UsageTracker` (a
 `BaseCallbackHandler` reading `usage_metadata` in `on_llm_end`) is passed in
 the graph's `config`, so retries are counted too.
 
-**Data.** A migration (after the accounts one) adds `questions`, `runs` and
-`llm_usage` as in PLAN's data model, plus `failed` as a run status and
+**Data.** Migration `0004` adds `questions`, `runs` and
+`llm_usage` as in PLAN's data model, with `running` and `failed` among the run
+statuses and
 `runs.user_id` (not null, references `users`: who asked). `llm_usage.run_id` is set;
 `eval_run_id` stays null.
 
@@ -128,19 +138,23 @@ stores `cost_usd` null and logs a warning rather than inventing a price.
 `{run_id, status, answer, answerable, citations[], cost}`, where each citation
 carries `quote`, `directive`, `edition`, `section`. `GET /api/runs/{id}`
 returns the stored run. Both are sync `def` handlers (the graph blocks).
-`failed` returns 502 with the run id. Over the hourly cap returns 429.
+`failed`, gateway errors included, returns 502 with the run id. Over the hourly
+cap returns 429.
 `/api/ask` needs role `customer`; admins and reviewers get 403.
 
 `GET /api/runs` is the customer's question history: their own runs, newest
 first (id, question, status, asked-at, cost). An admin gets everyone's
-(read-only) and can filter by `user`; a reviewer gets 403.
+(read-only) and can filter by `?user=<username>`; a reviewer gets 403.
 `GET /api/runs/{id}` returns the run to its owner (a customer) or an admin,
 and 404 to anyone else, so a customer can't tell which ids exist. (Stage 4
 gives a reviewer access to runs pending review through the review routes.)
 
-**Web.** `/` becomes the ask page: a textarea, a submit button, and an answer
-card with citations, tokens and cost, labelled "citations not yet checked".
-A "My questions" page at `/questions` lists past runs and opens one at
+**Web.** For a customer `/` becomes the ask page: a textarea, a submit button,
+and an answer card with citations, tokens and cost, labelled "citations not yet
+checked". An admin on `/` is redirected to `/questions`; a reviewer sees
+"Nothing to review yet". The readiness line on `/` goes away. `/questions` and
+`/runs/:id` allow customer and admin, and the header links to them for those
+roles. A "My questions" page at `/questions` lists past runs and opens one at
 `/runs/:id`; for an admin it shows all runs with the asker. Regenerate `web/openapi.json` and `schema.d.ts`.
 
 ## Done means
@@ -152,7 +166,8 @@ A "My questions" page at `/questions` lists past runs and opens one at
 - The same five questions as the ingest check, asked through the page on the
   cluster against `chat-dev`, then `chat`. Plan Results records: whether each
   retrieved the expected section, tokens, latency and cost per answer on
-  `chat`, and app RSS before and after langchain.
+  `chat`, and app RSS before (release 0.3.0) and after langchain, each read
+  after a few logins (an Argon2 hash briefly takes extra memory; limit 512Mi).
 - The noise question (060 section 7.10) retrieves its chunk with hybrid
   search, or the plan says why not.
 

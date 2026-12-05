@@ -180,7 +180,7 @@ chunks    (id, document_id, section, heading, text, tsv tsvector,
 questions (id, text, created_at)
 runs      (id, question_id, user_id, thread_id, status, draft jsonb, grade jsonb,
            final_answer jsonb, judge, profile, created_at, resolved_at)
-           -- status: answered | failed | pending_review | approved | edited | rejected
+           -- status: running | answered | failed | pending_review | approved | edited | rejected
            -- user_id: who asked
 reviews   (id, run_id, decision, edited_answer, note, reviewer, created_at)
 
