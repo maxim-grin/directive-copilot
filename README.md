@@ -81,6 +81,10 @@ export AUTH_SECRET=local-dev-secret-at-least-32-characters   # the app will not 
 
 uv run python -m copilot.migrate    # if refused, the database is still starting
 
+# The first admin, to log in with (see Accounts)
+ADMIN_USERNAME=admin ADMIN_PASSWORD=local-admin-password \
+  uv run python -m copilot.users create-admin
+
 # Ingest the PDFs in data/raw/ and search them. The fake embedder needs no model
 # gateway and matches shared words, not meaning.
 LLM_PROVIDER=fake EMBED_MODEL_NAME=fake uv run python -m copilot.ingest
@@ -94,8 +98,12 @@ npm --prefix web run dev            # in another shell; Vite proxies to the API
 docker rm -f -v directive-copilot-db   # when done
 ```
 
+To ask a question, open the address Vite prints, log in as `admin`, create a
+`customer` account, then log in with its temporary password: an admin can't ask.
+
 Configuration is environment variables only. The migration needs only
-`DATABASE_URL`. The app needs `DATABASE_URL` and `AUTH_SECRET` to start. Ingest,
+`DATABASE_URL`. The app needs only `AUTH_SECRET` to start, and `DATABASE_URL`
+for anything beyond `/healthz` and the static page. Ingest,
 search and asking also need `EMBED_MODEL_NAME` and, unless `LLM_PROVIDER=fake`,
 `LLM_BASE_URL` and `LLM_API_KEY`; without them `/api/ask` returns 503. The Config section of
 [PLAN.md](PLAN.md#config) lists the rest, including what later features add.
@@ -113,11 +121,12 @@ env vars matter:
 - `ADMIN_USERNAME` and `ADMIN_PASSWORD`: read only by the first-admin command,
   `ADMIN_PASSWORD` at least 12 characters.
 
-Create the first admin once per database (a re-run changes nothing if an admin
-exists):
+Create the first admin once per migrated database (a re-run changes nothing if
+an admin exists). The command needs `DATABASE_URL`, `ADMIN_USERNAME` and
+`ADMIN_PASSWORD`; in the image, leave out `uv run`:
 
 ```bash
-python -m copilot.users create-admin
+uv run python -m copilot.users create-admin
 ```
 
 `create-admin` also recovers when no admin is enabled, with a new

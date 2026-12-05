@@ -220,7 +220,7 @@ infra_costs  (id, env, period_start date, period_end date, resource, service,
 | POST | `/api/admin/users/{id}/reset-password` | admin: new temporary password, shown once |
 | POST | `/api/ask` | customer only; `{question}` → `{run_id, status, answer?, citations?, cost?}`; 429 over `ASKS_PER_HOUR`, 502 with `run_id` if no answer |
 | GET | `/api/runs` | customer: own question history, newest first; admin: all runs (`?user=` filters); reviewer: 403 |
-| GET | `/api/runs/{id}` | run detail incl. draft, grade, final, usage by node; owner or admin, else 404 |
+| GET | `/api/runs/{id}` | run detail: question, status, cost, usage per model call with its node, and answer and citations once `answered`; owner or admin, else 404 |
 | GET | `/api/reviews` | pending review queue |
 | POST | `/api/reviews/{run_id}` | `{decision, edited_answer?, note?}` → resumes graph |
 | POST | `/api/evals/run` | `{judge?: "llm" \| "decision"}` → runs the eval set, returns summary |
