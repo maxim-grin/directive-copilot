@@ -276,7 +276,7 @@ State is a `TypedDict` of `question`, `chunks`, `draft`, `run_id`. `ask` calls `
 
 Prompt: system message says to answer only from the numbered chunks, quote exact substrings, and set `answerable` false when they do not contain the answer. Each passage appears as `[chunk <chunk_id>] Directive <d>, section <s> <heading>` then its text; the question follows.
 
-- [ ] **Step 1: Write failing tests** (`FakeRunStore`, a list-returning retriever, `FakeChatModel`):
+- [x] **Step 1: Write failing tests** (`FakeRunStore`, a list-returning retriever, `FakeChatModel`):
   - `test_an_ask_stores_an_answered_run_with_sources_on_each_citation` (`final_answer` citation has `directive`, `edition` as ISO date, `section`; `draft` has none)
   - `test_answerable_false_is_a_normal_answered_run`
   - `test_invalid_output_is_retried_once_with_the_error_and_both_calls_are_counted` (2 usage rows; second request holds the error text)
@@ -286,10 +286,10 @@ Prompt: system message says to answer only from the numbered chunks, quote exact
   - `test_no_passages_fails_the_run_without_calling_the_model` (0 usage rows)
   - `test_a_citation_of_an_unretrieved_chunk_keeps_its_quote_with_a_null_source`
   - `test_rate_limited_propagates_and_nothing_is_retrieved`
-- [ ] **Step 2: Run** `uv run pytest tests/test_graph.py -q`. Expected: FAIL, no module `copilot.graph`.
-- [ ] **Step 3: Implement**, using the structured-output form under "Verified library behaviour". `StateGraph`, `START`, `END` come from `langgraph.graph`.
-- [ ] **Step 4: Run** `make test && make lint`. Expected: PASS.
-- [ ] **Step 5: Commit and push** — `git commit -m "feat: add the answer graph"`.
+- [x] **Step 2: Run** `uv run pytest tests/test_graph.py -q`. Expected: FAIL, no module `copilot.graph`.
+- [x] **Step 3: Implement**, using the structured-output form under "Verified library behaviour". `StateGraph`, `START`, `END` come from `langgraph.graph`.
+- [x] **Step 4: Run** `make test && make lint`. Expected: PASS.
+- [x] **Step 5: Commit and push** — `git commit -m "feat: add the answer graph"`.
 
 ### Task 6: API routes and the cleaner
 
