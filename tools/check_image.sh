@@ -13,7 +13,8 @@ app="$name-app"
 url="postgresql+psycopg://copilot:copilot@$db:5432/copilot"
 # As the cluster runs it: the image must not need to write outside /tmp.
 locked=(--network "$name" --user 10001:10001 --read-only --tmpfs /tmp
-  --cap-drop ALL --security-opt no-new-privileges -e "DATABASE_URL=$url")
+  --cap-drop ALL --security-opt no-new-privileges -e "DATABASE_URL=$url"
+  -e "AUTH_SECRET=image-check-secret-0123456789abcdef")
 
 cleanup() {
   status=$?

@@ -100,6 +100,42 @@ only `DATABASE_URL`; ingest and search also need `EMBED_MODEL_NAME` and, unless
 Chunks from two embedding models never share a table: to switch from fake to
 real embeddings, start with a fresh database.
 
+## Accounts
+
+Every `/api` route needs a login except the login route and the health checks.
+Accounts are created by an admin; there is no self-registration. Three
+env vars matter:
+
+- `AUTH_SECRET`: signs session tokens, at least 32 characters.
+- `ADMIN_USERNAME` and `ADMIN_PASSWORD`: read only by the first-admin command,
+  `ADMIN_PASSWORD` at least 12 characters.
+
+Create the first admin once per database (a re-run changes nothing if an admin
+exists):
+
+```bash
+python -m copilot.users create-admin
+```
+
+`create-admin` also recovers when no admin is enabled, with a new
+`ADMIN_USERNAME`: a disabled admin's name is refused as a duplicate. Two
+admins demoting each other can leave zero admins; the same command fixes that.
+
+The session cookie is `Secure` whenever `ENV` is not `local`, and `local` is
+the default, so a deployment must set `ENV` (the homelab sets `homelab`; Azure
+must set one too).
+
+A password reset does not end the user's existing sessions. Re-enabling a user
+within 8 hours revives their old token; a disable takes effect on the next
+request.
+
+To rotate `AUTH_SECRET`, change it in the environment and restart the app.
+Every session is signed out, and everyone logs in again.
+
+An admin can manage users and see all runs, but can't ask or review. To try
+the demo as a customer, the admin creates a second, customer account and logs
+in with that.
+
 ## Source documents
 
 The PDFs in `data/raw/` are published by the

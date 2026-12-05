@@ -37,3 +37,4 @@ record accepts an edit to its Status line and nothing else.
 | [0008](0008-zero-data-retention-off-for-now.md) | Hosted LLMs through direct providers, no zero data retention yet | Accepted |
 | [0009](0009-migrations-run-as-a-separate-command.md) | Migrations run as a separate command, never at app start | Accepted |
 | [0010](0010-ingest-is-started-by-hand.md) | Ingest is a Job started by hand; no deploy calls a model | Accepted |
+| [0011](0011-accounts-built-in-the-app.md) | Accounts built in the app from pwdlib and PyJWT, not an identity provider or fastapi-users | Accepted |

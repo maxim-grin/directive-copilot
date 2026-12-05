@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import PositiveInt, SecretStr
+from pydantic import PositiveInt, SecretStr, field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -24,6 +24,23 @@ class Settings(BaseSettings):
     # Trailing spaces matter: "search_document:" without one changes the embedding.
     embed_doc_prefix: str = ""
     embed_query_prefix: str = ""
+
+    auth_secret: SecretStr | None = None
+    admin_username: str | None = None
+    admin_password: SecretStr | None = None
+
+    @field_validator("auth_secret")
+    @classmethod
+    def _auth_secret_is_long_enough(cls, v: SecretStr | None) -> SecretStr | None:
+        """Reject a short signing key, which makes session tokens guessable."""
+        if v is not None and len(v.get_secret_value()) < 32:
+            raise ValueError("AUTH_SECRET must be at least 32 characters")
+        return v
+
+    @property
+    def cookie_secure(self) -> bool:
+        """Whether session cookies need HTTPS; only local dev runs plain HTTP."""
+        return self.env != "local"
 
 
 def get_settings() -> Settings:

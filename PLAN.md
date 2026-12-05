@@ -31,7 +31,7 @@ It's built to run **first on a homelab Kubernetes cluster** (VMs on a single CPU
 - Two environments: **homelab** (Kubernetes on one mini PC; LLMs via OpenRouter) and **azure** (Container Apps; the same LLMs via Microsoft Foundry).
 
 **Out of scope (stub or skip)**
-- Auth / users. The reviewer is just a page; hard-code `reviewer = "demo"`.
+- SSO, self-registration, email, MFA, login lockout. Accounts are created by an admin ([spec](docs/superpowers/specs/2026-12-02-accounts-design.md)); roles are separate duties: `customer` (asks, sees own history), `reviewer` (reviews only) and `admin` (manages users, sees all runs; can't ask or review).
 - Multi-tenant, document upload UI, fancy styling.
 - Cloud emulators. The homelab runs real Postgres and real models; Azure-only services aren't emulated.
 - Self-hosted chat models. The homelab has no GPU, and by rough estimate a CPU-only 8B model would take tens of seconds to minutes per answer at this prompt size (about 5,000 tokens of context).
@@ -171,6 +171,9 @@ class Judge(Protocol):
 ## Data model
 
 ```sql
+users     (id, username unique lower-case, password_hash, disabled_at null,
+           role, created_at)
+           -- role: customer | reviewer | admin
 documents (id, directive, title, edition_date, source_url, sha256)
 chunks    (id, document_id, section, heading, text, tsv tsvector,
            embedding vector(EMBED_DIM), embed_model)
@@ -208,6 +211,12 @@ infra_costs  (id, env, period_start date, period_end date, resource, service,
 
 | Method | Path | Purpose |
 |---|---|---|
+| POST | `/api/auth/login` | JSON `{username, password}` → sets the session cookie; the only open route besides health |
+| POST | `/api/auth/logout` | clears the cookie |
+| GET | `/api/auth/me` | `{username, role}` |
+| GET, POST | `/api/admin/users` | admin: list users; create one → temporary password, shown once |
+| PATCH | `/api/admin/users/{id}` | admin: `{role?, disabled?}` |
+| POST | `/api/admin/users/{id}/reset-password` | admin: new temporary password, shown once |
 | POST | `/api/ask` | `{question}` → `{run_id, status, answer?, citations?, cost?}` |
 | GET | `/api/runs/{id}` | run detail incl. draft, grade, final, usage by node |
 | GET | `/api/reviews` | pending review queue |
@@ -219,7 +228,9 @@ infra_costs  (id, env, period_start date, period_end date, resource, service,
 | GET | `/api/costs?days=30` | LLM + judge usage by node/model, infra costs, all-in cost per question |
 | GET | `/healthz`, `/readyz` | liveness; readiness checks the database, not the model gateway |
 
-SPA routes (client-side): `/` (ask), `/review`, `/evals`, `/costs`, `/runs/:id`. FastAPI serves `web/dist` at `/` with a catch-all fallback to `index.html`; everything under `/api` stays the JSON API.
+Every `/api` route needs a login except the login route and the health checks; a test fails if a route lacks the dependency. `/api/ask` and a user's own history need `customer`, review routes `reviewer`, and eval, cost, admin and all-runs routes `admin`. Roles don't inherit.
+
+SPA routes (client-side): `/login`, `/` (ask), `/review`, `/evals`, `/costs`, `/runs/:id`, `/admin/users`. FastAPI serves `web/dist` at `/` with a catch-all fallback to `index.html`; everything under `/api` stays the JSON API.
 
 ## Ingestion
 
@@ -339,6 +350,9 @@ copilot/
   nodes/          # retrieve.py, answer.py, grade.py, review.py
   judges/         # base.py (Judge, Decision), llm.py, decision.py, fake.py
   llm.py          # provider adapter: openai_compatible (LiteLLM) | fake
+  auth.py         # password hashing and session tokens (pwdlib + PyJWT)
+  users.py        # user store; python -m copilot.users create-admin
+  routes/         # auth.py (login, logout, me), admin.py, deps.py (role dependencies)
   settings.py     # pydantic-settings; all config from env vars
   db.py           # SQLAlchemy / psycopg engine + readiness check
   migrate.py      # python -m copilot.migrate: upgrade the database
@@ -399,6 +413,9 @@ All config is env vars (read by `settings.py`). On the homelab they come from a 
 ENV=homelab                       # local (default) | homelab | azure
 PROFILE=homelab-openrouter        # label stored on runs and eval runs
 DATABASE_URL=postgresql+psycopg://...
+AUTH_SECRET=...                   # signs session tokens; at least 32 characters; changing it signs everyone out
+ADMIN_USERNAME=...                # read only by `python -m copilot.users create-admin`
+ADMIN_PASSWORD=...                # same; at least 12 characters
 
 LLM_PROVIDER=openai_compatible    # openai_compatible | fake (tests)
 LLM_BASE_URL=http://litellm:4000  # LiteLLM in both environments
@@ -441,6 +458,7 @@ AZURE_RESOURCE_GROUP=...
 0. **Cluster prep (half a day):** in the homelab repo: destroy the `dev` Kubernetes cluster, grow the `prod` workers to 7 GB and the nodes to 4 vCPU; add the `directive-copilot` app: namespace, Postgres + pgvector on `nfs-prod` + nightly `pg_dump` CronJob, Ollama with `nomic-embed-text` only (`OLLAMA_NUM_PARALLEL=1`, CPU limit), LiteLLM with `chat`/`judge`/`chat-dev`/`embed` aliases, secrets in Vault. OpenRouter account with ~$15 of credits. Check every alias with `curl`.
 1. **Skeleton (1.5h):** FastAPI hello + health checks, alembic migrations, Vite React app, multi-stage Dockerfile, image published to GHCR, app and migrations added to the homelab app, app reachable through the Ingress.
 2. **Ingest (1.5h):** parse 2 directives (current editions), chunk, record edition date, embed, run as a Job, verify with a raw similarity query.
+2a. **Accounts and roles (2h):** `users` table, login with an HttpOnly session cookie, `customer` / `reviewer` / `admin` roles, deny-by-default routes, admin page to create and disable users, `create-admin` command ([spec](docs/superpowers/specs/2026-12-02-accounts-design.md), [ADR 0011](docs/decisions/0011-accounts-built-in-the-app.md)). Lands before 3 so runs can record who asked.
 3. **Graph happy path (2h):** retrieve → answer → respond with citations on `/`, built against `chat-dev`; structured output + Pydantic validation + one retry; then switch to `chat` and check cost per answer.
 4. **Grading + HITL (2h):** deterministic citation checks, `Judge` interface + `LLMJudge`, interrupt, review queue page, resume.
 5. **Evals (2h):** write cases.yaml by hand, fact checks, runner (locally and as a Job), `/evals` page with human-label toggle.
@@ -449,7 +467,7 @@ AZURE_RESOURCE_GROUP=...
 
 **Stage 2: Azure**
 
-8. **Provision (2.5h):** apply `deploy/azure/bootstrap` once for remote state, then `terraform plan` / `apply` for ACR, Container Apps environment, Postgres Flexible Server (allow-list the extension with an `azurerm_postgresql_flexible_server_configuration` setting `azure.extensions = VECTOR`, then `CREATE EXTENSION vector` in the migration), a Foundry / Azure OpenAI account (`azurerm_cognitive_account` + `azurerm_cognitive_deployment` for GPT-6 Luna and the embedding model; Claude Haiku 5.5 is a partner model, so check whether Terraform can deploy it or it's a one-time portal step recorded in the README), the LiteLLM Container App, Log Analytics; use a pay-as-you-go subscription, since free trials have zero LLM quota; `default_tags`-style `tags` on everything (`app=directive-copilot`). Secrets go in as Container Apps secrets from Terraform outputs/variables, never committed `.tfvars`.
+8. **Provision (2.5h):** apply `deploy/azure/bootstrap` once for remote state, then `terraform plan` / `apply` for ACR, Container Apps environment, Postgres Flexible Server (allow-list the extension with an `azurerm_postgresql_flexible_server_configuration` setting `azure.extensions = VECTOR`, then `CREATE EXTENSION vector` in the migration), a Foundry / Azure OpenAI account (`azurerm_cognitive_account` + `azurerm_cognitive_deployment` for GPT-6 Luna and the embedding model; Claude Haiku 5.5 is a partner model, so check whether Terraform can deploy it or it's a one-time portal step recorded in the README), the LiteLLM Container App, Log Analytics; use a pay-as-you-go subscription, since free trials have zero LLM quota; `default_tags`-style `tags` on everything (`app=directive-copilot`). Secrets go in as Container Apps secrets from Terraform outputs/variables, never committed `.tfvars`. Set a spend limit on the provider keys (OpenRouter, Foundry) before the URL is public: it is the ceiling if an account leaks.
 9. **Move and compare (2h):** push the same images (app + decision) to ACR; run the decision service as an internal-only Container App; point LiteLLM's aliases at the Foundry deployments; set env vars (`ENV=azure`, `PROFILE=azure-foundry`, `EMBED_DIM=1536`); run migrate + ingest as Container Apps Jobs; seed 2 pending reviews; `infra.azure.yaml` (+ Cost Management actuals if time allows); re-run evals and fill in the profile comparison.
 
 ## Definition of done
@@ -460,6 +478,7 @@ AZURE_RESOURCE_GROUP=...
 - [ ] Every answer shows clickable citations with the quoted text and the directive edition.
 - [ ] At least one sample question reliably goes to review.
 - [ ] Unanswerable questions get a refusal, not a made-up answer.
+- [ ] A customer can ask but gets 403 on review and admin routes; a reviewer can review but not ask; an admin can create and disable users and read all runs but not ask or review.
 - [ ] `/evals` shows real numbers from the latest run, including cost per question, and compares the judges against your own labels, broken down by case tag (if milestone 7 is done).
 - [ ] Every answer shows its token count and cost, split by node.
 - [ ] `/costs` shows LLM, judge and infra spend and all-in cost per question, with the environment and data source labelled.
@@ -469,7 +488,7 @@ AZURE_RESOURCE_GROUP=...
 - [ ] The same image tag runs on Azure; the only changes are env vars and Terraform.
 - [ ] `terraform plan` shows no changes after a deploy (no drift from manual `az` edits).
 - [ ] `terraform destroy` tears the whole Azure environment down cleanly, so the demo costs nothing when it's not needed.
-- [ ] Public URL loads in under 3s; the ask flow works with no setup.
+- [ ] Public URL loads in under 3s; with a demo account the ask flow works with no setup.
 - [ ] `/evals` shows the homelab vs. Azure profile comparison.
 - [ ] `/costs` shows Azure infra cost (estimate, or actuals labelled with their "as of" date).
 
