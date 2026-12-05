@@ -376,10 +376,10 @@ Behaviour:
 - Modify: `Dockerfile` (`COPY config config`), `tools/check_image.sh`, `README.md`, `PLAN.md` (layout lines, `CHAT_MODEL`, `PROFILE`, `ASKS_PER_HOUR`, `/api/runs` roles), `pyproject.toml` and `uv.lock` (version `0.4.0`)
 - Homelab repo, separate PR: `argocd/apps/directive-copilot/base/app-deployment.yaml` gets `CHAT_MODEL=chat-dev` and `PROFILE=homelab-openrouter`
 
-- [ ] **Step 1: Extend the image check** — after the page checks, with `LLM_PROVIDER=fake`: `create-admin`, log in, create a customer, log in as them, `POST /api/ask` returns 200 with `"status":"answered"`, `GET /api/runs` lists it. This proves `config/prices.yaml` and migration `0004` are in the image.
-- [ ] **Step 2: Docs** — README gains an "Asking questions" section: the new env vars, the hourly cap, the cleaner, `citations not yet checked`.
-- [ ] **Step 3: Full check** — `make lint test`, `make test-integration`, `make check-web`, `make check-image`. Expected: all green.
-- [ ] **Step 4: Commit and push**; mark PR 16 ready only after the owner is happy to release.
+- [x] **Step 1: Extend the image check** — after the page checks, with `LLM_PROVIDER=fake`: `create-admin`, log in, create a customer, log in as them, `POST /api/ask` returns 200 with `"status":"answered"`, `GET /api/runs` lists it. This proves `config/prices.yaml` and migration `0004` are in the image.
+- [x] **Step 2: Docs** — README gains an "Asking questions" section: the new env vars, the hourly cap, the cleaner, `citations not yet checked`.
+- [x] **Step 3: Full check** — `make lint test`, `make test-integration`, `make check-web`, `make check-image`. Expected: all green.
+- [x] **Step 4: Commit and push**; mark PR 16 ready only after the owner is happy to release.
 - [ ] **Step 5: Cluster verification (owner).** Merge PR 16, tag `v0.4.0`, merge the homelab image and env change. Ask the five ingest-check questions plus the 060 section 7.10 noise question on `chat-dev`, then set `CHAT_MODEL=chat` and ask them again. Record per question: expected section retrieved, tokens, latency, cost on `chat`; app memory after a few logins against Task 1's baseline (limit 512Mi). Record in Results through a docs PR.
 
 ## Results
