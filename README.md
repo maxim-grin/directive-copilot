@@ -117,8 +117,9 @@ exists):
 python -m copilot.users create-admin
 ```
 
-`create-admin` also recovers when no admin is enabled. Two admins demoting
-each other can leave zero admins; `create-admin` fixes that.
+`create-admin` also recovers when no admin is enabled, with a new
+`ADMIN_USERNAME`: a disabled admin's name is refused as a duplicate. Two
+admins demoting each other can leave zero admins; the same command fixes that.
 
 The session cookie is `Secure` whenever `ENV` is not `local`, and `local` is
 the default, so a deployment must set `ENV` (the homelab sets `homelab`; Azure
