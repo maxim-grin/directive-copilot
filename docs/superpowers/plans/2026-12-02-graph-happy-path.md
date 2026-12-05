@@ -324,7 +324,7 @@ Building the real pipeline: require `database_url` and `embed_model_name`; `get_
 
 The lifespan starts `expire_loop` when a run store is injected or `database_url` is set, and cancels and awaits it on shutdown. `expire_loop` calls `await asyncio.to_thread(runs.expire_stale)`, logs failures with `error_summary`, then sleeps.
 
-- [ ] **Step 1: Write failing tests** (in-memory stores, `Pipeline` with fakes, `Client` and `make_app` from `test_routes_auth`, extended to pass `runs` and `pipeline`):
+- [x] **Step 1: Write failing tests** (in-memory stores, `Pipeline` with fakes, `Client` and `make_app` from `test_routes_auth`, extended to pass `runs` and `pipeline`):
   - `test_a_customer_gets_an_answer_with_citations_and_cost`
   - `test_ask_is_401_logged_out_and_403_for_reviewer_and_admin`
   - `test_a_blank_oversized_or_nul_question_is_422_and_stores_nothing`; exactly 1000 characters is accepted
@@ -342,10 +342,10 @@ The lifespan starts `expire_loop` when a run store is injected or `database_url`
   - `test_the_loop_survives_an_error_without_logging_the_database_url`
   - `test_shutdown_cancels_the_cleaner`
   - the existing every-`/api`-route-needs-login test still passes unchanged
-- [ ] **Step 2: Run** `make test`. Expected: FAIL on the new tests.
-- [ ] **Step 3: Implement.** Handlers for ask and runs are `def`. Include the router before the `/api` catch-all.
-- [ ] **Step 4: Run** `make test && make lint && make api-types`. Expected: PASS; commit the regenerated types.
-- [ ] **Step 5: Commit and push** — `git commit -m "feat: add ask and run history routes"`.
+- [x] **Step 2: Run** `make test`. Expected: FAIL on the new tests.
+- [x] **Step 3: Implement.** Handlers for ask and runs are `def`. Include the router before the `/api` catch-all.
+- [x] **Step 4: Run** `make test && make lint && make api-types`. Expected: PASS; commit the regenerated types.
+- [x] **Step 5: Commit and push** — `git commit -m "feat: add ask and run history routes"`.
 
 ### Task 7: Web pages
 
