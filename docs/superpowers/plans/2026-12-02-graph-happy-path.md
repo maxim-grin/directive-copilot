@@ -234,7 +234,7 @@ class UsageTracker(BaseCallbackHandler):
 
 `FakeChatModel` pops `replies`; with none left it builds a valid `Draft` JSON citing the first `[chunk N]` in the last human message (quote: first 40 characters after the tag), `answerable: true`, usage 10 in / 5 out, model `"fake"`. `"fake"` is priced 0 in `prices.yaml`.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `test_chat_model_calls_the_alias_at_the_gateway_with_a_60s_timeout_and_no_retries` (check `model_name`, `openai_api_base == "http://gw:4000/v1"`, `request_timeout == 60.0`, `max_retries == 0`)
   - `test_chat_model_names_the_missing_variable`
   - `test_fake_provider_returns_the_fake_chat_model`
@@ -243,10 +243,10 @@ class UsageTracker(BaseCallbackHandler):
   - `test_a_free_model_costs_zero`
   - `test_the_shipped_price_file_loads_and_prices_the_chat_model_from_the_probe`
   - settings defaults; `ASKS_PER_HOUR=0` is rejected
-- [ ] **Step 2: Run** `make test`. Expected: FAIL on missing names.
-- [ ] **Step 3: Implement.** Load YAML with `yaml.safe_load`; build `Decimal(str(value))`. Cost is quantised to 6 decimals.
-- [ ] **Step 4: Run** `make test && make lint`. Expected: PASS.
-- [ ] **Step 5: Commit and push** — `git commit -m "feat: add chat model and usage tracking"`.
+- [x] **Step 2: Run** `make test`. Expected: FAIL on missing names.
+- [x] **Step 3: Implement.** Load YAML with `yaml.safe_load`; build `Decimal(str(value))`. Cost is quantised to 6 decimals.
+- [x] **Step 4: Run** `make test && make lint`. Expected: PASS.
+- [x] **Step 5: Commit and push** — `git commit -m "feat: add chat model and usage tracking"`.
 
 ### Task 5: Graph and pipeline
 
