@@ -177,10 +177,11 @@ def test_hybrid_ignores_chunks_of_another_embed_model(empty: str) -> None:
 
 
 def test_a_question_of_only_stopwords_still_returns_vector_matches(empty: str) -> None:
-    first = store(empty, "Other", "Anything at all.", unit(0))
-    second = store(empty, "Other", "Something else.", unit(1))
+    # Inserted far-first, so insertion order cannot pass for vector ranking.
+    far = store(empty, "Other", "Something else.", unit(1))
+    near = store(empty, "Other", "Anything at all.", unit(0))
     result = hybrid(empty, "what is it", unit(0), "m1")
-    assert [hit.chunk_id for hit in result] == [first, second]
+    assert [hit.chunk_id for hit in result] == [near, far]
 
 
 def test_hybrid_returns_at_most_k(empty: str) -> None:
