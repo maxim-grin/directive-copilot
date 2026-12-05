@@ -8,7 +8,15 @@ import urllib.error
 import urllib.request
 from collections.abc import Sequence
 from http.client import HTTPException
-from typing import Protocol
+from typing import Any, Protocol
+
+from langchain_core.exceptions import OutputParserException
+from langchain_core.language_models import BaseChatModel, LanguageModelInput
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
+from langchain_core.runnables import Runnable, RunnableLambda
+from langchain_openai import ChatOpenAI
+from pydantic import BaseModel, Field, SecretStr
 
 from copilot.settings import Settings
 
@@ -16,6 +24,8 @@ from copilot.settings import Settings
 ERROR_BODY_LIMIT = 500
 # Someone is waiting on a query, so a hung or busy gateway must be told early.
 QUERY_TIMEOUT_S = 30.0
+# An answer takes longer than an embedding, but someone is still waiting.
+CHAT_TIMEOUT_S = 60.0
 
 
 class EmbeddingError(Exception):
@@ -128,6 +138,15 @@ class OpenAIEmbedder:
         return f": {body[:ERROR_BODY_LIMIT]}" if body else ""
 
 
+def _gateway(settings: Settings) -> tuple[str, str]:
+    """Return the gateway's URL and key; ``ValueError`` names a missing one."""
+    if not settings.llm_base_url:
+        raise ValueError("LLM_BASE_URL is not set")
+    if not settings.llm_api_key:
+        raise ValueError("LLM_API_KEY is not set")
+    return settings.llm_base_url, settings.llm_api_key.get_secret_value()
+
+
 def get_embedder(settings: Settings, timeout: float = QUERY_TIMEOUT_S) -> Embedder:
     """Return the embedder ``LLM_PROVIDER`` names.
 
@@ -136,14 +155,99 @@ def get_embedder(settings: Settings, timeout: float = QUERY_TIMEOUT_S) -> Embedd
     """
     if settings.llm_provider == "fake":
         return FakeEmbedder(settings.embed_dim)
-    if not settings.llm_base_url:
-        raise ValueError("LLM_BASE_URL is not set")
-    if not settings.llm_api_key:
-        raise ValueError("LLM_API_KEY is not set")
+    base_url, api_key = _gateway(settings)
     return OpenAIEmbedder(
-        settings.llm_base_url,
-        settings.llm_api_key.get_secret_value(),
+        base_url,
+        api_key,
         settings.embed_model,
         settings.embed_dim,
         timeout,
+    )
+
+
+class FakeChatModel(BaseChatModel):
+    """Offline chat model: the given replies in order, then drafts of its own."""
+
+    replies: list[str] = Field(default_factory=list)
+
+    @property
+    def _llm_type(self) -> str:
+        """Return the name LangChain traces this model by."""
+        return "fake"
+
+    def _generate(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: Any = None,
+        **kwargs: Any,
+    ) -> ChatResult:
+        """Return the next reply as model ``fake``, using 10 tokens in and 5 out."""
+        content = self.replies.pop(0) if self.replies else self._draft(messages)
+        message = AIMessage(
+            content,
+            usage_metadata={"input_tokens": 10, "output_tokens": 5, "total_tokens": 15},
+            response_metadata={"model_name": "fake"},
+        )
+        return ChatResult(generations=[ChatGeneration(message=message)])
+
+    def _draft(self, messages: list[BaseMessage]) -> str:
+        """Return an answer as JSON citing the first chunk the question shows.
+
+        Raises ``ValueError`` if the last human message has no ``[chunk N]``.
+        """
+        question = next(
+            (str(m.text) for m in reversed(messages) if isinstance(m, HumanMessage)),
+            "",
+        )
+        tag = re.search(r"\[chunk (\d+)\]\s*", question)
+        if tag is None:
+            raise ValueError("the fake chat model found no [chunk N] to cite")
+        citation = {"chunk_id": int(tag[1]), "quote": question[tag.end() :][:40]}
+        return json.dumps(
+            {"answer": "A fake answer.", "citations": [citation], "answerable": True}
+        )
+
+    def with_structured_output(
+        self,
+        schema: dict[str, Any] | type,
+        *,
+        include_raw: bool = False,
+        **kwargs: Any,
+    ) -> Runnable[LanguageModelInput, dict[str, Any] | BaseModel]:
+        """Return a runnable giving ``raw``, ``parsed`` and ``parsing_error``.
+
+        Always that shape, whatever the arguments; the schema is not enforced.
+        """
+
+        def parse(raw: BaseMessage) -> dict[str, Any] | BaseModel:
+            """Read the reply as JSON, reporting a failure instead of raising."""
+            try:
+                parsed, error = json.loads(str(raw.text)), None
+            except ValueError as failure:
+                parsed, error = None, OutputParserException(str(failure))
+            return {"raw": raw, "parsed": parsed, "parsing_error": error}
+
+        return self | RunnableLambda(parse)
+
+
+def get_chat_model(settings: Settings) -> BaseChatModel:
+    """Return the chat model ``LLM_PROVIDER`` names, calling alias ``CHAT_MODEL``.
+
+    Raises ``ValueError`` naming the variable if ``openai_compatible`` lacks one,
+    or if the key cannot be sent in a header.
+    """
+    if settings.llm_provider == "fake":
+        return FakeChatModel()
+    base_url, api_key = _gateway(settings)
+    # The client's traceback quotes a header it cannot send, key included.
+    if not re.fullmatch("[!-~]+", api_key):
+        raise ValueError("LLM_API_KEY holds a space, newline or non-ASCII character")
+    return ChatOpenAI(
+        model=settings.chat_model,
+        base_url=base_url.rstrip("/") + "/v1",
+        api_key=SecretStr(api_key),
+        timeout=CHAT_TIMEOUT_S,
+        # A retry is a second paid call that no usage row would show.
+        max_retries=0,
     )

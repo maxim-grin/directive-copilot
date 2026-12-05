@@ -53,3 +53,22 @@ def test_cookie_is_secure_unless_env_is_local(
     assert get_settings().cookie_secure is False
     monkeypatch.setenv("ENV", "homelab")
     assert get_settings().cookie_secure is True
+
+
+def test_chat_settings_default_to_the_free_alias_and_60_asks_an_hour(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for name in ("CHAT_MODEL", "PROFILE", "ASKS_PER_HOUR"):
+        monkeypatch.delenv(name, raising=False)
+    settings = get_settings()
+    assert settings.chat_model == "chat-dev"
+    assert settings.profile == "local"
+    assert settings.asks_per_hour == 60
+
+
+def test_an_hourly_cap_of_zero_asks_is_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("ASKS_PER_HOUR", "0")
+    with pytest.raises(ValidationError):
+        get_settings()

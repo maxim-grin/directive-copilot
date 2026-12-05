@@ -1,0 +1,9 @@
+# USD per 1M tokens, keyed by the model name a reply reports. The gateway
+# reports its alias, so repointing an alias means editing this file.
+
+# openai/gpt-6-luna, list price on 2026-12-05.
+chat: {input: 0.10, output: 0.50}
+# A free model.
+chat-dev: {input: 0, output: 0}
+# The offline fake.
+fake: {input: 0, output: 0}
