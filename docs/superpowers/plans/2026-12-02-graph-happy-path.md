@@ -365,10 +365,10 @@ Behaviour:
 - Header: link to `/questions` for customer and admin.
 - Model and directive text is rendered as React text only, never as HTML.
 
-- [ ] **Step 1: Implement** (the web app has no test runner; types, lint and build are the check).
-- [ ] **Step 2: Run** `make check-web`. Expected: PASS.
-- [ ] **Step 3: Try it locally** — migrate and ingest a local database with `LLM_PROVIDER=fake EMBED_MODEL_NAME=fake`, create an admin and a customer, ask, open the history. Record what was seen, or that no browser was available.
-- [ ] **Step 4: Commit and push** — `git commit -m "feat: add ask and question history pages"`.
+- [x] **Step 1: Implement** (the web app has no test runner; types, lint and build are the check).
+- [x] **Step 2: Run** `make check-web`. Expected: PASS.
+- [x] **Step 3: Try it locally** — migrate and ingest a local database with `LLM_PROVIDER=fake EMBED_MODEL_NAME=fake`, create an admin and a customer, ask, open the history. Record what was seen, or that no browser was available.
+- [x] **Step 4: Commit and push** — `git commit -m "feat: add ask and question history pages"`.
 
 ### Task 8: Image, docs and cluster verification
 
