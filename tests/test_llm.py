@@ -321,6 +321,25 @@ def test_chat_model_calls_the_gateway_alias_with_a_60s_timeout_and_no_retries() 
     assert model.max_retries == 0
 
 
+def test_a_chat_request_caps_the_output_at_4000_tokens(gateway: Gateway) -> None:
+    message = {"role": "assistant", "content": "ok"}
+    choice = {"index": 0, "finish_reason": "stop", "message": message}
+    gateway.body = json.dumps(
+        {"id": "1", "object": "chat.completion", "created": 0, "model": "chat"}
+        | {"choices": [choice]}
+    ).encode()
+    settings = Settings(
+        llm_provider="openai_compatible",
+        llm_base_url=gateway.url,
+        llm_api_key=SecretStr("k"),
+    )
+    get_chat_model(settings).invoke("hi")
+    [(_, _, body)] = gateway.requests
+    sent = json.loads(body)
+    assert sent["max_completion_tokens"] == 4000
+    assert "max_tokens" not in sent
+
+
 @pytest.mark.parametrize(
     ("url", "key", "variable"),
     [

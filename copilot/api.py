@@ -84,25 +84,29 @@ def create_app(
     page is served only if ``static_dir`` (default ``web/dist``) exists now.
     ``users``, ``runs`` and ``pipeline`` replace the database-backed user and
     run stores and the pipeline built from the settings. Startup fails unless
-    ``AUTH_SECRET`` is set and valid. While running, stale runs are expired if
-    there is a run store or ``DATABASE_URL``.
+    the settings are valid and ``AUTH_SECRET`` is set. While running, stale
+    runs are expired if there is a run store or ``DATABASE_URL``.
     """
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        """Refuse to start without a usable signing key; run the cleaner."""
+        """Refuse to start on invalid settings or no signing key; run the cleaner."""
+        needs_secret = "AUTH_SECRET must be set, at least 32 characters"
+        problem = needs_secret
         try:
             current = settings or get_settings()
         except ValidationError as exc:
             # The error text embeds the rejected value, i.e. the secret: log
             # only the field names and drop the chained exception.
             fields = sorted({str(e["loc"][0]) for e in exc.errors() if e["loc"]})
-            logger.error("invalid settings: %s", ", ".join(fields))
+            problem = f"invalid settings: {', '.join(fields)}"
+            logger.error(problem)
+            if "auth_secret" in fields:
+                problem = f"{problem}; {needs_secret}"
             current = None
+        # Raised out here so the validation error is not even the context.
         if current is None or current.auth_secret is None:
-            raise RuntimeError(
-                "AUTH_SECRET must be set, at least 32 characters"
-            ) from None
+            raise RuntimeError(problem) from None
         url = current.database_url or ""
         store = SqlRunStore(url) if runs is None and url else runs
         cleaner = (

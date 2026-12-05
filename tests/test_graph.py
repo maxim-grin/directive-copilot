@@ -12,6 +12,7 @@ from fake_runs import FakeRunStore
 from fake_users import FakeUserStore
 from langchain_core.messages import BaseMessage
 from langchain_core.outputs import ChatResult
+from langsmith.utils import get_env_var, tracing_is_enabled
 from pydantic import Field
 
 from copilot.graph import AskFailed, Pipeline, Retriever
@@ -161,6 +162,54 @@ def test_a_gateway_error_stores_a_failed_run(
     assert f"run {run.id} failed: RuntimeError" in caplog.text
     assert "sk-secret" not in caplog.text
     assert QUESTION not in caplog.text
+
+
+class GatewayError(Exception):
+    """Carries a status the way the model client's errors do."""
+
+    def __init__(self, status_code: object) -> None:
+        super().__init__("key sk-secret refused")
+        self.status_code = status_code
+
+
+@pytest.mark.parametrize(
+    ("status_code", "logged"),
+    [(429, "GatewayError status 429"), ("sk-secret", "GatewayError")],
+)
+def test_a_failure_log_adds_only_an_integer_status_code(
+    runs: FakeRunStore,
+    caplog: pytest.LogCaptureFixture,
+    status_code: object,
+    logged: str,
+) -> None:
+    model = RecordingModel(error=GatewayError(status_code))
+    run = failed_run(runs, pipeline(runs, model))
+    assert f"run {run.id} failed: {logged}" in caplog.messages
+    assert "sk-secret" not in caplog.text
+
+
+@pytest.mark.parametrize("variable", ["LANGSMITH_TRACING", "LANGCHAIN_TRACING_V2"])
+def test_tracing_is_off_inside_the_graph_even_when_the_environment_turns_it_on(
+    runs: FakeRunStore, monkeypatch: pytest.MonkeyPatch, variable: str
+) -> None:
+    monkeypatch.setenv(variable, "true")
+    monkeypatch.setenv("LANGSMITH_API_KEY", "not-a-key")
+    # Loopback and nobody listening: a trace that slips through goes nowhere.
+    monkeypatch.setenv("LANGSMITH_ENDPOINT", "http://127.0.0.1:9")
+    # langsmith caches what it reads from the environment.
+    get_env_var.cache_clear()  # type: ignore[attr-defined]
+    traced: list[object] = []
+
+    def retrieve(question: str) -> list[Passage]:
+        traced.append(tracing_is_enabled())
+        return [PASSAGE]
+
+    try:
+        assert tracing_is_enabled(), "the environment did not turn tracing on"
+        pipeline(runs, FakeChatModel(), retrieve).ask(1, QUESTION)
+    finally:
+        get_env_var.cache_clear()  # type: ignore[attr-defined]
+    assert traced == [False]
 
 
 def test_an_error_on_the_retry_keeps_the_first_calls_usage(

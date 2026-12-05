@@ -26,6 +26,9 @@ ERROR_BODY_LIMIT = 500
 QUERY_TIMEOUT_S = 30.0
 # An answer takes longer than an embedding, but someone is still waiting.
 CHAT_TIMEOUT_S = 60.0
+# Uncapped, one question can run up the model's maximum, or outlast the timeout
+# so the paid call leaves no usage row. Reasoning tokens count against it too.
+CHAT_MAX_OUTPUT_TOKENS = 4000
 
 
 class EmbeddingError(Exception):
@@ -251,6 +254,7 @@ def get_chat_model(settings: Settings) -> BaseChatModel:
         base_url=base_url.rstrip("/") + "/v1",
         api_key=SecretStr(api_key),
         timeout=CHAT_TIMEOUT_S,
+        max_completion_tokens=CHAT_MAX_OUTPUT_TOKENS,
         # A retry is a second paid call that no usage row would show.
         max_retries=0,
     )

@@ -10,6 +10,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_core.utils.function_calling import convert_to_openai_function
 from langgraph.graph import END, START, StateGraph
+from langsmith import tracing_context
 from pydantic import BaseModel, ValidationError
 
 from copilot.runs import RunStore
@@ -114,10 +115,21 @@ class Pipeline:
         )
         tracker = UsageTracker(self._prices)
         try:
-            state = self._graph.invoke(
-                {"question": question, "chunks": [], "draft": None, "run_id": run_id},
-                config={"callbacks": [tracker], "configurable": {"tracker": tracker}},
-            )
+            # LANGSMITH_TRACING in the environment would otherwise send the
+            # question, chunks and answer out of the cluster.
+            with tracing_context(enabled=False):
+                state = self._graph.invoke(
+                    {
+                        "question": question,
+                        "chunks": [],
+                        "draft": None,
+                        "run_id": run_id,
+                    },
+                    config={
+                        "callbacks": [tracker],
+                        "configurable": {"tracker": tracker},
+                    },
+                )
         except Exception as exc:
             self._fail(run_id, exc, tracker)
             # No cause: its traceback can quote the database URL, key or reply.
@@ -127,8 +139,13 @@ class Pipeline:
         return run_id
 
     def _fail(self, run_id: int, exc: Exception, tracker: UsageTracker) -> None:
-        """Log ``exc`` by type and store the run as failed with the usage so far."""
-        logger.error("run %d failed: %s", run_id, type(exc).__name__)
+        """Log ``exc`` by type and HTTP status; store the run as failed with usage."""
+        kind = type(exc).__name__
+        # Tells a refused key from a rate limit. Only an int: text may quote secrets.
+        status = getattr(exc, "status_code", None)
+        if isinstance(status, int):
+            kind = f"{kind} status {status:d}"
+        logger.error("run %d failed: %s", run_id, kind)
         try:
             self._runs.finish(run_id, "failed", None, None, tracker.rows)
         except Exception as store_error:

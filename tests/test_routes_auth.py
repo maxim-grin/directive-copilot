@@ -321,6 +321,26 @@ def test_the_app_refuses_to_start_without_a_valid_auth_secret(
     start(create_app())
 
 
+def test_a_startup_refused_for_another_setting_names_it_without_any_value(
+    caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    secret = "goodsecret-" + "q" * 30
+    monkeypatch.setenv("AUTH_SECRET", secret)
+    monkeypatch.setenv("ASKS_PER_HOUR", "0")
+    app = create_app()
+
+    async def start() -> None:
+        async with app.router.lifespan_context(app):
+            pass
+
+    with pytest.raises(RuntimeError, match="invalid settings: asks_per_hour") as info:
+        asyncio.run(start())
+    assert "AUTH_SECRET" not in str(info.value)
+    assert secret not in str(info.value) + caplog.text
+    assert info.value.__cause__ is None
+    assert info.value.__context__ is None
+
+
 def test_health_checks_and_the_page_need_no_login(
     store: FakeUserStore, tmp_path: Any
 ) -> None:
