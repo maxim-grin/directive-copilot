@@ -92,8 +92,16 @@ similar) is a separate decision, not part of this work.
 **Run row first.** Before the graph starts, one transaction takes an advisory
 lock, counts the last hour's runs, and inserts the `questions` row and a `runs`
 row with status `running`, `thread_id` and `profile`. A row written only after
-the model call would let parallel or crashed asks slip past the cap. A killed
-process leaves its run `running`; nothing cleans that up yet.
+the model call would let parallel or crashed asks slip past the cap.
+
+**Cleaner.** A killed process leaves its run `running`. A background task,
+started in the app's lifespan, marks runs `failed` that are still `running` 10
+minutes after `created_at`: once at startup, then every 60 seconds. The query
+runs off the event loop; an error is logged without the database URL and the
+loop carries on; shutdown cancels the task; without `DATABASE_URL` it doesn't
+start. Every replica may run it, since the update is idempotent. No
+`updated_at` column: nothing touches a run between insert and finish. A run
+that finishes after being expired overwrites `failed` with its real result.
 
 **Graph.** `StateGraph` with `retrieve → answer → respond`, compiled once, no
 checkpointer yet (stage 4 adds one). State: `question`, `chunks`, `draft`,
@@ -111,7 +119,9 @@ using the JSON-schema method, into a Pydantic `Draft`:
 `{answer, citations: [{chunk_id, quote}], answerable}`. The prompt says to
 answer only from the numbered chunks and to set `answerable: false` when they
 don't contain the answer. On a validation error, retry once with the error
-text appended; a second failure sets the run to `failed`. The model is chosen
+text appended; a second failure sets the run to `failed`. Each chat call times
+out after 60 seconds and the client's own retries are off, so a live run stays
+far below the cleaner's 10 minutes. The model is chosen
 by a `get_chat_model(settings)` factory; `LLM_PROVIDER=fake` returns a fake
 for tests.
 
@@ -161,6 +171,8 @@ roles. A "My questions" page at `/questions` lists past runs and opens one at
 
 - A customer sees only their own runs and gets 404 on another's; an admin
   sees all.
+- A run left `running` for over 10 minutes becomes `failed`; a younger one and
+  finished runs are untouched (`integration` test).
 - `make test` green; the `integration` test for hybrid search green against
   Postgres.
 - The same five questions as the ingest check, asked through the page on the
