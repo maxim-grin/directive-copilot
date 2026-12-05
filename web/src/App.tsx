@@ -1,38 +1,23 @@
-import { useEffect, useState } from "react";
-import { Link, Route, Routes } from "react-router";
-import { fetchReadiness, type Readiness } from "./api/client";
+import { useState } from "react";
+import { Link, Navigate, Route, Routes } from "react-router";
 import { RequireRole, useAuth } from "./auth";
 import AdminUsersPage from "./pages/AdminUsersPage";
+import AskPage from "./pages/AskPage";
 import LoginPage from "./pages/LoginPage";
-
-type Status = "checking" | Readiness["status"];
-
-const LABELS: Record<Status, string> = {
-  checking: "Checking…",
-  ready: "Ready",
-  unavailable: "Unavailable",
-};
+import QuestionsPage from "./pages/QuestionsPage";
+import RunPage from "./pages/RunPage";
 
 function Home() {
-  const [status, setStatus] = useState<Status>("checking");
-
-  useEffect(() => {
-    // StrictMode runs effects twice in development; ignore the stale result.
-    let current = true;
-    fetchReadiness().then((next) => {
-      if (current) setStatus(next);
-    });
-    return () => {
-      current = false;
-    };
-  }, []);
-
-  return (
-    <main>
-      <h1>Directive Copilot</h1>
-      <p role="status">{LABELS[status]}</p>
-    </main>
-  );
+  const { user } = useAuth();
+  if (user?.role === "admin") return <Navigate to="/questions" replace />;
+  if (user?.role === "reviewer") {
+    return (
+      <main>
+        <p>Nothing to review yet</p>
+      </main>
+    );
+  }
+  return <AskPage />;
 }
 
 // Its own component so a failure message is dropped when the user is cleared.
@@ -61,6 +46,7 @@ function Header() {
   return (
     <header>
       <Link to="/">Home</Link>{" "}
+      {user.role !== "reviewer" && <Link to="/questions">Questions</Link>}{" "}
       {user.role === "admin" && <Link to="/admin/users">Users</Link>}{" "}
       <span>
         {user.username} ({user.role})
@@ -87,6 +73,22 @@ export default function App() {
           element={
             <RequireRole roles={ANY}>
               <Home />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/questions"
+          element={
+            <RequireRole roles={["customer", "admin"]}>
+              <QuestionsPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/runs/:id"
+          element={
+            <RequireRole roles={["customer", "admin"]}>
+              <RunPage />
             </RequireRole>
           }
         />

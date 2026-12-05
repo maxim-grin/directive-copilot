@@ -174,7 +174,7 @@ def test_missing_asset_is_404_not_the_page(path: str, dist: Path) -> None:
     assert response.text != INDEX
 
 
-@pytest.mark.parametrize("path", ["/api", "/api/", "/api/nope", "/api/runs/1"])
+@pytest.mark.parametrize("path", ["/api", "/api/", "/api/nope", "/api/nope/1"])
 def test_unknown_api_path_is_json_404_not_the_page(path: str, dist: Path) -> None:
     for method in ("GET", "POST"):
         response = fetch(path, static_dir=dist, method=method)

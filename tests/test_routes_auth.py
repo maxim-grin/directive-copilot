@@ -14,7 +14,9 @@ from pydantic import SecretStr
 
 from copilot import auth
 from copilot.api import create_app
+from copilot.graph import Pipeline
 from copilot.routes.deps import current_user, require_role
+from copilot.runs import RunStore
 from copilot.settings import Settings
 from copilot.users import Role, User
 
@@ -56,9 +58,14 @@ def store() -> FakeUserStore:
     return s
 
 
-def make_app(store: FakeUserStore, **settings: Any) -> Any:
+def make_app(
+    store: FakeUserStore,
+    runs: RunStore | None = None,
+    pipeline: Pipeline | None = None,
+    **settings: Any,
+) -> Any:
     settings.setdefault("auth_secret", SECRET)
-    return create_app(Settings(**settings), users=store)
+    return create_app(Settings(**settings), users=store, runs=runs, pipeline=pipeline)
 
 
 @pytest.fixture
@@ -312,6 +319,26 @@ def test_the_app_refuses_to_start_without_a_valid_auth_secret(
 
     monkeypatch.setenv("AUTH_SECRET", "s" * 32)
     start(create_app())
+
+
+def test_a_startup_refused_for_another_setting_names_it_without_any_value(
+    caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    secret = "goodsecret-" + "q" * 30
+    monkeypatch.setenv("AUTH_SECRET", secret)
+    monkeypatch.setenv("ASKS_PER_HOUR", "0")
+    app = create_app()
+
+    async def start() -> None:
+        async with app.router.lifespan_context(app):
+            pass
+
+    with pytest.raises(RuntimeError, match="invalid settings: asks_per_hour") as info:
+        asyncio.run(start())
+    assert "AUTH_SECRET" not in str(info.value)
+    assert secret not in str(info.value) + caplog.text
+    assert info.value.__cause__ is None
+    assert info.value.__context__ is None
 
 
 def test_health_checks_and_the_page_need_no_login(

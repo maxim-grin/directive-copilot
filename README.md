@@ -77,8 +77,13 @@ docker run -d --name directive-copilot-db -p 127.0.0.1:55432:5432 \
   -e POSTGRES_USER=copilot -e POSTGRES_PASSWORD=copilot \
   -e POSTGRES_DB=copilot pgvector/pgvector:pg16
 export DATABASE_URL=postgresql+psycopg://copilot:copilot@127.0.0.1:55432/copilot
+export AUTH_SECRET=local-dev-secret-at-least-32-characters   # the app will not start without it
 
 uv run python -m copilot.migrate    # if refused, the database is still starting
+
+# The first admin, to log in with (see Accounts)
+ADMIN_USERNAME=admin ADMIN_PASSWORD=local-admin-password \
+  uv run python -m copilot.users create-admin
 
 # Ingest the PDFs in data/raw/ and search them. The fake embedder needs no model
 # gateway and matches shared words, not meaning.
@@ -86,15 +91,21 @@ LLM_PROVIDER=fake EMBED_MODEL_NAME=fake uv run python -m copilot.ingest
 LLM_PROVIDER=fake EMBED_MODEL_NAME=fake uv run python -m copilot.search \
   "Who must be notified before flaring?"
 
-uv run fastapi dev copilot/api.py   # API on :8000
+# Fake models, so asking works with no gateway
+LLM_PROVIDER=fake EMBED_MODEL_NAME=fake uv run fastapi dev copilot/api.py   # API on :8000
 npm --prefix web run dev            # in another shell; Vite proxies to the API
 
 docker rm -f -v directive-copilot-db   # when done
 ```
 
-Configuration is environment variables only. The app and the migration need
-only `DATABASE_URL`; ingest and search also need `EMBED_MODEL_NAME` and, unless
-`LLM_PROVIDER=fake`, `LLM_BASE_URL` and `LLM_API_KEY`. The Config section of
+To ask a question, open the address Vite prints, log in as `admin`, create a
+`customer` account, then log in with its temporary password: an admin can't ask.
+
+Configuration is environment variables only. The migration needs only
+`DATABASE_URL`. The app needs only `AUTH_SECRET` to start, and `DATABASE_URL`
+for anything beyond `/healthz` and the static page. Ingest,
+search and asking also need `EMBED_MODEL_NAME` and, unless `LLM_PROVIDER=fake`,
+`LLM_BASE_URL` and `LLM_API_KEY`; without them `/api/ask` returns 503. The Config section of
 [PLAN.md](PLAN.md#config) lists the rest, including what later features add.
 
 Chunks from two embedding models never share a table: to switch from fake to
@@ -110,11 +121,12 @@ env vars matter:
 - `ADMIN_USERNAME` and `ADMIN_PASSWORD`: read only by the first-admin command,
   `ADMIN_PASSWORD` at least 12 characters.
 
-Create the first admin once per database (a re-run changes nothing if an admin
-exists):
+Create the first admin once per migrated database (a re-run changes nothing if
+an admin exists). The command needs `DATABASE_URL`, `ADMIN_USERNAME` and
+`ADMIN_PASSWORD`; in the image, leave out `uv run`:
 
 ```bash
-python -m copilot.users create-admin
+uv run python -m copilot.users create-admin
 ```
 
 `create-admin` also recovers when no admin is enabled, with a new
@@ -135,6 +147,33 @@ Every session is signed out, and everyone logs in again.
 An admin can manage users and see all runs, but can't ask or review. To try
 the demo as a customer, the admin creates a second, customer account and logs
 in with that.
+
+## Asking questions
+
+`POST /api/ask` answers a question from the retrieved chunks and stores a run.
+Only the `customer` role may ask; admins and reviewers get 403. Each run keeps
+its status, answer, citations and one usage row per chat call the model replied
+to, priced when the row is written. The question's embedding call is not
+recorded, and a chat call that failed without a reply adds no row. `GET /api/runs` lists them.
+
+- `CHAT_MODEL`: the LiteLLM alias that answers. Default `chat-dev` (a free
+  model, for building); set `chat` for a paid model.
+- `PROFILE`: a label stored on each run so deployments can be told apart.
+  Default `local`.
+- `ASKS_PER_HOUR`: a cap on asks by all users together, default 60. Runs
+  started in the last hour count, whatever their status; over the cap the
+  API returns 429 with `Retry-After`.
+
+Prices are keyed by the model name the gateway reports, which is the alias
+(`chat`, `chat-dev`), not the provider's model. Repointing an alias in LiteLLM
+means editing `config/prices.yaml` too. A model with no price stores a run with
+an unknown cost, and that run's total is shown as unknown.
+
+A run still `running` after 10 minutes is marked `failed`. The app checks every
+minute, so a run whose process was lost ends up there.
+
+Citations not yet checked: the quotes are not yet compared with their chunks,
+so a citation can name the wrong text until that check lands.
 
 ## Source documents
 
