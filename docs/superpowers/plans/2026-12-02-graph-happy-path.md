@@ -157,7 +157,7 @@ SELECT CEIL(EXTRACT(EPOCH FROM created_at + interval '1 hour' - now()))
 -- then insert the questions row and the runs row
 ```
 
-- [ ] **Step 1: Write failing integration tests** in `tests/test_runs_integration.py` (fixture: `database`, `migrate`, one user via `SqlUserStore`):
+- [x] **Step 1: Write failing integration tests** in `tests/test_runs_integration.py` (fixture: `database`, `migrate`, one user via `SqlUserStore`):
   - `test_a_started_run_is_stored_as_running_with_its_question_and_asker`
   - `test_finish_stores_status_answer_and_usage_rows`: `get(id).usage` equals what was passed; `cost_usd` is their `Decimal` sum, and `None` when one row's cost is `None`
   - `test_the_cap_counts_failed_and_running_runs_and_reports_retry_after`: `per_hour=2`, third `start` raises `RateLimited` with `0 < retry_after <= 3600`; no third `questions` row
@@ -165,10 +165,10 @@ SELECT CEIL(EXTRACT(EPOCH FROM created_at + interval '1 hour' - now()))
   - `test_parallel_starts_cannot_pass_the_cap_together`: 10 threads, `per_hour=3`, exactly 3 succeed
   - `test_expire_stale_fails_only_old_running_runs`: backdate by 11 minutes; an 11-minute `running` run becomes `failed`; a 9-minute `running` and an old `answered` run stay; returns 1
   - `test_newest_filters_by_user_id_and_username_and_orders_newest_first`; an unknown username gives `[]`
-- [ ] **Step 2: Run** `make test-integration` (local Postgres). Expected: FAIL, no module `copilot.runs`.
-- [ ] **Step 3: Write the migration, `copilot/runs.py` and `FakeRunStore`.**
-- [ ] **Step 4: Run** `make test-integration && make test && make lint`. Expected: PASS.
-- [ ] **Step 5: Commit and push** — `git commit -m "feat: store questions, runs and llm usage"`.
+- [x] **Step 2: Run** `make test-integration` (local Postgres). Expected: FAIL, no module `copilot.runs`.
+- [x] **Step 3: Write the migration, `copilot/runs.py` and `FakeRunStore`.**
+- [x] **Step 4: Run** `make test-integration && make test && make lint`. Expected: PASS.
+- [x] **Step 5: Commit and push** — `git commit -m "feat: store questions, runs and llm usage"`.
 
 ### Task 3: Hybrid search
 
