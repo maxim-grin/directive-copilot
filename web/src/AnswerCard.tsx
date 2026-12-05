@@ -18,13 +18,15 @@ export default function AnswerCard({
   return (
     <section>
       <h2>{answerable ? "Answer" : "The directives don't say"}</h2>
-      <p>{answer}</p>
+      <p style={{ whiteSpace: "pre-wrap" }}>{answer}</p>
       <h3>Citations</h3>
       <p>citations not yet checked</p>
       <ul>
         {citations.map((c, i) => (
           <li key={i}>
-            <blockquote>{c.quote}</blockquote>
+            <blockquote style={{ whiteSpace: "pre-wrap" }}>
+              {c.quote}
+            </blockquote>
             <p>
               {c.directive === null
                 ? "Source not among the retrieved text"
