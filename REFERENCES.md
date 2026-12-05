@@ -36,6 +36,19 @@ Sources behind the design of Directive Copilot, grouped by topic. Each entry has
 - **pgvector.** Vector type, HNSW/IVFFlat indexes, and hybrid search with Postgres full-text search.
   https://github.com/pgvector/pgvector
 
+## 2b. Accounts and sessions
+
+- **FastAPI: Simple OAuth2 with Password and Bearer.** `OAuth2PasswordRequestForm` and the active-user dependency: the login route.
+  https://fastapi.tiangolo.com/tutorial/security/simple-oauth2/
+- **FastAPI: OAuth2 with Password (and hashing), Bearer with JWT tokens.** The `pwdlib` + `PyJWT` pattern and the dummy hash for unknown usernames. Its hardcoded `SECRET_KEY` and in-memory users are demo-only.
+  https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/
+- **pwdlib.** Password hashing with Argon2.
+  https://github.com/frankie567/pwdlib
+- **PyJWT.** Signing and decoding the session token.
+  https://pyjwt.readthedocs.io/
+- **fastapi-users.** Considered and not chosen: in maintenance mode (security fixes only, read 2026-12-02).
+  https://pypi.org/project/fastapi-users
+
 ## 3. Evaluation and judges
 
 ### LLM-as-judge vs. decision models (overviews)

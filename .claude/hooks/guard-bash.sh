@@ -28,7 +28,10 @@ if has '(^|[;&|[:space:]])git[[:space:]]'; then
   if [[ "$branch" == "main" ]] && has 'git[[:space:]]+(commit|merge|cherry-pick|rebase)([[:space:]]|$)'; then
     deny "you're on main. Create a feature branch first: git checkout -b <feature-name>"
   fi
-  has 'git[[:space:]]+push([[:space:]].*)?[[:space:]](origin[[:space:]]+)?(HEAD:)?(refs/heads/)?main([[:space:]]|$)' \
+  # [^;&|]* stops at a separator, so `git push ...; gh pr create --base main`
+  # isn't read as a push to main. The optional `x:` and `+` catch a refspec
+  # (`feat:main`, `+main`) that lands on main from another name.
+  has 'git[[:space:]]+push([[:space:]][^;&|]*)?[[:space:]]\+?([^[:space:];&|]*:)?(refs/heads/)?main([[:space:]]|$)' \
     && deny "don't push to main; push the feature branch and open a PR."
 fi
 

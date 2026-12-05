@@ -4,18 +4,28 @@ Importing this module must not read the environment or open a connection,
 because the OpenAPI schema is generated from it with nothing configured.
 """
 
+import logging
 import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import Scope
 
 from copilot.db import database_ready
+from copilot.routes import admin as admin_routes
+from copilot.routes import auth as auth_routes
 from copilot.settings import Settings, get_settings
+from copilot.users import UserStore
+
+logger = logging.getLogger("copilot.api")
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "web" / "dist"
 
@@ -57,14 +67,50 @@ class _Page(StaticFiles):
 
 
 def create_app(
-    settings: Settings | None = None, static_dir: Path | None = None
+    settings: Settings | None = None,
+    static_dir: Path | None = None,
+    users: UserStore | None = None,
 ) -> FastAPI:
     """Build the app.
 
     Without ``settings`` the environment is read on each readiness check. The
     page is served only if ``static_dir`` (default ``web/dist``) exists now.
+    ``users`` replaces the database-backed user store. Startup fails unless
+    ``AUTH_SECRET`` is set and valid.
     """
-    app = FastAPI(title="Directive Copilot")
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        """Refuse to start without a usable signing key."""
+        try:
+            secret = (settings or get_settings()).auth_secret
+        except ValidationError as exc:
+            # The error text embeds the rejected value, i.e. the secret: log
+            # only the field names and drop the chained exception.
+            fields = sorted({str(e["loc"][0]) for e in exc.errors() if e["loc"]})
+            logger.error("invalid settings: %s", ", ".join(fields))
+            secret = None
+        if secret is None:
+            raise RuntimeError(
+                "AUTH_SECRET must be set, at least 32 characters"
+            ) from None
+        yield
+
+    app = FastAPI(title="Directive Copilot", lifespan=lifespan)
+
+    # The default 422 body echoes each rejected value in ``input``, which for
+    # login is the password.
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
+        """Answer 422 with where and why, never the rejected value."""
+        detail = [{k: e[k] for k in ("loc", "msg", "type")} for e in exc.errors()]
+        return JSONResponse({"detail": detail}, status_code=422)
+
+    app.state.settings = settings
+    app.state.users = users
+    app.include_router(auth_routes.public)
+    app.include_router(auth_routes.protected)
+    app.include_router(admin_routes.router)
 
     # async: stays answerable when slow requests have used up the thread pool.
     @app.get("/healthz")
