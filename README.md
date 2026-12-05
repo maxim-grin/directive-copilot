@@ -136,6 +136,32 @@ An admin can manage users and see all runs, but can't ask or review. To try
 the demo as a customer, the admin creates a second, customer account and logs
 in with that.
 
+## Asking questions
+
+`POST /api/ask` answers a question from the retrieved chunks and stores a run.
+Only the `customer` role may ask; admins and reviewers get 403. Each run keeps
+its status, answer, citations and one usage row per model call, priced
+when the row is written. `GET /api/runs` lists them.
+
+- `CHAT_MODEL`: the LiteLLM alias that answers. Default `chat-dev` (a free
+  model, for building); set `chat` for a paid model.
+- `PROFILE`: a label stored on each run so deployments can be told apart.
+  Default `local`.
+- `ASKS_PER_HOUR`: a cap on asks by all users together, default 60. Runs
+  started in the last hour count, whatever their status; over the cap the
+  API returns 429 with `Retry-After`.
+
+Prices are keyed by the model name the gateway reports, which is the alias
+(`chat`, `chat-dev`), not the provider's model. Repointing an alias in LiteLLM
+means editing `config/prices.yaml` too. A model with no price stores a run with
+an unknown cost, and that run's total is shown as unknown.
+
+A run still `running` after 10 minutes is marked `failed`. The app checks every
+minute, so a run whose process was lost ends up there.
+
+Citations not yet checked: the quotes are not yet compared with their chunks,
+so a citation can name the wrong text until that check lands.
+
 ## Source documents
 
 The PDFs in `data/raw/` are published by the

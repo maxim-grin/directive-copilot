@@ -218,7 +218,7 @@ infra_costs  (id, env, period_start date, period_end date, resource, service,
 | GET, POST | `/api/admin/users` | admin: list users; create one → temporary password, shown once |
 | PATCH | `/api/admin/users/{id}` | admin: `{role?, disabled?}` |
 | POST | `/api/admin/users/{id}/reset-password` | admin: new temporary password, shown once |
-| POST | `/api/ask` | `{question}` → `{run_id, status, answer?, citations?, cost?}` |
+| POST | `/api/ask` | customer only; `{question}` → `{run_id, status, answer?, citations?, cost?}`; 429 over `ASKS_PER_HOUR`, 502 with `run_id` if no answer |
 | GET | `/api/runs` | customer: own question history, newest first; admin: all runs (`?user=` filters); reviewer: 403 |
 | GET | `/api/runs/{id}` | run detail incl. draft, grade, final, usage by node; owner or admin, else 404 |
 | GET | `/api/reviews` | pending review queue |
@@ -348,13 +348,15 @@ Example:
 ```
 copilot/
   api.py          # FastAPI app + routes + health checks
-  graph.py        # LangGraph definition
+  graph.py        # LangGraph definition: retrieve, answer, respond; stores the run
+  runs.py         # run store: hourly cap, results, usage rows
+  cleaner.py      # fails runs left running past 10 minutes (every minute)
   nodes/          # retrieve.py, answer.py, grade.py, review.py
   judges/         # base.py (Judge, Decision), llm.py, decision.py, fake.py
   llm.py          # provider adapter: openai_compatible (LiteLLM) | fake
   auth.py         # password hashing and session tokens (pwdlib + PyJWT)
   users.py        # user store; python -m copilot.users create-admin
-  routes/         # auth.py (login, logout, me), admin.py, deps.py (role dependencies)
+  routes/         # auth.py (login, logout, me), admin.py, runs.py (ask, run history), deps.py (role dependencies)
   settings.py     # pydantic-settings; all config from env vars
   db.py           # SQLAlchemy / psycopg engine + readiness check
   migrate.py      # python -m copilot.migrate: upgrade the database
@@ -364,10 +366,10 @@ copilot/
   ingest.py       # python -m copilot.ingest: parse, chunk, embed, replace
   search.py       # python -m copilot.search: nearest chunks to a question
   evals.py        # runner, fact checks, judge + profile comparison
-  usage.py        # UsageTracker callback + price lookup
+  usage.py        # UsageTracker callback + price lookup (keys are gateway aliases)
   costs.py        # infra cost refresh (estimate or Azure Cost Management)
 config/
-  prices.yaml           # list prices per model (same in both environments; local models = 0)
+  prices.yaml           # list prices per gateway alias (same in both environments; local models = 0)
   infra.homelab.yaml    # power + hardware estimate
   infra.azure.yaml      # Azure list-price estimate
 web/              # Vite + React + TS
@@ -413,7 +415,7 @@ All config is env vars (read by `settings.py`). On the homelab they come from a 
 
 ```
 ENV=homelab                       # local (default) | homelab | azure
-PROFILE=homelab-openrouter        # label stored on runs and eval runs
+PROFILE=homelab-openrouter        # label stored on runs and eval runs; default local
 DATABASE_URL=postgresql+psycopg://...
 AUTH_SECRET=...                   # signs session tokens; at least 32 characters; changing it signs everyone out
 ADMIN_USERNAME=...                # read only by `python -m copilot.users create-admin`
@@ -422,8 +424,8 @@ ADMIN_PASSWORD=...                # same; at least 12 characters
 LLM_PROVIDER=openai_compatible    # openai_compatible | fake (tests)
 LLM_BASE_URL=http://litellm:4000  # LiteLLM in both environments
 LLM_API_KEY=...                   # LiteLLM master key (provider keys live in LiteLLM's Secret)
-CHAT_MODEL=chat                   # LiteLLM alias; chat-dev while building (free model)
-ASKS_PER_HOUR=60                  # global cap on /api/ask; over it returns 429
+CHAT_MODEL=chat                   # LiteLLM alias; default chat-dev (free model) while building
+ASKS_PER_HOUR=60                  # default 60; global cap on /api/ask across users; over it returns 429
 EMBED_MODEL=embed                 # LiteLLM alias
 EMBED_MODEL_NAME=nomic-embed-text:v1.5  # model behind the alias, stored on each chunk; ingest and search require it
 EMBED_DIM=768                     # default 768; must match EMBED_MODEL (1536 on Azure)
