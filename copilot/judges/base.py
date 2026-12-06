@@ -1,0 +1,29 @@
+"""The judge contract."""
+
+from typing import Protocol
+
+from pydantic import BaseModel, Field
+
+from copilot.runs import UsageRow
+
+
+class JudgeError(Exception):
+    """The judge gave no usable verdict; the message never quotes the reply."""
+
+
+class Decision(BaseModel):
+    """A judge's answer to one yes/no question."""
+
+    p_yes: float = Field(ge=0, le=1)
+    reason: str | None = None
+    usage: tuple[UsageRow, ...] = ()
+
+
+class Judge(Protocol):
+    """Answers a yes/no question about quoted data."""
+
+    name: str
+
+    def decide(self, question: str, fields: dict[str, str]) -> Decision:
+        """Return P(yes) for ``question`` over ``fields``; ``JudgeError`` if none."""
+        ...

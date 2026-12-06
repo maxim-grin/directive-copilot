@@ -72,3 +72,20 @@ def test_an_hourly_cap_of_zero_asks_is_rejected(
     monkeypatch.setenv("ASKS_PER_HOUR", "0")
     with pytest.raises(ValidationError):
         get_settings()
+
+
+def test_judge_settings_default_to_the_llm_judge(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for name in ("JUDGE", "JUDGE_MODEL", "CONFIDENCE_THRESHOLD"):
+        monkeypatch.delenv(name, raising=False)
+    s = get_settings()
+    assert (s.judge, s.judge_model, s.confidence_threshold) == ("llm", "judge", 0.5)
+
+
+def test_confidence_threshold_above_one_is_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("CONFIDENCE_THRESHOLD", "1.5")
+    with pytest.raises(ValidationError):
+        get_settings()
