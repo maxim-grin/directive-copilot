@@ -11,23 +11,33 @@ export type RunSummary = components["schemas"]["RunSummary"];
 export type Citation = components["schemas"]["CitationOut"];
 export type Cost = components["schemas"]["CostOut"];
 
-/** A non-2xx API response; callers branch on `status`. `runId` is set on an ask's 502. */
+/**
+ * A non-2xx API response; callers branch on `status`. `runId` is set when the body
+ * names a stored run (an ask's 502), `detail` only when the body's is a string.
+ */
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
     readonly runId?: number,
+    readonly detail?: string,
   ) {
     super(message);
   }
 }
 
-async function runIdOf(res: Response): Promise<number | undefined> {
+async function errorFieldsOf(
+  res: Response,
+): Promise<{ runId?: number; detail?: string }> {
   try {
-    const body: { run_id?: unknown } = await res.json();
-    return typeof body.run_id === "number" ? body.run_id : undefined;
+    const body: { run_id?: unknown; detail?: unknown } = await res.json();
+    return {
+      runId: typeof body.run_id === "number" ? body.run_id : undefined,
+      // FastAPI's validation 422 puts a list here, which is not text to show.
+      detail: typeof body.detail === "string" ? body.detail : undefined,
+    };
   } catch {
-    return undefined;
+    return {};
   }
 }
 
@@ -51,12 +61,12 @@ async function request<T>(
   if (!res.ok) {
     // A wrong password on /login is also a 401; the login form handles that itself.
     if (res.status === 401 && path !== "/api/auth/login") onUnauthorized();
-    // Only an ask's 502 names the stored run; other bodies are not read.
-    const runId = res.status === 502 ? await runIdOf(res) : undefined;
+    const { runId, detail } = await errorFieldsOf(res);
     throw new ApiError(
       res.status,
       `${method} ${path} failed: ${res.status}`,
       runId,
+      detail,
     );
   }
   return res.status === 204 ? (undefined as T) : await res.json();

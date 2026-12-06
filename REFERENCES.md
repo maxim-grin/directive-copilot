@@ -35,6 +35,8 @@ Sources behind the design of Directive Copilot, grouped by topic. Each entry has
   https://docs.langchain.com/oss/python/langgraph/add-human-in-the-loop
 - **pgvector.** Vector type, HNSW/IVFFlat indexes, and hybrid search with Postgres full-text search.
   https://github.com/pgvector/pgvector
+- **fastText `lid.176` language identification model** (CC BY-SA 3.0), bundled in `fast-langdetect`. Refuses questions not in English.
+  https://fasttext.cc/docs/en/language-identification.html
 
 ## 2b. Accounts and sessions
 

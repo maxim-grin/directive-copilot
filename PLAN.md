@@ -218,7 +218,7 @@ infra_costs  (id, env, period_start date, period_end date, resource, service,
 | GET, POST | `/api/admin/users` | admin: list users; create one → temporary password, shown once |
 | PATCH | `/api/admin/users/{id}` | admin: `{role?, disabled?}` |
 | POST | `/api/admin/users/{id}/reset-password` | admin: new temporary password, shown once |
-| POST | `/api/ask` | customer only; `{question}` → `{run_id, status, answer?, citations?, cost?}`; 429 over `ASKS_PER_HOUR`, 502 with `run_id` if no answer |
+| POST | `/api/ask` | customer only; `{question}` → `{run_id, status, answer?, citations?, cost?}`; 422 with a string `detail` for a non-English question (nothing stored); 429 over `ASKS_PER_HOUR`, 502 with `run_id` if no answer |
 | GET | `/api/runs` | customer: own question history, newest first; admin: all runs (`?user=` filters); reviewer: 403 |
 | GET | `/api/runs/{id}` | run detail: question, status, cost, usage per model call with its node, and answer and citations once `answered`; owner or admin, else 404 |
 | GET | `/api/reviews` | pending review queue |

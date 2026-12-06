@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
+from copilot import language
 from copilot.graph import AskFailed, Pipeline
 from copilot.routes.deps import Runs, get_pipeline, require_role
 from copilot.runs import RateLimited, Run, Status
@@ -23,6 +24,13 @@ Customer = Annotated[User, Depends(require_role("customer"))]
 Reader = Annotated[User, Depends(require_role("customer", "admin"))]
 # Postgres refuses a NUL in text, which would surface as a 500.
 NO_NUL = r"^[^\x00]*$"
+# A string detail, unlike FastAPI's validation list, so clients can show it as is.
+NOT_UNDERSTOOD = (
+    "Sorry, I couldn't understand your question. Could you please rephrase it?"
+)
+
+
+MIN_QUESTION, MAX_QUESTION = 10, 500
 
 
 class AskIn(BaseModel):
@@ -33,7 +41,10 @@ class AskIn(BaseModel):
     question: Annotated[
         str,
         StringConstraints(
-            strip_whitespace=True, min_length=1, max_length=1000, pattern=NO_NUL
+            strip_whitespace=True,
+            min_length=MIN_QUESTION,
+            max_length=MAX_QUESTION,
+            pattern=NO_NUL,
         ),
     ]
 
@@ -199,6 +210,10 @@ def ask(
     runs: Runs,
 ) -> AskOut | JSONResponse:
     """Answer a question from the directives and store the run."""
+    # Before the pipeline: a refused question must store no run and spend no
+    # hourly cap, and the embedder and model must not run for it.
+    if language.is_foreign(body.question):
+        raise HTTPException(status_code=422, detail=NOT_UNDERSTOOD)
     try:
         with _store_errors():
             run = runs.get(pipeline.ask(user.id, body.question))

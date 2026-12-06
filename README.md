@@ -156,6 +156,17 @@ its status, answer, citations and one usage row per chat call the model replied
 to, priced when the row is written. The question's embedding call is not
 recorded, and a chat call that failed without a reply adds no row. `GET /api/runs` lists them.
 
+A question must be 10 to 500 characters after trimming; otherwise 422 from the
+request validation, nothing stored. The ask page enforces the same limits.
+
+Answers are in English only. A question the language check finds to be another
+language (top language not English, score at least 0.7) gets 422 with
+"Sorry, I couldn't understand your question. Could you please rephrase it?" before any
+model call; nothing is stored or spent. Words containing a digit, such as `e3` or
+`H2S`, are ignored. A Latin-script question of fewer than 3 words is never
+refused, so some short non-English reaches the model. If the language check
+itself fails, the question is let through.
+
 - `CHAT_MODEL`: the LiteLLM alias that answers. Default `chat-dev` (a free
   model, for building); set `chat` for a paid model.
 - `PROFILE`: a label stored on each run so deployments can be told apart.
