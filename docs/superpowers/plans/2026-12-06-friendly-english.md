@@ -156,21 +156,21 @@ json.dumps(re.sub(r"\[\s*(?=chunk)", "(", joined, flags=re.I), ensure_ascii=Fals
 
 No web test runner exists; this task is verified by typecheck, build and the browser.
 
-- [ ] **Step 1: Greeting** above the form, as paragraphs:
+- [x] **Step 1: Greeting** above the form, as paragraphs:
 
 > Hi! I answer questions about two Alberta Energy Regulator directives: 017, measurement requirements for oil and gas, and 060, flaring, incinerating and venting. I answer in English only and show the text I used. Citations are not checked yet.
 >
 > Try: "How long may a gas well test flare before a permit is needed?"
 
-- [ ] **Step 2: Refusal.** In `failureOf`, status 422 with `detail` shows `detail`; other 422s keep `Request failed`. The typed question stays in the box.
+- [x] **Step 2: Refusal.** In `failureOf`, status 422 with `detail` shows `detail`; other 422s keep `Request failed`. The typed question stays in the box.
 
-- [ ] **Step 3: Ask another.** A `type="button"` labelled `Ask another question` below the reply, rendered only when there is a result or failure and nothing is pending. It clears question, result and failure and focuses the textarea (a ref).
+- [x] **Step 3: Ask another.** A `type="button"` labelled `Ask another question` below the reply, rendered only when there is a result or failure and nothing is pending. It clears question, result and failure and focuses the textarea (a ref).
 
-- [ ] **Step 4: Answer card.** When `answerable` is false: heading `Sorry, I couldn't find that in the directives`, the answer, then `I can help with measurement (Directive 017) and flaring, incinerating and venting (Directive 060).` When `citations` is empty, render neither the `Citations` heading, the `citations not yet checked` line nor the list.
+- [x] **Step 4: Answer card.** When `answerable` is false: heading `Sorry, I couldn't find that in the directives`, the answer, then `I can help with measurement (Directive 017) and flaring, incinerating and venting (Directive 060).` When `citations` is empty, render neither the `Citations` heading, the `citations not yet checked` line nor the list.
 
-- [ ] **Step 5: Run** `make check-web`. Expected: green. With `LLM_PROVIDER=fake` locally (README "Asking questions"), check in a browser if one is available, else say it was not checked.
+- [x] **Step 5: Run** `make check-web`. Expected: green. With `LLM_PROVIDER=fake` locally (README "Asking questions"), check in a browser if one is available, else say it was not checked.
 
-- [ ] **Step 6: Commit** `feat: greet and offer another question`.
+- [x] **Step 6: Commit** `feat: greet and offer another question`.
 
 ---
 
