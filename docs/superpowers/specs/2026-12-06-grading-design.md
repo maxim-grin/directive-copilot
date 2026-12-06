@@ -83,8 +83,10 @@ the exact customer text is PR 2's.
 
 - The graph and judge code never import FastAPI.
 - Models only through the `judge` alias; no provider SDK or URL.
-- The judge sees the question and cited text as quoted data, never as
-  instructions, as `answer` already does for chunks.
+- The question is hostile input (the friendly-english spec hands this to
+  grading). The `supported` call never receives it: only the answer and the
+  cited text. The `on_topic` call receives it as a JSON-quoted string, never
+  as instructions. Non-English questions are refused before grading.
 - Judge cost is stored at write time with the run's usage rows.
 
 ## Left to the builder
