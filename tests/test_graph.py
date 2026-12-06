@@ -17,6 +17,8 @@ from langsmith.utils import get_env_var, tracing_is_enabled
 from pydantic import Field
 
 from copilot.graph import SYSTEM_PROMPT, AskFailed, Pipeline, Retriever
+from copilot.judges.base import Decision, Judge, JudgeError
+from copilot.judges.fake import FakeJudge
 from copilot.llm import FakeChatModel
 from copilot.runs import RateLimited, Run, Status, UsageRow
 from copilot.search import Passage
@@ -82,8 +84,19 @@ def pipeline(
     model: FakeChatModel,
     retrieve: Retriever = lambda question: [PASSAGE],
     per_hour: int = 60,
+    judge: Judge | None = None,
+    threshold: float = 0.5,
 ) -> Pipeline:
-    return Pipeline(runs, retrieve, model, PRICES, "test", per_hour)
+    return Pipeline(
+        runs,
+        retrieve,
+        model,
+        PRICES,
+        "test",
+        per_hour,
+        judge or FakeJudge(),
+        threshold,
+    )
 
 
 def stored(runs: FakeRunStore, run_id: int) -> Run:
@@ -289,6 +302,7 @@ def test_a_store_that_cannot_finish_still_raises_ask_failed_without_its_message(
             draft: dict[str, Any] | None,
             final_answer: dict[str, Any] | None,
             usage: Sequence[UsageRow],
+            grade: dict[str, Any] | None = None,
         ) -> None:
             raise ConnectionError("postgresql://u:hunter2@db")
 
@@ -313,7 +327,9 @@ def test_a_citation_of_an_unretrieved_chunk_keeps_its_quote_with_a_null_source(
     runs: FakeRunStore,
 ) -> None:
     model = FakeChatModel(replies=[reply(chunk_id=99)])
-    run = stored(runs, pipeline(runs, model).ask(1, QUESTION))
+    # Threshold 0 so the forged chunk is not held and the answer is stored.
+    asking = pipeline(runs, model, threshold=0.0)
+    run = stored(runs, asking.ask(1, QUESTION))
     assert run.final_answer is not None
     assert run.final_answer["citations"] == [
         {
@@ -339,3 +355,95 @@ def test_rate_limited_propagates_and_nothing_is_retrieved(runs: FakeRunStore) ->
     with pytest.raises(RateLimited):
         asking.ask(1, QUESTION)
     assert (len(asked), len(model.requests), len(runs.newest())) == (1, 1, 1)
+
+
+JUDGE_ROW = UsageRow("judge", "judge", "litellm", "judge", 3, 1, Decimal("0.000004"))
+
+
+class CountingJudge:
+    """Returns ``p_yes`` with one usage row per call; counts calls."""
+
+    name = "counting"
+
+    def __init__(self, p_yes: float = 1.0, fail_on: int | None = None) -> None:
+        self.p_yes = p_yes
+        self.fail_on = fail_on
+        self.calls = 0
+
+    def decide(self, question: str, fields: dict[str, str]) -> Decision:
+        self.calls += 1
+        if self.calls == self.fail_on:
+            raise JudgeError("bad verdict", (JUDGE_ROW,))
+        return Decision(p_yes=self.p_yes, usage=(JUDGE_ROW,))
+
+
+def test_a_confident_answer_is_stored_answered_with_its_grade(
+    runs: FakeRunStore,
+) -> None:
+    model = FakeChatModel(replies=[reply()])
+    run = stored(runs, pipeline(runs, model).ask(1, QUESTION))
+    assert run.status == "answered"
+    assert run.final_answer is not None
+    assert run.grade == {
+        "checks_ok": True,
+        "supported": 1.0,
+        "on_topic": 1.0,
+        "confidence": 1.0,
+        "judge": "fake",
+        "threshold": 0.5,
+    }
+
+
+def test_low_confidence_stores_pending_review_with_no_final_answer_and_the_draft_kept(
+    runs: FakeRunStore,
+) -> None:
+    model = FakeChatModel(replies=[reply()])
+    run = stored(runs, pipeline(runs, model, judge=FakeJudge(0.2)).ask(1, QUESTION))
+    assert (run.status, run.final_answer) == ("pending_review", None)
+    assert run.draft is not None
+    assert run.draft["answer"] == "038 does."
+    assert run.grade is not None
+    assert run.grade["confidence"] == 0.2
+
+
+def test_a_forged_citation_stores_pending_review_without_calling_the_judge(
+    runs: FakeRunStore,
+) -> None:
+    judge = CountingJudge()
+    model = FakeChatModel(replies=[reply(chunk_id=999)])
+    run = stored(runs, pipeline(runs, model, judge=judge).ask(1, QUESTION))
+    assert (run.status, judge.calls) == ("pending_review", 0)
+    assert run.grade is not None
+    assert (run.grade["checks_ok"], run.grade["confidence"]) == (False, 0.0)
+
+
+def test_a_refusal_is_answered_without_a_judge_call(runs: FakeRunStore) -> None:
+    judge = CountingJudge()
+    model = FakeChatModel(replies=[reply(answerable=False)])
+    run = stored(runs, pipeline(runs, model, judge=judge).ask(1, QUESTION))
+    assert (run.status, judge.calls) == ("answered", 0)
+
+
+def test_judge_usage_rows_are_stored_after_the_answer_rows(
+    runs: FakeRunStore,
+) -> None:
+    model = FakeChatModel(replies=[reply()])
+    run = stored(runs, pipeline(runs, model, judge=CountingJudge()).ask(1, QUESTION))
+    assert run.usage == (ROW, JUDGE_ROW, JUDGE_ROW)
+
+
+def test_a_judge_error_stores_a_failed_run_and_keeps_the_answer_usage(
+    runs: FakeRunStore,
+) -> None:
+    model = FakeChatModel(replies=[reply()])
+    asking = pipeline(runs, model, judge=CountingJudge(fail_on=2))
+    run = failed_run(runs, asking)
+    # The first judge call's row comes from grade() merging it into the error.
+    assert run.usage == (ROW, JUDGE_ROW, JUDGE_ROW)
+
+
+def test_an_ask_that_is_held_returns_its_run_id_without_raising(
+    runs: FakeRunStore,
+) -> None:
+    model = FakeChatModel(replies=[reply()])
+    assert pipeline(runs, model, judge=FakeJudge(0.0)).ask(1, QUESTION) == 1

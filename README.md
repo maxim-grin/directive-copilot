@@ -173,6 +173,12 @@ itself fails, the question is let through.
 
 - `CHAT_MODEL`: the LiteLLM alias that answers. Default `chat-dev` (a free
   model, for building); set `chat` for a paid model.
+- `JUDGE`: `llm` (default) grades answers through the LiteLLM alias in
+  `JUDGE_MODEL` (default `judge`); `fake` approves everything, offline only.
+- `JUDGE_MODEL`: the LiteLLM alias that judges.
+- `CONFIDENCE_THRESHOLD`: 0 to 1, default 0.5 (a guess, to be set from
+  measurement). An answer graded below it is held as `pending_review` and
+  not shown.
 - `PROFILE`: a label stored on each run so deployments can be told apart.
   Default `local`.
 - `ASKS_PER_HOUR`: a cap on asks by all users together, default 60. Runs

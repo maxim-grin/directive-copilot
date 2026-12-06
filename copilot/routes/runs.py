@@ -217,7 +217,10 @@ def ask(
     try:
         with _store_errors():
             run = runs.get(pipeline.ask(user.id, body.question))
-            assert run is not None and run.final_answer is not None
+            assert run is not None
+            if run.final_answer is None:
+                # Held for review: the draft is not released.
+                return JSONResponse({"run_id": run.id, "status": run.status})
             return AskOut(
                 run_id=run.id,
                 status=run.status,

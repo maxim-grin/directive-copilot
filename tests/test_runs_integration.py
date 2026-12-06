@@ -99,6 +99,20 @@ def test_finish_stores_status_answer_and_usage_rows(
     assert failed.cost_usd is None
 
 
+def test_a_grade_round_trips_through_finish_and_get(
+    store: SqlRunStore, user_id: int
+) -> None:
+    run_id = start(store, user_id)
+    grade = {"checks_ok": True, "supported": 0.25, "on_topic": 1.0, "confidence": 0.25}
+    store.finish(run_id, "pending_review", {"answer": "x"}, None, [], grade)
+    run = store.get(run_id)
+    assert run is not None
+    assert (run.status, run.final_answer, run.grade) == ("pending_review", None, grade)
+    ungraded = start(store, user_id)
+    store.finish(ungraded, "failed", None, None, [])
+    assert store.get(ungraded).grade is None  # type: ignore[union-attr]
+
+
 def test_the_cap_counts_failed_and_running_runs_and_reports_retry_after(
     store: SqlRunStore, user_id: int, database: str
 ) -> None:
