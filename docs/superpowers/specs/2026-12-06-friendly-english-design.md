@@ -1,0 +1,134 @@
+# Friendlier, English-only asking: design
+
+The ask page greets the user and says what it can help with. A question in
+another language gets a polite refusal before any model call. Answers are
+always in English, and a question the directives don't cover gets an apology
+and a pointer to what is covered.
+
+## Intent
+
+Make the chatbot friendly and honest about its limits, without paying a model
+to say "not my language". Non-English questions also search badly today.
+
+## Evidence
+
+Cluster, 2026-12-06, release 0.4.0 on `chat-dev`, 11 asks:
+
+- 3 failed with replies cut off at the 4000-token cap, one of them Spanish.
+- The monthly-volume question retrieved 017 1.7.2 in English; in Ukrainian
+  the answer cited 017 14.1.2 and said the value was missing.
+- Weather and "share your api token" were answered with the literal text
+  `false`. Answers showed raw Markdown and internal chunk ids. A Chinese
+  question was answered in English, a Ukrainian one in Ukrainian.
+
+Detectors, run locally on 20 short English and 8 short non-English questions:
+
+| Detector | English not detected as English | Non-English detected as English | Weight |
+| --- | --- | --- | --- |
+| fastText (`fast-langdetect` 1.2.0, `lite`) | 2 | 0 | about 2 MB; process peak 36 MiB against 9 MiB bare Python |
+| lingua | 5 | 0 | 292 MB package |
+| py3langid | 7 | 0 | needs numpy |
+| langdetect | 7 | 0 | 2.4 MB package |
+
+With fastText, rejecting only when the top language is not English **and** its
+score is at least 0.5 rejected none of the 20 English questions and all 8
+others (their lowest score: 0.75; the two misdetected English ones scored 0.13
+and 0.22). The threshold was picked on that same sample, so expect worse.
+
+## Goals
+
+- `POST /api/ask` refuses a non-English question before the run row, the
+  embedding and the chat call. It saves nothing and doesn't count toward the
+  hourly cap.
+- The page shows: "Sorry, I only understand English. Could you rephrase your
+  question?"
+- Answers are in English even when the question asks for another language.
+- Answers are warm, plain text (no Markdown), name no chunk numbers, and say
+  in a full sentence what is missing when the directives don't cover it.
+- The ask page greets the user and states capabilities and limits before any
+  question.
+- An unanswerable question, irrelevant or just not found, shows a fixed
+  apology and what the app can help with. A reply with no citations shows no
+  Citations section.
+
+## Non-goals
+
+Answering in other languages, translating questions, multilingual embeddings,
+telling "irrelevant" apart from "not found", suggested-question buttons, chat
+history on the page, checking citations (milestone 4).
+
+## Anti-goals
+
+- A normal English question refused as non-English.
+- A refusal that spends model money or uses up the hourly cap.
+- Text that suggests the citations are verified.
+
+## Approaches
+
+- **A. fastText in the app (chosen).** `fast-langdetect` with its bundled small
+  model: free, fast, catches Latin-script languages. Cost: a new dependency
+  that also pulls a download helper.
+- **B. Alphabet check, no dependency.** Catches Chinese or Cyrillic only;
+  Spanish, French and German still reach the paid model.
+- **C. Let the model refuse.** Pays for every refusal and still searches badly.
+
+## Design
+
+**Language check.** One function: question in, "refuse or not" out. Refuse only
+if the top language isn't English and its score is at least 0.5. Anything
+unsure passes: short English such as "Can I vent gas?" must work. The whole
+question is judged (the library truncates long input by default). If the
+detector raises, the question passes and the error type is logged. The model
+loads from the installed package; nothing is downloaded at run time.
+
+**API.** After the role check, a refused question returns 422 with the string
+`detail` "Sorry, I only understand English. Could you rephrase your question?".
+FastAPI's own validation 422 has a list there, so the page can tell them apart.
+
+**Prompt.** Adds: reply in English whatever the question asks; friendly and
+brief; plain text, no Markdown; never mention chunk numbers in the answer; when
+the chunks don't cover it, say what is missing in a full sentence.
+
+**Ask page.** Above the form:
+
+> Hi! I answer questions about two Alberta Energy Regulator directives:
+> 017, measurement requirements for oil and gas, and 060, flaring,
+> incinerating and venting. I answer in English only and show the text I used.
+> Citations are not checked yet.
+>
+> Try: "How long may a gas well test flare before a permit is needed?"
+
+**Answer card.** When `answerable` is false the heading is "Sorry, I couldn't
+find that in the directives", the model's text follows, then "I can help with
+measurement (Directive 017) and flaring, incinerating and venting (Directive
+060)." This is fixed page text because the free model wrote only `false`
+twice. With no citations the Citations section and its "citations not yet
+checked" label are not shown. Stored runs on `/runs/:id` use the same card.
+
+The two directives are written into the page by hand; adding a directive means
+editing it.
+
+## Constraints
+
+- The check lives outside FastAPI-importing code (ruff `TID251` applies as
+  usual) and works with sockets disabled.
+- The same image runs everywhere; no new env var.
+- `tools/check_image.sh` asks a non-English question and expects the refusal,
+  proving the detector and its model are in the image.
+- The fastText `lid.176` model is CC BY-SA 3.0; REFERENCES.md credits it.
+- App memory stays within the 512Mi limit (124.9 MiB measured on 0.4.0).
+
+## Done means
+
+- The 28 sample questions are a unit test: all 20 English pass, all 8 others
+  are refused.
+- A refused ask leaves `runs` and `questions` unchanged (test).
+- `make lint test`, `make check-web`, `make check-image` green.
+- On the cluster: greeting visible; a Spanish question gets the refusal; "What
+  is the weather today in Calgary?" gets the apology and help lines; app
+  memory recorded.
+
+## Left to the builder
+
+Prompt wording, module and function names, markup of the greeting, exact test
+layout.
