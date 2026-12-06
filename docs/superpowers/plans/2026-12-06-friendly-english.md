@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Refusal text, exactly: `Sorry, I only understand English. Could you rephrase your question?`
-- Refuse only if the top language is not `en` **and** its score is at least `0.5`. Digits and the unit tokens holding them are not judged.
+- Refuse only if the top language is not `en` **and** its score is at least `0.7`; a Latin-script question (every character below U+0250) of fewer than 3 words is never refused. Digits and the unit tokens holding them are not judged.
 - A refused ask writes no row, calls no embedder or model, and doesn't count toward the cap.
 - No new env var, no database migration, no new web dependency.
 - `copilot/language.py` imports no FastAPI; tests run with sockets disabled; nothing is downloaded at run time.
@@ -27,7 +27,7 @@
 4. A question with no words ("3.2.1?", "???"): accepted, never an exception. Task 1.
 5. The detector raising: the question passes and only the error type is logged. Task 1.
 
-Known and accepted: a question of bare acronyms ("OGMS MARP EPAP") is refused.
+Known and accepted: short or weakly scored non-English ("¿cuánto?") reaches the model.
 
 ---
 

@@ -97,15 +97,22 @@ citations (milestone 4).
 ## Design
 
 **Language check.** One function: question in, "refuse or not" out. Refuse only
-if the top language isn't English and its score is at least 0.5. Anything
-unsure passes: short English such as "Can I vent gas?" must work. The whole
+if the top language isn't English and its score is at least 0.7. A question
+all in Latin script (every character below U+0250) with fewer than 3 words is
+never refused; other scripts are judged whatever their length. Anything unsure
+passes: short English such as "Can I vent gas?" must work. The whole
 question is judged (the library truncates long input by default). If the
 detector raises, the question passes and the error type is logged. The model
 loads from the installed package; nothing is downloaded at run time.
 
 Digits and the unit tokens holding them (`H2S`, `e3`, `m3`) are left out of
 what is judged: with them, "Is 10 e3 m3/d of H₂S ≥ 0.9 kg/h allowed?" read as
-Dutch (0.65). A question of bare acronyms can still be refused.
+Dutch (0.65).
+
+Review then measured short English and place names refused at 0.5, e.g. "how
+much?" es 0.99, "define SCVF" fr 0.90, "Kakwa" sw 0.68, hence the 0.7 threshold
+and the short-question rule. The cost: more short or weakly scored non-English,
+e.g. "¿cuánto?", reaches the model.
 
 **API.** After the role check, a refused question returns 422 with the string
 `detail` "Sorry, I only understand English. Could you rephrase your question?".
