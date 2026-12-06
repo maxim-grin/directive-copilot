@@ -19,6 +19,7 @@ from pydantic import Field
 from copilot.graph import SYSTEM_PROMPT, AskFailed, Pipeline, Retriever
 from copilot.judges.base import Decision, Judge, JudgeError
 from copilot.judges.fake import FakeJudge
+from copilot.judges.llm import LLMJudge
 from copilot.llm import FakeChatModel
 from copilot.runs import RateLimited, Run, Status, UsageRow
 from copilot.search import Passage
@@ -451,3 +452,96 @@ def test_an_ask_that_is_held_returns_its_run_id_without_raising(
 ) -> None:
     model = FakeChatModel(replies=[reply()])
     assert pipeline(runs, model, judge=FakeJudge(0.0)).ask(1, QUESTION) == 1
+
+
+def test_a_real_llm_judge_is_recorded_once_per_call_with_judge_labels(
+    runs: FakeRunStore,
+) -> None:
+    judge_model = FakeChatModel(replies=["yes", "yes"])
+    asking = pipeline(
+        runs, FakeChatModel(replies=[reply()]), judge=LLMJudge(judge_model, PRICES)
+    )
+    run = stored(runs, asking.ask(1, QUESTION))
+    cost = Decimal("0.000015")
+    assert run.usage == (
+        UsageRow("answer", "chat", "litellm", "fake", 10, 5, cost),
+        UsageRow("judge", "judge", "litellm", "fake", 10, 5, cost),
+        UsageRow("judge", "judge", "litellm", "fake", 10, 5, cost),
+    )
+
+
+def test_a_refusal_with_forged_citations_is_released_with_none_and_no_judge_call(
+    runs: FakeRunStore,
+) -> None:
+    judge = CountingJudge()
+    forged = json.dumps(
+        {
+            "answer": "Not in the text.",
+            "citations": [{"chunk_id": 999, "quote": "made up"}],
+            "answerable": False,
+        }
+    )
+    run = stored(
+        runs,
+        pipeline(runs, FakeChatModel(replies=[forged]), judge=judge).ask(1, QUESTION),
+    )
+    assert (run.status, judge.calls) == ("answered", 0)
+    assert run.final_answer is not None
+    assert run.final_answer["citations"] == []
+
+
+class FlakyChatModel(FakeChatModel):
+    """Replies from its list, then raises ``RuntimeError``."""
+
+    def _generate(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: Any = None,
+        **kwargs: Any,
+    ) -> ChatResult:
+        """Raise once the replies run out."""
+        if not self.replies:
+            raise RuntimeError("timeout with secret-key-123")
+        return super()._generate(messages, stop, run_manager, **kwargs)
+
+
+def test_a_generic_error_on_the_second_judge_call_keeps_the_first_judge_row(
+    runs: FakeRunStore,
+) -> None:
+    asking = pipeline(
+        runs,
+        FakeChatModel(replies=[reply()]),
+        judge=LLMJudge(FlakyChatModel(replies=["yes"]), PRICES),
+    )
+    with pytest.raises(AskFailed) as failure:
+        asking.ask(1, QUESTION)
+    assert failure.value.__cause__ is None
+    run = stored(runs, failure.value.run_id)
+    cost = Decimal("0.000015")
+    assert run.status == "failed"
+    assert run.usage == (
+        UsageRow("answer", "chat", "litellm", "fake", 10, 5, cost),
+        UsageRow("judge", "judge", "litellm", "fake", 10, 5, cost),
+    )
+
+
+def test_a_judge_call_failure_with_a_status_code_is_logged_by_type_and_status(
+    runs: FakeRunStore, caplog: pytest.LogCaptureFixture
+) -> None:
+    class Throttled(RuntimeError):
+        status_code = 429
+
+    class Throttling(FlakyChatModel):
+        def _generate(self, *args: Any, **kwargs: Any) -> ChatResult:
+            raise Throttled("secret-key-123")
+
+    asking = pipeline(
+        runs,
+        FakeChatModel(replies=[reply()]),
+        judge=LLMJudge(Throttling(), PRICES),
+    )
+    with caplog.at_level(logging.ERROR), pytest.raises(AskFailed):
+        asking.ask(1, QUESTION)
+    assert "JudgeError status 429" in caplog.text
+    assert "secret" not in caplog.text

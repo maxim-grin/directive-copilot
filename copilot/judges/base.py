@@ -13,10 +13,19 @@ class JudgeError(Exception):
     ``usage`` holds the rows of any paid call made before failing.
     """
 
-    def __init__(self, message: str, usage: tuple[UsageRow, ...] = ()) -> None:
-        """Keep ``usage`` so the caller can still store the cost."""
+    def __init__(
+        self,
+        message: str,
+        usage: tuple[UsageRow, ...] = (),
+        status_code: int | None = None,
+    ) -> None:
+        """Keep ``usage`` so the caller can still store the cost.
+
+        ``status_code`` is the HTTP status of a failed call, for logging.
+        """
         super().__init__(message)
         self.usage = usage
+        self.status_code = status_code
 
 
 class Decision(BaseModel):

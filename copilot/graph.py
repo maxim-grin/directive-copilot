@@ -145,10 +145,9 @@ class Pipeline:
                         "grade": None,
                         "run_id": run_id,
                     },
-                    config={
-                        "callbacks": [tracker],
-                        "configurable": {"tracker": tracker},
-                    },
+                    # No graph-level callback: LangChain would inherit it into the
+                    # judge's model calls and record them twice, as answers.
+                    config={"configurable": {"tracker": tracker}},
                 )
         except Exception as exc:
             # A judge that failed after paid calls still owes their cost.
@@ -186,7 +185,7 @@ class Pipeline:
         """Find the passages the answer may use."""
         return {"chunks": self._retrieve_passages(state["question"])}
 
-    def _answer(self, state: State) -> dict[str, Any]:
+    def _answer(self, state: State, config: RunnableConfig) -> dict[str, Any]:
         """Ask the model for a draft, once more if its output is invalid.
 
         Raises ``LookupError`` without calling the model if there are no passages.
@@ -208,7 +207,8 @@ class Pipeline:
         request = prompt
         for _ in range(ATTEMPTS):
             result = self._model.invoke(
-                [SystemMessage(SYSTEM_PROMPT), HumanMessage(request)]
+                [SystemMessage(SYSTEM_PROMPT), HumanMessage(request)],
+                config={"callbacks": [config["configurable"]["tracker"]]},
             )
             assert isinstance(result, dict)
             error: Exception | None = result["parsing_error"]
@@ -267,7 +267,8 @@ def _with_sources(draft: Draft, chunks: list[Passage]) -> dict[str, Any]:
     # Copied into the answer: a re-ingest gives chunks new ids.
     sources = {passage.chunk_id: passage for passage in chunks}
     citations = []
-    for citation in draft.citations:
+    # A refusal's citations were never checked, so none are released.
+    for citation in draft.citations if draft.answerable else []:
         passage = sources.get(citation.chunk_id)
         citations.append(
             {

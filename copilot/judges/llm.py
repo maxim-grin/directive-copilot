@@ -35,10 +35,19 @@ class LLMJudge:
         )
         # A tracker per call, so concurrent asks never share rows.
         tracker = UsageTracker(self._prices, "judge", "judge")
-        reply = self._model.invoke(
-            [SystemMessage(SYSTEM), HumanMessage(body)],
-            config={"callbacks": [tracker]},
-        )
+        try:
+            reply = self._model.invoke(
+                [SystemMessage(SYSTEM), HumanMessage(body)],
+                config={"callbacks": [tracker]},
+            )
+        except Exception as e:
+            # Carries the rows so far; the error text may quote secrets.
+            status = getattr(e, "status_code", None)
+            raise JudgeError(
+                f"judge call failed: {type(e).__name__}",
+                tuple(tracker.rows),
+                status if isinstance(status, int) else None,
+            ) from e
         text = str(reply.text).strip().lower()
         verdict = text.split(maxsplit=1)[0].strip(".,!:;") if text else ""
         if verdict not in ("yes", "no"):
