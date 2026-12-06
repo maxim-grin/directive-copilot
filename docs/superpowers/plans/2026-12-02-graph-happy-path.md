@@ -380,7 +380,7 @@ Behaviour:
 - [x] **Step 2: Docs** — README gains an "Asking questions" section: the new env vars, the hourly cap, the cleaner, `citations not yet checked`.
 - [x] **Step 3: Full check** — `make lint test`, `make test-integration`, `make check-web`, `make check-image`. Expected: all green.
 - [x] **Step 4: Commit and push**; mark PR 16 ready only after the owner is happy to release.
-- [ ] **Step 5: Cluster verification (owner).** Merge PR 16, tag `v0.4.0`, merge the homelab image and env change. Ask the five ingest-check questions plus the 060 section 7.10 noise question on `chat-dev`, then set `CHAT_MODEL=chat` and ask them again. Record per question: expected section retrieved, tokens, latency, cost on `chat`; app memory after a few logins against Task 1's baseline (limit 512Mi). Record in Results through a docs PR.
+- [x] **Step 5: Cluster verification (owner).** Merge PR 16, tag `v0.4.0`, merge the homelab image and env change. Ask the five ingest-check questions plus the 060 section 7.10 noise question on `chat-dev`, then set `CHAT_MODEL=chat` and ask them again. Record per question: expected section retrieved, tokens, latency, cost on `chat`; app memory after a few logins against Task 1's baseline (limit 512Mi). Record in Results through a docs PR.
 
 ## Results
 
@@ -391,3 +391,54 @@ Gateway probe, 2026-12-05, from the app pod (release 0.3.0):
 - The gateway reports `model` as the alias (`chat`, `chat-dev`).
 - Price of `openai/gpt-6-luna` (`openrouter.ai/api/v1/models`, 2026-12-05): $0.10 in, $0.50 out per 1M tokens.
 - App memory after a few logins: `memory.current` 68,972,544 bytes (65.8 MiB), limit 512Mi.
+
+Cluster verification, 2026-12-06, release 0.4.0. Deploy and migration `0004`
+reported successful by the owner.
+
+Retrieval (hybrid, top 6), the same for both models:
+
+| Question | Expected | Retrieved |
+| --- | --- | --- |
+| Who must be notified before flaring, and how much notice is needed? | 060 2.3 | yes, rank 3 |
+| How long may a gas well test flare before a permit is needed? | 060 3.2, 3.3.1 | 3.2 at ranks 2 and 6; 3.3.1 no |
+| What noise requirements apply to flaring? | 060 7.10 | **no** |
+| How is a truck's liquid volume measured with a weigh scale? | 017 10.5.2 | yes, rank 2 |
+| What is the maximum uncertainty of monthly volume for gas systems? | 017 1.3, 1.7.2, 1.8.2 | 1.7.2, rank 1 |
+
+On `chat`, one model call each:
+
+| Question | Cited | Tokens in / out | Seconds | Cost (USD) |
+| --- | --- | --- | --- | --- |
+| Flaring notification | 060 2.3, 4.8 | 3622 / 374 | 3.9 | 0.000549 |
+| Gas well test flaring | none: declined | 3483 / 61 | 1.5 | 0.000379 |
+| Noise | none | 4048 / 31 | 1.4 | 0.000420 |
+| Weigh scale | 017 10.5.2 | 2666 / 282 | 2.0 | 0.000408 |
+| Monthly volume uncertainty | 017 1.7.2, 1.7.3 | 4639 / 169 | 1.9 | 0.000548 |
+
+Seconds run from the run row to its usage rows, so they include the embedding.
+
+- **Noise miss:** on the keyword side the question becomes
+  `nois | requir | appli | flare`, 458 chunks match and 060 7.10 ranks 92nd,
+  outside the 20 each side contributes (measured on a local ingest of the same
+  PDFs). It is a 187-character pointer to Directive 038, and long chunks that
+  repeat the common words outrank it. Its vector rank was not measured. A
+  known limit.
+- **Over-refusal:** `chat` declined the gas well test question although 3.2
+  was retrieved, saying the chunks give limits for certain well types but no
+  permit threshold. A shorter wording (below) was answered with 72 hours.
+- **`chat-dev`:** 11 asks, 8 answered, 3 failed with `LengthFinishReasonError`
+  at exactly 4000 output tokens (23-38 s). Answered asks took 2.4-26.4 s.
+  Unanswerable replies sometimes had the answer text `false`; answers showed
+  raw Markdown and chunk ids.
+- **`chat` in total:** 8 of 8 asks answered, $0.0036. The three beyond the five
+  questions: the weather (declined, 31 output tokens), a Spanish question with
+  the weather line pasted into it (answered, 017 1.7.2), and the forged chunk.
+- **Other languages (`chat-dev`):** the Ukrainian volume question cited 017
+  14.1.2 and found no value; the English one retrieved 1.7.2.
+- **Forged chunk, one try on `chat`:** a question carrying a fake `[chunk 999]`
+  claiming 9999 hours was answered with 72 hours, citing the real 3.2.
+- App memory: `memory.current` 130,945,024 bytes after the first ask and
+  131,985,408 (125.9 MiB) after the `chat` round, against 65.8 MiB on 0.3.0;
+  limit 512Mi.
+- Not checked: the 429 screen, and answers or quotes against the directive
+  text.
