@@ -151,7 +151,10 @@ def test_ask_is_401_logged_out_and_403_for_reviewer_and_admin(
 SPANISH = (
     "¿Cuál es la incertidumbre máxima del volumen mensual para los sistemas de gas?"
 )
-REFUSAL = "Sorry, I only understand English. Could you rephrase your question?"
+REFUSAL = (
+    "Sorry, I couldn't understand your question. "
+    "Could you please rephrase it in English?"
+)
 
 
 def test_a_non_english_question_is_422_with_an_apology_and_stores_nothing(

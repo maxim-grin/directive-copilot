@@ -154,7 +154,7 @@ refused=$(curl -sS --max-time 20 -b "$jar" -H 'Content-Type: application/json' \
   || fail "non-English ask did not get a response"
 refused_code=$(tail -n 1 <<<"$refused")
 refused_body=$(sed '$d' <<<"$refused")
-[ "$refused_code" = 422 ] && [[ "$refused_body" == *"only understand English"* ]] \
+[ "$refused_code" = 422 ] && [[ "$refused_body" == *"couldn't understand your question"* ]] \
   || fail "non-English ask is $refused_code: $refused_body"
 ok "non-English question is refused with 422"
 rm -f "$jar"

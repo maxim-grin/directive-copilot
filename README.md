@@ -161,7 +161,7 @@ request validation, nothing stored. The ask page enforces the same limits.
 
 Answers are in English only. A question the language check finds to be another
 language (top language not English, score at least 0.7) gets 422 with
-"Sorry, I only understand English. Could you rephrase your question?" before any
+"Sorry, I couldn't understand your question. Could you please rephrase it in English?" before any
 model call; nothing is stored or spent. Words containing a digit, such as `e3` or
 `H2S`, are ignored. A Latin-script question of fewer than 3 words is never
 refused, so some short non-English reaches the model. If the language check

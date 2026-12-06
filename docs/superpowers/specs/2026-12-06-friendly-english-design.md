@@ -53,8 +53,8 @@ Arabic and Punjabi (Gurmukhi script), all refused, lowest score 0.96.
 - `POST /api/ask` refuses a non-English question before the run row, the
   embedding and the chat call. It saves nothing and doesn't count toward the
   hourly cap.
-- The page shows: "Sorry, I only understand English. Could you rephrase your
-  question?"
+- The page shows: "Sorry, I couldn't understand your question. Could you please rephrase it
+  in English?"
 - Answers are in English even when the question asks for another language.
 - Answers are warm, plain text (no Markdown), name no chunk numbers, and say
   in a full sentence what is missing when the directives don't cover it.
@@ -119,7 +119,7 @@ API (422) and the ask page (counter, Ask disabled below 10). Added after the
 spec was approved; it also makes the short-question cases above rarer.
 
 **API.** After the role check, a refused question returns 422 with the string
-`detail` "Sorry, I only understand English. Could you rephrase your question?".
+`detail` "Sorry, I couldn't understand your question. Could you please rephrase it in English?".
 FastAPI's own validation 422 has a list there, so the page can tell them apart.
 
 **Prompt.** Adds: reply in English whatever the question asks; friendly and

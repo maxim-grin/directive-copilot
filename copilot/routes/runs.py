@@ -25,7 +25,10 @@ Reader = Annotated[User, Depends(require_role("customer", "admin"))]
 # Postgres refuses a NUL in text, which would surface as a 500.
 NO_NUL = r"^[^\x00]*$"
 # A string detail, unlike FastAPI's validation list, so clients can show it as is.
-NOT_ENGLISH = "Sorry, I only understand English. Could you rephrase your question?"
+NOT_UNDERSTOOD = (
+    "Sorry, I couldn't understand your question. "
+    "Could you please rephrase it in English?"
+)
 
 
 MIN_QUESTION, MAX_QUESTION = 10, 500
@@ -211,7 +214,7 @@ def ask(
     # Before the pipeline: a refused question must store no run and spend no
     # hourly cap, and the embedder and model must not run for it.
     if language.is_foreign(body.question):
-        raise HTTPException(status_code=422, detail=NOT_ENGLISH)
+        raise HTTPException(status_code=422, detail=NOT_UNDERSTOOD)
     try:
         with _store_errors():
             run = runs.get(pipeline.ask(user.id, body.question))
