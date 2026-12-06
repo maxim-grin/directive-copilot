@@ -40,7 +40,7 @@ Known and accepted: a question of bare acronyms ("OGMS MARP EPAP") is refused.
 **Interfaces:**
 - Produces: `is_foreign(question: str) -> bool` in `copilot.language`; `True` means refuse. Never raises.
 
-- [ ] **Step 1: Write the failing tests**
+- [x] **Step 1: Write the failing tests**
 
 ```python
 ENGLISH = [
@@ -77,9 +77,9 @@ OTHER = [
 
 `test_an_english_question_is_not_refused` (parametrized over `ENGLISH`, asserts `is_foreign(q) is False`), `test_a_question_in_another_language_is_refused` (over `OTHER`, `True`), `test_the_whole_question_is_judged_not_its_first_80_characters` (an English sentence of 80+ characters followed by three long Spanish sentences → `True`), `test_a_detector_error_lets_the_question_through_and_logs_only_its_type` (monkeypatch the detector's `detect` to raise `RuntimeError("secret words")`; result `False`; `caplog.text` holds `RuntimeError`, not `secret words` and not the question).
 
-- [ ] **Step 2: Run** `uv run pytest tests/test_language.py -q`. Expected: import error.
+- [x] **Step 2: Run** `uv run pytest tests/test_language.py -q`. Expected: import error.
 
-- [ ] **Step 3: Add the dependency and implement.** Verified offline on 1.2.0:
+- [x] **Step 3: Add the dependency and implement.** Verified offline on 1.2.0:
 
 ```python
 detector = LangDetector(LangDetectConfig(model="lite", max_input_length=None))
@@ -88,9 +88,9 @@ detector.detect(text)  # [{"lang": "en", "score": 0.99}]; newlines are handled
 
 The default `max_input_length` is 80, which would judge only the start. Before detecting, replace with a space every match of `[A-Za-z0-9₀-₉²³]*[0-9₀-₉²³][A-Za-z0-9₀-₉²³]*`. One module-level detector; the threshold a named constant.
 
-- [ ] **Step 4: Credit the model** in `REFERENCES.md`: fastText `lid.176` language identification model, CC BY-SA 3.0, https://fasttext.cc/docs/en/language-identification.html, bundled in `fast-langdetect`.
+- [x] **Step 4: Credit the model** in `REFERENCES.md`: fastText `lid.176` language identification model, CC BY-SA 3.0, https://fasttext.cc/docs/en/language-identification.html, bundled in `fast-langdetect`.
 
-- [ ] **Step 5: Run** `make lint test`. Expected: green. **Commit** `feat: detect questions not in English`.
+- [x] **Step 5: Run** `make lint test`. Expected: green. **Commit** `feat: detect questions not in English`.
 
 ---
 
