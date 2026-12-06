@@ -21,10 +21,11 @@ RUN uv sync --frozen --no-dev
 FROM python:3.12.16-slim-trixie
 WORKDIR /app
 COPY --from=deps /app/.venv .venv
-# Source layout, not an installed package: web/dist, the migrations and the
-# PDFs are found by paths relative to copilot/.
+# Source layout, not an installed package: web/dist, the migrations, the PDFs
+# and config/prices.yaml are found by paths relative to copilot/.
 COPY copilot copilot
 COPY data/raw data/raw
+COPY config config
 COPY --from=web /web/dist web/dist
 ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1
 # Numeric, so Kubernetes can check runAsNonRoot.

@@ -1,0 +1,164 @@
+"""The run tables and their store, against a database each test creates and drops."""
+
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
+from uuid import uuid4
+
+import pytest
+from sqlalchemy import text
+
+from copilot.db import get_engine
+from copilot.migrate import migrate
+from copilot.runs import RateLimited, SqlRunStore, UsageRow
+from copilot.users import SqlUserStore
+
+pytestmark = pytest.mark.integration
+
+
+@pytest.fixture
+def store(database: str) -> SqlRunStore:
+    migrate(database)
+    return SqlRunStore(database)
+
+
+@pytest.fixture
+def user_id(store: SqlRunStore, database: str) -> int:
+    return SqlUserStore(database).create("alice", "customer", "hash").id
+
+
+def start(store: SqlRunStore, user_id: int, per_hour: int = 100) -> int:
+    return store.start(user_id, "What is flaring?", uuid4(), "default", per_hour)
+
+
+def backdate(database: str, run_id: int, minutes: int) -> None:
+    with get_engine(database).begin() as connection:
+        connection.execute(
+            text(
+                "UPDATE runs SET created_at = now() - make_interval(mins => :minutes)"
+                " WHERE id = :run_id"
+            ),
+            {"minutes": minutes, "run_id": run_id},
+        )
+
+
+def count(database: str, table: str) -> int:
+    with get_engine(database).connect() as connection:
+        return int(connection.scalar(text(f"SELECT count(*) FROM {table}")) or 0)
+
+
+def usage(node: str, cost: str | None) -> UsageRow:
+    return UsageRow(
+        node=node,
+        kind="chat",
+        provider="openai",
+        model="chat",
+        input_tokens=100,
+        output_tokens=20,
+        cost_usd=None if cost is None else Decimal(cost),
+    )
+
+
+def test_a_started_run_is_stored_as_running_with_its_question_and_asker(
+    store: SqlRunStore, user_id: int
+) -> None:
+    run = store.get(start(store, user_id))
+    assert run is not None
+    assert (run.user_id, run.username) == (user_id, "alice")
+    assert run.question == "What is flaring?"
+    assert run.status == "running"
+    assert run.draft is None
+    assert run.final_answer is None
+    assert run.usage == ()
+    assert run.cost_usd is None
+    assert store.get(run.id + 1000) is None
+
+
+def test_finish_stores_status_answer_and_usage_rows(
+    store: SqlRunStore, user_id: int
+) -> None:
+    run_id = start(store, user_id)
+    rows = [usage("answer", "0.000125"), usage("answer", "0.002000")]
+    draft = {"answer": "yes", "citations": [{"chunk_id": 1, "quote": "q"}]}
+    store.finish(run_id, "answered", draft, {"answer": "yes"}, rows)
+    run = store.get(run_id)
+    assert run is not None
+    assert run.status == "answered"
+    assert run.draft == draft
+    assert run.final_answer == {"answer": "yes"}
+    assert run.usage == tuple(rows)
+    assert run.cost_usd == Decimal("0.002125")
+
+    unpriced = start(store, user_id)
+    store.finish(
+        unpriced, "failed", None, None, [usage("answer", "0.1"), usage("answer", None)]
+    )
+    failed = store.get(unpriced)
+    assert failed is not None
+    assert (failed.draft, failed.final_answer) == (None, None)
+    assert failed.cost_usd is None
+
+
+def test_the_cap_counts_failed_and_running_runs_and_reports_retry_after(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    store.finish(start(store, user_id, 2), "failed", None, None, [])
+    start(store, user_id, 2)
+    with pytest.raises(RateLimited) as limited:
+        start(store, user_id, 2)
+    assert 0 < limited.value.retry_after <= 3600
+    assert count(database, "questions") == 2
+    assert count(database, "runs") == 2
+
+
+def test_runs_older_than_an_hour_do_not_count(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    backdate(database, start(store, user_id, 1), 61)
+    start(store, user_id, 1)
+
+
+def test_parallel_starts_cannot_pass_the_cap_together(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    barrier = threading.Barrier(10)
+
+    def attempt(_: int) -> bool:
+        barrier.wait()
+        try:
+            start(store, user_id, 3)
+        except RateLimited:
+            return False
+        return True
+
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        succeeded = list(pool.map(attempt, range(10)))
+    assert succeeded.count(True) == 3
+    assert count(database, "runs") == 3
+
+
+def test_expire_stale_fails_only_old_running_runs(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    stale, fresh, answered = (start(store, user_id) for _ in range(3))
+    store.finish(answered, "answered", None, None, [])
+    backdate(database, stale, 11)
+    backdate(database, fresh, 9)
+    backdate(database, answered, 11)
+    assert store.expire_stale() == 1
+    runs = {run.id: run.status for run in store.newest()}
+    assert runs == {stale: "failed", fresh: "running", answered: "answered"}
+
+
+def test_newest_filters_by_user_id_and_username_and_orders_newest_first(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    bob = SqlUserStore(database).create("bob", "customer", "hash").id
+    first, second, third = (start(store, u) for u in (user_id, bob, user_id))
+    store.finish(first, "answered", None, None, [usage("answer", "0.5")])
+    assert [run.id for run in store.newest()] == [third, second, first]
+    assert [run.id for run in store.newest(user_id=user_id)] == [third, first]
+    assert [run.id for run in store.newest(username="bob")] == [second]
+    assert store.newest(user_id=user_id, username="bob") == []
+    assert store.newest(username="nobody") == []
+    assert [len(run.usage) for run in store.newest()] == [0, 0, 1]

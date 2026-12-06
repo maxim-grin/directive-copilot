@@ -24,6 +24,11 @@ class Settings(BaseSettings):
     # Trailing spaces matter: "search_document:" without one changes the embedding.
     embed_doc_prefix: str = ""
     embed_query_prefix: str = ""
+    chat_model: str = "chat-dev"
+    # Stored on each run, so answers from different deployments can be told apart.
+    profile: str = "local"
+    # Caps what asking can spend, across all users.
+    asks_per_hour: PositiveInt = 60
 
     auth_secret: SecretStr | None = None
     admin_username: str | None = None

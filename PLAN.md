@@ -178,9 +178,10 @@ documents (id, directive, title, edition_date, source_url, sha256)
 chunks    (id, document_id, section, heading, text, tsv tsvector,
            embedding vector(EMBED_DIM), embed_model)
 questions (id, text, created_at)
-runs      (id, question_id, thread_id, status, draft jsonb, grade jsonb,
+runs      (id, question_id, user_id, thread_id, status, draft jsonb, grade jsonb,
            final_answer jsonb, judge, profile, created_at, resolved_at)
-           -- status: answered | pending_review | approved | edited | rejected
+           -- status: running | answered | failed | pending_review | approved | edited | rejected
+           -- user_id: who asked
 reviews   (id, run_id, decision, edited_answer, note, reviewer, created_at)
 
 eval_cases   (id, slug, directive, question, expected_answer, answerable bool,
@@ -217,8 +218,9 @@ infra_costs  (id, env, period_start date, period_end date, resource, service,
 | GET, POST | `/api/admin/users` | admin: list users; create one → temporary password, shown once |
 | PATCH | `/api/admin/users/{id}` | admin: `{role?, disabled?}` |
 | POST | `/api/admin/users/{id}/reset-password` | admin: new temporary password, shown once |
-| POST | `/api/ask` | `{question}` → `{run_id, status, answer?, citations?, cost?}` |
-| GET | `/api/runs/{id}` | run detail incl. draft, grade, final, usage by node |
+| POST | `/api/ask` | customer only; `{question}` → `{run_id, status, answer?, citations?, cost?}`; 429 over `ASKS_PER_HOUR`, 502 with `run_id` if no answer |
+| GET | `/api/runs` | customer: own question history, newest first; admin: all runs (`?user=` filters); reviewer: 403 |
+| GET | `/api/runs/{id}` | run detail: question, status, cost, usage per model call with its node, and answer and citations once `answered`; owner or admin, else 404 |
 | GET | `/api/reviews` | pending review queue |
 | POST | `/api/reviews/{run_id}` | `{decision, edited_answer?, note?}` → resumes graph |
 | POST | `/api/evals/run` | `{judge?: "llm" \| "decision"}` → runs the eval set, returns summary |
@@ -230,7 +232,7 @@ infra_costs  (id, env, period_start date, period_end date, resource, service,
 
 Every `/api` route needs a login except the login route and the health checks; a test fails if a route lacks the dependency. `/api/ask` and a user's own history need `customer`, review routes `reviewer`, and eval, cost, admin and all-runs routes `admin`. Roles don't inherit.
 
-SPA routes (client-side): `/login`, `/` (ask), `/review`, `/evals`, `/costs`, `/runs/:id`, `/admin/users`. FastAPI serves `web/dist` at `/` with a catch-all fallback to `index.html`; everything under `/api` stays the JSON API.
+SPA routes (client-side): `/login`, `/` (ask), `/questions` (my questions), `/review`, `/evals`, `/costs`, `/runs/:id`, `/admin/users`. FastAPI serves `web/dist` at `/` with a catch-all fallback to `index.html`; everything under `/api` stays the JSON API.
 
 ## Ingestion
 
@@ -346,13 +348,15 @@ Example:
 ```
 copilot/
   api.py          # FastAPI app + routes + health checks
-  graph.py        # LangGraph definition
+  graph.py        # LangGraph definition: retrieve, answer, respond; stores the run
+  runs.py         # run store: hourly cap, results, usage rows
+  cleaner.py      # fails runs left running past 10 minutes (every minute)
   nodes/          # retrieve.py, answer.py, grade.py, review.py
   judges/         # base.py (Judge, Decision), llm.py, decision.py, fake.py
   llm.py          # provider adapter: openai_compatible (LiteLLM) | fake
   auth.py         # password hashing and session tokens (pwdlib + PyJWT)
   users.py        # user store; python -m copilot.users create-admin
-  routes/         # auth.py (login, logout, me), admin.py, deps.py (role dependencies)
+  routes/         # auth.py (login, logout, me), admin.py, runs.py (ask, run history), deps.py (role dependencies)
   settings.py     # pydantic-settings; all config from env vars
   db.py           # SQLAlchemy / psycopg engine + readiness check
   migrate.py      # python -m copilot.migrate: upgrade the database
@@ -362,10 +366,10 @@ copilot/
   ingest.py       # python -m copilot.ingest: parse, chunk, embed, replace
   search.py       # python -m copilot.search: nearest chunks to a question
   evals.py        # runner, fact checks, judge + profile comparison
-  usage.py        # UsageTracker callback + price lookup
+  usage.py        # UsageTracker callback + price lookup (keys are gateway aliases)
   costs.py        # infra cost refresh (estimate or Azure Cost Management)
 config/
-  prices.yaml           # list prices per model (same in both environments; local models = 0)
+  prices.yaml           # list prices per gateway alias (same in both environments; local models = 0)
   infra.homelab.yaml    # power + hardware estimate
   infra.azure.yaml      # Azure list-price estimate
 web/              # Vite + React + TS
@@ -411,7 +415,7 @@ All config is env vars (read by `settings.py`). On the homelab they come from a 
 
 ```
 ENV=homelab                       # local (default) | homelab | azure
-PROFILE=homelab-openrouter        # label stored on runs and eval runs
+PROFILE=homelab-openrouter        # label stored on runs and eval runs; default local
 DATABASE_URL=postgresql+psycopg://...
 AUTH_SECRET=...                   # signs session tokens; at least 32 characters; changing it signs everyone out
 ADMIN_USERNAME=...                # read only by `python -m copilot.users create-admin`
@@ -420,7 +424,8 @@ ADMIN_PASSWORD=...                # same; at least 12 characters
 LLM_PROVIDER=openai_compatible    # openai_compatible | fake (tests)
 LLM_BASE_URL=http://litellm:4000  # LiteLLM in both environments
 LLM_API_KEY=...                   # LiteLLM master key (provider keys live in LiteLLM's Secret)
-CHAT_MODEL=chat                   # LiteLLM alias; chat-dev while building (free model)
+CHAT_MODEL=chat                   # LiteLLM alias; default chat-dev (free model) while building
+ASKS_PER_HOUR=60                  # default 60; global cap on /api/ask across users; over it returns 429
 EMBED_MODEL=embed                 # LiteLLM alias
 EMBED_MODEL_NAME=nomic-embed-text:v1.5  # model behind the alias, stored on each chunk; ingest and search require it
 EMBED_DIM=768                     # default 768; must match EMBED_MODEL (1536 on Azure)
@@ -459,7 +464,7 @@ AZURE_RESOURCE_GROUP=...
 1. **Skeleton (1.5h):** FastAPI hello + health checks, alembic migrations, Vite React app, multi-stage Dockerfile, image published to GHCR, app and migrations added to the homelab app, app reachable through the Ingress.
 2. **Ingest (1.5h):** parse 2 directives (current editions), chunk, record edition date, embed, run as a Job, verify with a raw similarity query.
 2a. **Accounts and roles (2h):** `users` table, login with an HttpOnly session cookie, `customer` / `reviewer` / `admin` roles, deny-by-default routes, admin page to create and disable users, `create-admin` command ([spec](docs/superpowers/specs/2026-12-02-accounts-design.md), [ADR 0011](docs/decisions/0011-accounts-built-in-the-app.md)). Lands before 3 so runs can record who asked.
-3. **Graph happy path (2h):** retrieve → answer → respond with citations on `/`, built against `chat-dev`; structured output + Pydantic validation + one retry; then switch to `chat` and check cost per answer.
+3. **Graph happy path (2h):** retrieve → answer → respond with citations on `/`, built against `chat-dev`; structured output + Pydantic validation + one retry; then switch to `chat` and check cost per answer. Runs are saved with who asked, token counts and cost; a "My questions" page lists them; `/api/ask` has an hourly cap ([spec](docs/superpowers/specs/2026-12-02-graph-happy-path-design.md)). Needs 2a.
 4. **Grading + HITL (2h):** deterministic citation checks, `Judge` interface + `LLMJudge`, interrupt, review queue page, resume.
 5. **Evals (2h):** write cases.yaml by hand, fact checks, runner (locally and as a Job), `/evals` page with human-label toggle.
 6. **Token tracking + homelab cost (2h):** `UsageTracker`, `llm_usage` table, prices.yaml, cost badge on answers, cost columns on evals, `infra.homelab.yaml` + costs CronJob, `/costs` page.

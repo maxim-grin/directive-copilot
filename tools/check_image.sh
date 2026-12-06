@@ -25,6 +25,7 @@ cleanup() {
       fi
     done
   fi
+  rm -f "${jar:-}"
   docker rm -f -v "$app" "$db" >/dev/null 2>&1 || true
   docker network rm "$name" >/dev/null 2>&1 || true
   docker image rm "$image" >/dev/null 2>&1 || true
@@ -97,7 +98,8 @@ found=$(docker run --rm "${fake[@]}" "$image" \
 [[ "$found" == "1. distance "* ]] || fail "search printed no result"
 ok "search prints a result"
 
-docker run -d --name "$app" "${locked[@]}" -p 127.0.0.1::8000 "$image" >/dev/null
+# Asking calls the fake chat model, so the image needs no gateway either.
+docker run -d --name "$app" "${fake[@]}" -p 127.0.0.1::8000 "$image" >/dev/null
 base="http://$(docker port "$app" 8000/tcp)"
 wait_for healthy || fail "/healthz did not answer ok"
 ok "/healthz ok"
@@ -113,6 +115,38 @@ served=$(curl -fsS -o /dev/null -w '%{content_type}' --max-time 10 \
   "$base$script") || fail "$script is not served"
 [[ "$served" == *javascript* ]] || fail "$script is served as '$served'"
 ok "$script is javascript"
+
+# Asking reads config/prices.yaml and the runs table from migration 0004, so a
+# missing file or migration shows up here as a failed ask.
+admin_user=check-admin
+admin_pass=image-check-admin-0123
+customer=check-customer
+docker run --rm "${fake[@]}" -e ADMIN_USERNAME="$admin_user" \
+  -e ADMIN_PASSWORD="$admin_pass" "$image" python -m copilot.users create-admin \
+  || fail "create-admin"
+jar=$(mktemp)
+api() { curl -fsS --max-time 20 -b "$jar" -c "$jar" -H 'Content-Type: application/json' "$@"; }
+api -X POST "$base/api/auth/login" \
+  --data "{\"username\":\"$admin_user\",\"password\":\"$admin_pass\"}" >/dev/null \
+  || fail "admin login"
+created=$(api -X POST "$base/api/admin/users" \
+  --data "{\"username\":\"$customer\",\"role\":\"customer\"}") \
+  || fail "admin could not create a customer"
+temp=$(grep -o '"temporary_password":"[^"]*"' <<<"$created" | cut -d'"' -f4)
+[ -n "$temp" ] || fail "no temporary password in the create response"
+api -X POST "$base/api/auth/login" \
+  --data "{\"username\":\"$customer\",\"password\":\"$temp\"}" >/dev/null \
+  || fail "customer login"
+asked=$(api -X POST "$base/api/ask" \
+  --data '{"question":"Who must be notified before flaring?"}') \
+  || fail "ask did not return 200"
+[[ "$asked" == *'"status":"answered"'* ]] || fail "ask did not answer: $asked"
+run_id=$(grep -o '"run_id":[0-9]*' <<<"$asked" | cut -d: -f2)
+ok "customer asks and gets an answer"
+listed=$(api "$base/api/runs") || fail "/api/runs"
+[[ "$listed" == *"\"id\":$run_id,"* ]] || fail "/api/runs does not list run $run_id"
+ok "/api/runs lists the run"
+rm -f "$jar"
 
 docker stop "$db" >/dev/null
 code=$(status_of /readyz)

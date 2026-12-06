@@ -128,6 +128,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ask": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask
+         * @description Answer a question from the directives and store the run.
+         */
+        post: operations["ask_api_ask_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Runs
+         * @description Return runs newest first: a customer's own; for an admin all, or ``user``'s.
+         */
+        get: operations["list_runs_api_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Run
+         * @description Return one run; to a customer another's id looks like a missing one.
+         */
+        get: operations["get_run_api_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -173,6 +233,70 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AskFailedOut
+         * @description No answer came of the ask; ``run_id`` names the stored run.
+         */
+        AskFailedOut: {
+            /** Detail */
+            detail: string;
+            /** Run Id */
+            run_id: number;
+        };
+        /**
+         * AskIn
+         * @description A question. Requiring JSON keeps a plain HTML form POST out.
+         */
+        AskIn: {
+            /** Question */
+            question: string;
+        };
+        /**
+         * AskOut
+         * @description The answer to a question.
+         */
+        AskOut: {
+            /** Run Id */
+            run_id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "answered" | "failed" | "pending_review" | "approved" | "edited" | "rejected";
+            /** Answer */
+            answer: string;
+            /** Answerable */
+            answerable: boolean;
+            /** Citations */
+            citations: components["schemas"]["CitationOut"][];
+            cost: components["schemas"]["CostOut"];
+        };
+        /**
+         * CitationOut
+         * @description A quote and where it is from; ``None`` for a chunk that was not retrieved.
+         */
+        CitationOut: {
+            /** Quote */
+            quote: string;
+            /** Directive */
+            directive: string | null;
+            /** Edition */
+            edition: string | null;
+            /** Section */
+            section: string | null;
+        };
+        /**
+         * CostOut
+         * @description A run's model usage; ``usd`` is ``None`` when the cost is unknown.
+         */
+        CostOut: {
+            /** Usd */
+            usd: number | null;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+        };
+        /**
          * Created
          * @description A user plus the one-time password the admin hands over.
          */
@@ -198,6 +322,14 @@ export interface components {
          *     Requiring JSON keeps a plain HTML form POST from reaching the route.
          */
         Empty: Record<string, never>;
+        /**
+         * ErrorOut
+         * @description Why a request was refused.
+         */
+        ErrorOut: {
+            /** Detail */
+            detail: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -260,6 +392,79 @@ export interface components {
              * @enum {string}
              */
             status: "ready" | "unavailable";
+        };
+        /**
+         * RunOut
+         * @description A run in full; the answer fields are empty unless the status is ``answered``.
+         */
+        RunOut: {
+            /** Id */
+            id: number;
+            /** Question */
+            question: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "answered" | "failed" | "pending_review" | "approved" | "edited" | "rejected";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Username */
+            username: string;
+            /** Cost Usd */
+            cost_usd: number | null;
+            /** Answer */
+            answer: string | null;
+            /** Answerable */
+            answerable: boolean | null;
+            /** Citations */
+            citations: components["schemas"]["CitationOut"][];
+            cost: components["schemas"]["CostOut"];
+            /** Usage */
+            usage: components["schemas"]["UsageOut"][];
+        };
+        /**
+         * RunSummary
+         * @description A run as the history lists it.
+         */
+        RunSummary: {
+            /** Id */
+            id: number;
+            /** Question */
+            question: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "answered" | "failed" | "pending_review" | "approved" | "edited" | "rejected";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Username */
+            username: string;
+            /** Cost Usd */
+            cost_usd: number | null;
+        };
+        /**
+         * UsageOut
+         * @description One model call; ``cost_usd`` is ``None`` when the price is unknown.
+         */
+        UsageOut: {
+            /** Node */
+            node: string;
+            /** Model */
+            model: string;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Cost Usd */
+            cost_usd: number | null;
         };
         /**
          * UserOut
@@ -543,6 +748,156 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_ask_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Hourly limit reached */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Ask failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AskFailedOut"];
+                };
+            };
+            /** @description Not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_runs_api_runs_get: {
+        parameters: {
+            query?: {
+                user?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    get_run_api_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunOut"];
+                };
+            };
+            /** @description Unknown run */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };

@@ -4,10 +4,11 @@ Importing this module must not read the environment or open a connection,
 because the OpenAPI schema is generated from it with nothing configured.
 """
 
+import asyncio
 import logging
 import os
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 from typing import Literal
 
@@ -19,9 +20,13 @@ from pydantic import BaseModel, ValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import Scope
 
+from copilot.cleaner import expire_loop
 from copilot.db import database_ready
+from copilot.graph import Pipeline
 from copilot.routes import admin as admin_routes
 from copilot.routes import auth as auth_routes
+from copilot.routes import runs as run_routes
+from copilot.runs import RunStore, SqlRunStore
 from copilot.settings import Settings, get_settings
 from copilot.users import UserStore
 
@@ -70,31 +75,50 @@ def create_app(
     settings: Settings | None = None,
     static_dir: Path | None = None,
     users: UserStore | None = None,
+    runs: RunStore | None = None,
+    pipeline: Pipeline | None = None,
 ) -> FastAPI:
     """Build the app.
 
     Without ``settings`` the environment is read on each readiness check. The
     page is served only if ``static_dir`` (default ``web/dist``) exists now.
-    ``users`` replaces the database-backed user store. Startup fails unless
-    ``AUTH_SECRET`` is set and valid.
+    ``users``, ``runs`` and ``pipeline`` replace the database-backed user and
+    run stores and the pipeline built from the settings. Startup fails unless
+    the settings are valid and ``AUTH_SECRET`` is set. While running, stale
+    runs are expired if there is a run store or ``DATABASE_URL``.
     """
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        """Refuse to start without a usable signing key."""
+        """Refuse to start on invalid settings or no signing key; run the cleaner."""
+        needs_secret = "AUTH_SECRET must be set, at least 32 characters"
+        problem = needs_secret
         try:
-            secret = (settings or get_settings()).auth_secret
+            current = settings or get_settings()
         except ValidationError as exc:
             # The error text embeds the rejected value, i.e. the secret: log
             # only the field names and drop the chained exception.
             fields = sorted({str(e["loc"][0]) for e in exc.errors() if e["loc"]})
-            logger.error("invalid settings: %s", ", ".join(fields))
-            secret = None
-        if secret is None:
-            raise RuntimeError(
-                "AUTH_SECRET must be set, at least 32 characters"
-            ) from None
-        yield
+            problem = f"invalid settings: {', '.join(fields)}"
+            logger.error(problem)
+            if "auth_secret" in fields:
+                problem = f"{problem}; {needs_secret}"
+            current = None
+        # Raised out here so the validation error is not even the context.
+        if current is None or current.auth_secret is None:
+            raise RuntimeError(problem) from None
+        url = current.database_url or ""
+        store = SqlRunStore(url) if runs is None and url else runs
+        cleaner = (
+            None if store is None else asyncio.create_task(expire_loop(store, url))
+        )
+        try:
+            yield
+        finally:
+            if cleaner is not None:
+                cleaner.cancel()
+                with suppress(asyncio.CancelledError):
+                    await cleaner
 
     app = FastAPI(title="Directive Copilot", lifespan=lifespan)
 
@@ -108,9 +132,12 @@ def create_app(
 
     app.state.settings = settings
     app.state.users = users
+    app.state.runs = runs
+    app.state.pipeline = pipeline
     app.include_router(auth_routes.public)
     app.include_router(auth_routes.protected)
     app.include_router(admin_routes.router)
+    app.include_router(run_routes.router)
 
     # async: stays answerable when slow requests have used up the thread pool.
     @app.get("/healthz")
