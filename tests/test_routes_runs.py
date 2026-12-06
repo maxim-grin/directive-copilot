@@ -148,6 +148,36 @@ def test_ask_is_401_logged_out_and_403_for_reviewer_and_admin(
     assert runs.newest() == []
 
 
+SPANISH = (
+    "¿Cuál es la incertidumbre máxima del volumen mensual para los sistemas de gas?"
+)
+REFUSAL = "Sorry, I only understand English. Could you rephrase your question?"
+
+
+def test_a_non_english_question_is_422_with_an_apology_and_stores_nothing(
+    users: FakeUserStore, runs: FakeRunStore
+) -> None:
+    def retrieve(question: str) -> list[Passage]:
+        raise AssertionError("retrieval ran for a refused question")
+
+    refusing = Pipeline(runs, retrieve, FakeChatModel(), PRICES, "test", 60)
+    response = ask(logged_in(make_app(users, runs, refusing), "alice"), SPANISH)
+    assert response.status_code == 422
+    assert response.json() == {"detail": REFUSAL}
+    assert runs.newest() == []
+
+
+def test_a_non_english_question_past_the_cap_is_422_not_429(
+    users: FakeUserStore, runs: FakeRunStore
+) -> None:
+    alice = logged_in(make_app(users, runs, pipeline(runs, per_hour=1)), "alice")
+    assert ask(alice).status_code == 200
+    response = ask(alice, SPANISH)
+    assert response.status_code == 422
+    assert response.json() == {"detail": REFUSAL}
+    assert len(runs.newest()) == 1
+
+
 @pytest.mark.parametrize(
     "body",
     [
@@ -180,7 +210,9 @@ def test_a_lone_surrogate_in_a_question_is_422(app: Any, runs: FakeRunStore) -> 
 
 
 def test_a_question_of_exactly_1000_characters_is_accepted(app: Any) -> None:
-    assert ask(logged_in(app, "alice"), f" {'q' * 1000} ").status_code == 200
+    # Not 'q' * 1000: the language check reads that as Turkish and refuses it.
+    question = ("noise " * 200)[:1000]
+    assert ask(logged_in(app, "alice"), f" {question} ").status_code == 200
 
 
 @pytest.mark.parametrize(

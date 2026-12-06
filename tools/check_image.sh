@@ -146,6 +146,17 @@ ok "customer asks and gets an answer"
 listed=$(api "$base/api/runs") || fail "/api/runs"
 [[ "$listed" == *"\"id\":$run_id,"* ]] || fail "/api/runs does not list run $run_id"
 ok "/api/runs lists the run"
+# Only the bundled language model can refuse this, so a 422 proves it is in the
+# image and loads on a read-only root.
+refused=$(curl -sS --max-time 20 -b "$jar" -H 'Content-Type: application/json' \
+  -X POST "$base/api/ask" -w '\n%{http_code}' \
+  --data '{"question":"¿Cuál es la incertidumbre máxima del volumen mensual para los sistemas de gas?"}') \
+  || fail "non-English ask did not get a response"
+refused_code=$(tail -n 1 <<<"$refused")
+refused_body=$(sed '$d' <<<"$refused")
+[ "$refused_code" = 422 ] && [[ "$refused_body" == *"only understand English"* ]] \
+  || fail "non-English ask is $refused_code: $refused_body"
+ok "non-English question is refused with 422"
 rm -f "$jar"
 
 docker stop "$db" >/dev/null
