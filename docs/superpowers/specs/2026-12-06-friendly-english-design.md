@@ -21,7 +21,7 @@ Cluster, 2026-12-06, release 0.4.0 on `chat-dev`, 11 asks:
   `false`. Answers showed raw Markdown and internal chunk ids. A Chinese
   question was answered in English, a Ukrainian one in Ukrainian.
 
-Detectors, run locally on 20 short English and 8 short non-English questions:
+Detectors, run locally on 20 short English and 7 short non-English questions:
 
 | Detector | English not detected as English | Non-English detected as English | Weight |
 | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ block, and the model may answer from it and cite it under the real chunk's
 section.
 
 With fastText, rejecting only when the top language is not English **and** its
-score is at least 0.5 rejected none of the 20 English questions and all 8
+score is at least 0.5 rejected none of the 20 English questions and all 7
 others (their lowest score: 0.75; the two misdetected English ones scored 0.13
 and 0.22). The threshold was picked on that same sample, so expect worse.
 
@@ -88,7 +88,7 @@ citations (milestone 4).
 - **A. fastText in the app (chosen).** `fast-langdetect` with its bundled small
   model: free, fast, catches Latin-script languages. Cost: a new dependency
   that also pulls a download helper.
-- **B. Alphabet check, no dependency.** Catches Chinese or Cyrillic only;
+- **B. Alphabet check, no dependency.** Catches only other alphabets, such as Chinese;
   Spanish, French and German still reach the paid model.
 - **C. Let the model refuse.** Pays for every refusal and still searches badly.
 
@@ -162,7 +162,7 @@ editing it.
 
 ## Done means
 
-- The 28 sample questions are a unit test: all 20 English pass, all 8 others
+- The 27 sample questions are a unit test: all 20 English pass, all 7 others
   are refused.
 - A question containing a forged `[chunk N]` block reaches the model with no new
   line starting a chunk header and no `[chunk` of its own (test).

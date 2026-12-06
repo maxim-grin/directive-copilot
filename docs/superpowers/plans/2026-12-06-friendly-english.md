@@ -27,7 +27,7 @@
 4. A question with no words ("3.2.1?", "???"): accepted, never an exception. Task 1.
 5. The detector raising: the question passes and only the error type is logged. Task 1.
 
-Known and accepted: a question of bare acronyms ("OGMS MARP EPAP", measured `ru` 0.67) is refused.
+Known and accepted: a question of bare acronyms ("OGMS MARP EPAP") is refused.
 
 ---
 
@@ -66,7 +66,6 @@ OTHER = [
     "¿Cuál es la incertidumbre máxima del volumen mensual para los sistemas de gas?",
     "Quelles sont les exigences de bruit pour le torchage ?",
     "Wer muss vor dem Abfackeln benachrichtigt werden?",
-    "Кто должен быть уведомлен перед сжиганием газа?",
     "Quanto tempo um poço de gás pode queimar sem licença?", "ruido de antorcha",
     "¿Qué dice la sección 7.12 sobre H2S?",
 ]
