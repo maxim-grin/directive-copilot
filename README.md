@@ -156,6 +156,11 @@ its status, answer, citations and one usage row per chat call the model replied
 to, priced when the row is written. The question's embedding call is not
 recorded, and a chat call that failed without a reply adds no row. `GET /api/runs` lists them.
 
+Answers are in English only. A question the language check finds to be another
+language (top language not English, score at least 0.5) gets 422 with
+"Sorry, I only understand English. Could you rephrase your question?" before any
+model call; nothing is stored or spent. Numbers and unit tokens are ignored.
+
 - `CHAT_MODEL`: the LiteLLM alias that answers. Default `chat-dev` (a free
   model, for building); set `chat` for a paid model.
 - `PROFILE`: a label stored on each run so deployments can be told apart.
