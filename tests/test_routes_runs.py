@@ -183,7 +183,9 @@ def test_a_non_english_question_past_the_cap_is_422_not_429(
     [
         {"question": ""},
         {"question": " \n\t "},
-        {"question": "q" * 1001},
+        {"question": "q" * 501},
+        {"question": "q" * 9},
+        {"question": f" {'q' * 9} "},
         {"question": "secret\x00"},
         {"question": 7},
         {"question": "secret", "extra": 1},
@@ -209,9 +211,10 @@ def test_a_lone_surrogate_in_a_question_is_422(app: Any, runs: FakeRunStore) -> 
     assert runs.newest() == []
 
 
-def test_a_question_of_exactly_1000_characters_is_accepted(app: Any) -> None:
-    # Not 'q' * 1000: the language check reads that as Turkish and refuses it.
-    question = ("noise " * 200)[:1000]
+@pytest.mark.parametrize("length", [10, 500])
+def test_a_question_at_either_length_limit_is_accepted(app: Any, length: int) -> None:
+    # Not 'q' * n: the language check reads that as Turkish and refuses it.
+    question = ("noise " * 100)[:length].strip().ljust(length, "e")
     assert ask(logged_in(app, "alice"), f" {question} ").status_code == 200
 
 
@@ -325,12 +328,15 @@ def test_a_customer_lists_only_their_own_runs_even_with_a_user_parameter(
     app: Any,
 ) -> None:
     alice, carol = logged_in(app, "alice"), logged_in(app, "carol")
-    ask(alice, "first")
-    ask(carol, "second")
-    ask(alice, "third")
+    ask(alice, "first question here")
+    ask(carol, "second question here")
+    ask(alice, "third question here")
     for path in ("/api/runs", "/api/runs?user=carol"):
         listed = alice.get(path).json()
-        assert [r["question"] for r in listed] == ["third", "first"]
+        assert [r["question"] for r in listed] == [
+            "third question here",
+            "first question here",
+        ]
     assert set(listed[0]) == {
         "id",
         "question",
@@ -350,8 +356,8 @@ def test_a_customer_gets_404_for_anothers_run_and_for_a_missing_id(app: Any) -> 
 
 
 def test_an_admin_lists_all_runs_and_filters_by_username(app: Any) -> None:
-    ask(logged_in(app, "alice"), "first")
-    ask(logged_in(app, "carol"), "second")
+    ask(logged_in(app, "alice"), "first question here")
+    ask(logged_in(app, "carol"), "second question here")
     boss = logged_in(app, "boss")
     assert [r["username"] for r in boss.get("/api/runs").json()] == ["carol", "alice"]
     assert [r["id"] for r in boss.get("/api/runs?user=carol").json()] == [2]

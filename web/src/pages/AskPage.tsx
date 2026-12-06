@@ -3,6 +3,10 @@ import { Link } from "react-router";
 import { ApiError, ask, type AskResult } from "../api/client";
 import AnswerCard from "../AnswerCard";
 
+// Same limits as AskIn in copilot/routes/runs.py.
+const MIN_QUESTION = 10;
+const MAX_QUESTION = 500;
+
 type Failure = { message: string; runId?: number };
 
 function failureOf(err: unknown): Failure {
@@ -24,6 +28,7 @@ function failureOf(err: unknown): Failure {
 
 export default function AskPage() {
   const [question, setQuestion] = useState("");
+  const valid = question.trim().length >= MIN_QUESTION;
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<AskResult | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -41,7 +46,7 @@ export default function AskPage() {
   async function submit(e: FormEvent) {
     e.preventDefault();
     const text = question.trim();
-    if (pending || !text) return;
+    if (pending || text.length < MIN_QUESTION) return;
     setPending(true);
     setResult(null);
     setFailure(null);
@@ -82,16 +87,20 @@ export default function AskPage() {
         <textarea
           id="question"
           ref={textarea}
-          maxLength={1000}
+          maxLength={MAX_QUESTION}
           rows={4}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           style={{ width: "100%" }}
         />
         <p>
-          <button type="submit" disabled={pending || !question.trim()}>
+          <button type="submit" disabled={pending || !valid}>
             Ask
-          </button>
+          </button>{" "}
+          <small>
+            {question.trim().length}/{MAX_QUESTION} characters, at least{" "}
+            {MIN_QUESTION}
+          </small>
         </p>
       </form>
       {pending && <p role="status">Asking…</p>}

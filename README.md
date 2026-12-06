@@ -156,6 +156,9 @@ its status, answer, citations and one usage row per chat call the model replied
 to, priced when the row is written. The question's embedding call is not
 recorded, and a chat call that failed without a reply adds no row. `GET /api/runs` lists them.
 
+A question must be 10 to 500 characters after trimming; otherwise 422 from the
+request validation, nothing stored. The ask page enforces the same limits.
+
 Answers are in English only. A question the language check finds to be another
 language (top language not English, score at least 0.7) gets 422 with
 "Sorry, I only understand English. Could you rephrase your question?" before any

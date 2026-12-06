@@ -28,6 +28,9 @@ NO_NUL = r"^[^\x00]*$"
 NOT_ENGLISH = "Sorry, I only understand English. Could you rephrase your question?"
 
 
+MIN_QUESTION, MAX_QUESTION = 10, 500
+
+
 class AskIn(BaseModel):
     """A question. Requiring JSON keeps a plain HTML form POST out."""
 
@@ -36,7 +39,10 @@ class AskIn(BaseModel):
     question: Annotated[
         str,
         StringConstraints(
-            strip_whitespace=True, min_length=1, max_length=1000, pattern=NO_NUL
+            strip_whitespace=True,
+            min_length=MIN_QUESTION,
+            max_length=MAX_QUESTION,
+            pattern=NO_NUL,
         ),
     ]
 

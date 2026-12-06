@@ -114,6 +114,10 @@ much?" es 0.99, "define SCVF" fr 0.90, "Kakwa" sw 0.68, hence the 0.7 threshold
 and the short-question rule. The cost: more short or weakly scored non-English,
 e.g. "¿cuánto?", reaches the model.
 
+**Length.** A question is 10 to 500 characters after trimming, checked by the
+API (422) and the ask page (counter, Ask disabled below 10). Added after the
+spec was approved; it also makes the short-question cases above rarer.
+
 **API.** After the role check, a refused question returns 422 with the string
 `detail` "Sorry, I only understand English. Could you rephrase your question?".
 FastAPI's own validation 422 has a list there, so the page can tell them apart.
