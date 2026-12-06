@@ -4,7 +4,7 @@ import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
@@ -75,6 +75,13 @@ class AskOut(BaseModel):
     answerable: bool
     citations: list[CitationOut]
     cost: CostOut
+
+
+class HeldOut(BaseModel):
+    """An ask held for review: no answer is released."""
+
+    run_id: int
+    status: Literal["pending_review"]
 
 
 class UsageOut(BaseModel):
@@ -191,7 +198,7 @@ def _detail(run: Run) -> RunOut:
 # def, here and below: the model and the database must not block the event loop.
 @router.post(
     "/ask",
-    response_model=AskOut,
+    response_model=AskOut | HeldOut,
     responses={
         429: {
             "model": ErrorOut,
@@ -208,7 +215,7 @@ def ask(
     # After the user: a logged-out caller learns nothing about the configuration.
     pipeline: Annotated[Pipeline, Depends(get_pipeline)],
     runs: Runs,
-) -> AskOut | JSONResponse:
+) -> AskOut | HeldOut | JSONResponse:
     """Answer a question from the directives and store the run."""
     # Before the pipeline: a refused question must store no run and spend no
     # hourly cap, and the embedder and model must not run for it.
@@ -218,9 +225,10 @@ def ask(
         with _store_errors():
             run = runs.get(pipeline.ask(user.id, body.question))
             assert run is not None
-            if run.final_answer is None:
+            if run.status == "pending_review":
                 # Held for review: the draft is not released.
-                return JSONResponse({"run_id": run.id, "status": run.status})
+                return HeldOut(run_id=run.id, status=run.status)
+            assert run.final_answer is not None
             return AskOut(
                 run_id=run.id,
                 status=run.status,

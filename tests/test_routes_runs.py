@@ -15,6 +15,7 @@ from copilot import auth
 from copilot.graph import Pipeline
 from copilot.judges.fake import FakeJudge
 from copilot.llm import FakeChatModel, FakeEmbedder
+from copilot.routes.runs import HeldOut
 from copilot.search import Passage
 from copilot.usage import Price
 
@@ -464,6 +465,7 @@ def test_a_pending_review_run_shows_no_answer_to_its_owner(
         200,
         {"run_id": 1, "status": "pending_review"},
     )
+    assert HeldOut.model_validate(response.json()).status == "pending_review"
     detail = alice.get("/api/runs/1").json()
     assert detail["status"] == "pending_review"
     assert (detail["answer"], detail["answerable"], detail["citations"]) == (
@@ -471,3 +473,14 @@ def test_a_pending_review_run_shows_no_answer_to_its_owner(
         None,
         [],
     )
+
+
+def test_the_openapi_ask_response_lists_the_answer_and_the_held_shapes(
+    app: Any,
+) -> None:
+    ok = app.openapi()["paths"]["/api/ask"]["post"]["responses"]["200"]
+    refs = {
+        m["$ref"].split("/")[-1]
+        for m in ok["content"]["application/json"]["schema"]["anyOf"]
+    }
+    assert refs == {"AskOut", "HeldOut"}

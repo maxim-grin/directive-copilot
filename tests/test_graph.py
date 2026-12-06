@@ -437,7 +437,11 @@ def test_a_judge_error_stores_a_failed_run_and_keeps_the_answer_usage(
 ) -> None:
     model = FakeChatModel(replies=[reply()])
     asking = pipeline(runs, model, judge=CountingJudge(fail_on=2))
-    run = failed_run(runs, asking)
+    with pytest.raises(AskFailed) as failure:
+        asking.ask(1, QUESTION)
+    assert failure.value.__cause__ is None
+    run = stored(runs, failure.value.run_id)
+    assert run.status == "failed"
     # The first judge call's row comes from grade() merging it into the error.
     assert run.usage == (ROW, JUDGE_ROW, JUDGE_ROW)
 
