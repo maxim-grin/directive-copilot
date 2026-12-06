@@ -103,15 +103,15 @@ The default `max_input_length` is 80, which would judge only the start. Before d
 - Consumes: `is_foreign(question: str) -> bool`.
 - Produces: `POST /api/ask` → 422 `{"detail": "Sorry, I only understand English. Could you rephrase your question?"}` (`detail` a string; FastAPI's validation 422 has a list).
 
-- [ ] **Step 1: Write the failing tests.** `test_a_non_english_question_is_422_with_an_apology_and_stores_nothing` (status 422, `detail` equals the text, run store empty, with a retriever and model that fail the test if called) and `test_a_non_english_question_past_the_cap_is_422_not_429`. Use the Spanish volume question from Task 1.
+- [x] **Step 1: Write the failing tests.** `test_a_non_english_question_is_422_with_an_apology_and_stores_nothing` (status 422, `detail` equals the text, run store empty, with a retriever and model that fail the test if called) and `test_a_non_english_question_past_the_cap_is_422_not_429`. Use the Spanish volume question from Task 1.
 
-- [ ] **Step 2: Run** `uv run pytest tests/test_routes_runs.py -q`. Expected: the two new tests fail.
+- [x] **Step 2: Run** `uv run pytest tests/test_routes_runs.py -q`. Expected: the two new tests fail.
 
-- [ ] **Step 3: Implement** in the handler body, before `pipeline.ask`, raising `HTTPException(422)`. Don't add 422 to the route's `responses`: it would replace the validation schema. The role dependency stays first, so reviewers and admins still get 403.
+- [x] **Step 3: Implement** in the handler body, before `pipeline.ask`, raising `HTTPException(422)`. Don't add 422 to the route's `responses`: it would replace the validation schema. The role dependency stays first, so reviewers and admins still get 403.
 
-- [ ] **Step 4: Extend `tools/check_image.sh`**, as the customer, after the run list: POST the Spanish question without `-f`, capture status and body; fail unless status is 422 and the body contains `only understand English`. This proves the model file is in the image and loads on a read-only root.
+- [x] **Step 4: Extend `tools/check_image.sh`**, as the customer, after the run list: POST the Spanish question without `-f`, capture status and body; fail unless status is 422 and the body contains `only understand English`. This proves the model file is in the image and loads on a read-only root.
 
-- [ ] **Step 5: Run** `make lint test`, `make check-web` (expected: API types unchanged), `make check-image`. **Commit** `feat: refuse non-English questions`.
+- [x] **Step 5: Run** `make lint test`, `make check-web` (expected: API types unchanged), `make check-image`. **Commit** `feat: refuse non-English questions`.
 
 ---
 
