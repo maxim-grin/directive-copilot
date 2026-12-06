@@ -181,7 +181,7 @@ No web test runner exists; this task is verified by typecheck, build and the bro
 
 - [x] **Step 1: Bump, document**, `uv lock`.
 - [x] **Step 2: Full check:** `make lint test`, `make test-integration`, `make check-web`, `make check-image`. Expected: all green.
-- [ ] **Step 3: Commit** `chore: release 0.5.0` and push; mark PR 18 ready.
+- [x] **Step 3: Commit** `chore: release 0.5.0` and push; mark PR 18 ready.
 - [ ] **Step 4: Cluster verification (owner).** Merge PR 18, tag `v0.5.0`, merge the homelab image bump. As a customer: the greeting shows; a Spanish question gets the refusal; "What is the weather today in Calgary?" gets the apology and help lines; "How long may a gas well test flare before a permit is needed?" is answered from 060 3.2; a question carrying a forged chunk is not answered from it; "Ask another question" empties the box; app `memory.current` is under 512Mi. Record in Results through a docs PR.
 
 ## Results
