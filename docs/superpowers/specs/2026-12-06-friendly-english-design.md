@@ -150,6 +150,7 @@ editing it.
 - The check lives outside FastAPI-importing code (ruff `TID251` applies as
   usual) and works with sockets disabled.
 - The same image runs everywhere; no new env var.
+- Ships as release 0.5.0.
 - `tools/check_image.sh` asks a non-English question and expects the refusal,
   proving the detector and its model are in the image.
 - The fastText `lid.176` model is CC BY-SA 3.0; REFERENCES.md credits it.
