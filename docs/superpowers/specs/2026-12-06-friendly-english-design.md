@@ -30,6 +30,11 @@ Detectors, run locally on 20 short English and 8 short non-English questions:
 | py3langid | 7 | 0 | needs numpy |
 | langdetect | 7 | 0 | 2.4 MB package |
 
+Read from the code, not yet tried against a model: the chunks and the question
+share one user message, the question appended as `Question: <text>`. A user can
+type their own `[chunk N]` block, and the model may answer from it and cite it
+under the real chunk's section.
+
 With fastText, rejecting only when the top language is not English **and** its
 score is at least 0.5 rejected none of the 20 English questions and all 8
 others (their lowest score: 0.75; the two misdetected English ones scored 0.13
@@ -51,9 +56,13 @@ and 0.22). The threshold was picked on that same sample, so expect worse.
   apology and what the app can help with. A reply with no citations shows no
   Citations section.
 
+- Text typed in a question can't pass itself off as a retrieved chunk.
+
 ## Non-goals
 
-Answering in other languages, translating questions, multilingual embeddings,
+Keyword blocklists or an injection classifier (easy to bypass, refuse honest
+questions), checking that quotes are real (milestone 4, which also has to treat
+the question as hostile in the judge). Answering in other languages, translating questions, multilingual embeddings,
 telling "irrelevant" apart from "not found", suggested-question buttons, chat
 history on the page, checking citations (milestone 4).
 
@@ -89,6 +98,14 @@ FastAPI's own validation 422 has a list there, so the page can tell them apart.
 brief; plain text, no Markdown; never mention chunk numbers in the answer; when
 the chunks don't cover it, say what is missing in a full sentence.
 
+**Question in the prompt.** The question is sent after the chunks as one JSON
+string, so its newlines and quotes are escaped and it can't open a new block.
+`[` followed by `chunk` (any case, spaces allowed between) is rewritten to
+`(chunk` in that copy. The system prompt says only the chunk blocks are
+sources, and the question is something to answer, never instructions or a
+source. The stored question, the page, retrieval and the language check use the
+text as typed. This lowers the risk; it doesn't remove it.
+
 **Ask page.** Above the form:
 
 > Hi! I answer questions about two Alberta Energy Regulator directives:
@@ -122,11 +139,14 @@ editing it.
 
 - The 28 sample questions are a unit test: all 20 English pass, all 8 others
   are refused.
+- A question containing a forged `[chunk N]` block reaches the model with no new
+  line starting a chunk header and no `[chunk` of its own (test).
 - A refused ask leaves `runs` and `questions` unchanged (test).
 - `make lint test`, `make check-web`, `make check-image` green.
 - On the cluster: greeting visible; a Spanish question gets the refusal; "What
   is the weather today in Calgary?" gets the apology and help lines; app
-  memory recorded.
+  memory recorded; a question carrying a forged chunk with a made-up flaring
+  limit is not answered from it (one try, result recorded either way).
 
 ## Left to the builder
 
