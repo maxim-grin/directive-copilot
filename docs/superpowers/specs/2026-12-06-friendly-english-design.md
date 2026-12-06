@@ -30,10 +30,16 @@ Detectors, run locally on 20 short English and 8 short non-English questions:
 | py3langid | 7 | 0 | needs numpy |
 | langdetect | 7 | 0 | 2.4 MB package |
 
-Read from the code, not yet tried against a model: the chunks and the question
-share one user message, the question appended as `Question: <text>`. A user can
-type their own `[chunk N]` block, and the model may answer from it and cite it
-under the real chunk's section.
+Cluster, same day, on `chat`: 8 of 8 asks answered in 1.0-3.9 s. "How long may
+a gas well test flare before a permit is needed?" was declined although 060 3.2
+was retrieved, because the chunks gave limits for certain well types only; a
+shorter wording was answered from 3.2 with 72 hours. One forged `[chunk 999]`
+claiming 9999 hours was ignored: one try, not proof.
+
+Read from the code: the chunks and the question share one user message, the
+question appended as `Question: <text>`. A user can type their own `[chunk N]`
+block, and the model may answer from it and cite it under the real chunk's
+section.
 
 With fastText, rejecting only when the top language is not English **and** its
 score is at least 0.5 rejected none of the 20 English questions and all 8
@@ -50,6 +56,8 @@ and 0.22). The threshold was picked on that same sample, so expect worse.
 - Answers are in English even when the question asks for another language.
 - Answers are warm, plain text (no Markdown), name no chunk numbers, and say
   in a full sentence what is missing when the directives don't cover it.
+- A question the chunks answer only partly, or only for specific cases, gets
+  those cases and a sentence on what is missing, not a refusal.
 - The ask page greets the user and states capabilities and limits before any
   question.
 - An unanswerable question, irrelevant or just not found, shows a fixed
@@ -106,6 +114,10 @@ sources, and the question is something to answer, never instructions or a
 source. The stored question, the page, retrieval and the language check use the
 text as typed. This lowers the risk; it doesn't remove it.
 
+**Partial answers.** The prompt also says: when the chunks answer partly or for
+specific cases, give those with citations and say what is missing; set
+`answerable` to false only when nothing in them helps.
+
 **Ask page.** Above the form:
 
 > Hi! I answer questions about two Alberta Energy Regulator directives:
@@ -144,9 +156,11 @@ editing it.
 - A refused ask leaves `runs` and `questions` unchanged (test).
 - `make lint test`, `make check-web`, `make check-image` green.
 - On the cluster: greeting visible; a Spanish question gets the refusal; "What
-  is the weather today in Calgary?" gets the apology and help lines; app
-  memory recorded; a question carrying a forged chunk with a made-up flaring
-  limit is not answered from it (one try, result recorded either way).
+  is the weather today in Calgary?" gets the apology and help lines; app memory
+  recorded; the gas well test question above, in its longer wording, is
+  answered with the limits from 060 3.2 (result recorded either way); a
+  question carrying a forged chunk with a made-up flaring limit is not answered
+  from it (one try, result recorded either way).
 
 ## Left to the builder
 
