@@ -70,9 +70,10 @@ and 0.22). The threshold was picked on that same sample, so expect worse.
 
 Keyword blocklists or an injection classifier (easy to bypass, refuse honest
 questions), checking that quotes are real (milestone 4, which also has to treat
-the question as hostile in the judge). Answering in other languages, translating questions, multilingual embeddings,
-telling "irrelevant" apart from "not found", suggested-question buttons, chat
-history on the page, checking citations (milestone 4).
+the question as hostile in the judge). Answering in other languages,
+translating questions, multilingual embeddings, telling "irrelevant" apart from
+"not found", suggested-question buttons, chat history on the page, checking
+citations (milestone 4).
 
 ## Anti-goals
 
