@@ -95,8 +95,8 @@ LLM_PROVIDER=fake EMBED_MODEL_NAME=fake uv run python -m copilot.ingest
 LLM_PROVIDER=fake EMBED_MODEL_NAME=fake uv run python -m copilot.search \
   "Who must be notified before flaring?"
 
-# Fake models, so asking works with no gateway
-LLM_PROVIDER=fake EMBED_MODEL_NAME=fake uv run fastapi dev copilot/api.py   # API on :8000
+# Fake models and judge, so asking works with no gateway
+LLM_PROVIDER=fake JUDGE=fake EMBED_MODEL_NAME=fake uv run fastapi dev copilot/api.py   # API on :8000
 npm --prefix web run dev            # in another shell; Vite proxies to the API
 
 docker rm -f -v directive-copilot-db   # when done
@@ -108,7 +108,7 @@ To ask a question, open the address Vite prints, log in as `admin`, create a
 Configuration is environment variables only. The migration needs only
 `DATABASE_URL`. The app needs only `AUTH_SECRET` to start, and `DATABASE_URL`
 for anything beyond `/healthz` and the static page. Ingest,
-search and asking also need `EMBED_MODEL_NAME` and, unless `LLM_PROVIDER=fake`,
+search and asking also need `EMBED_MODEL_NAME` and, unless both `LLM_PROVIDER=fake` and `JUDGE=fake`,
 `LLM_BASE_URL` and `LLM_API_KEY`; without them `/api/ask` returns 503. The Config section of
 [PLAN.md](PLAN.md#config) lists the rest, including what later features add.
 

@@ -91,7 +91,7 @@ def test_the_supported_call_never_sees_the_users_question() -> None:
     (sq, sf), (oq, of) = j.calls
     assert "supported" in sq and "on topic" in oq
     assert q not in sq and not any(q in v for v in sf.values())
-    assert q not in oq and q in of["question"]
+    assert of["question"] == q
 
 
 def test_a_refusal_gets_confidence_one_and_skips_the_judge() -> None:
@@ -147,3 +147,26 @@ def test_as_json_omits_usage_and_has_the_stored_fields() -> None:
         "judge",
         "threshold",
     }
+
+
+def test_an_empty_or_blank_quote_zeroes_confidence_without_calling_the_judge() -> None:
+    """``"" in text`` is true, so a blank quote must fail the check itself."""
+    for quote in ("", "   "):
+        j = Recorder()
+        g = grade("q", draft(quote), [CHUNK], j, 0.5)
+        assert (g.checks_ok, g.confidence, j.calls) == (False, 0.0, [])
+
+
+def test_two_citations_of_one_chunk_show_its_text_once_to_the_supported_call() -> None:
+    """Repeated chunk text would only pad the judge's prompt."""
+    j = Recorder()
+    d = Draft(
+        answer="Under 900 m3 a day.",
+        citations=[
+            Citation(chunk_id=7, quote="flare less"),
+            Citation(chunk_id=7, quote="900 m3"),
+        ],
+        answerable=True,
+    )
+    grade("q", d, [CHUNK], j, 0.5)
+    assert j.calls[0][1]["cited text"] == TEXT

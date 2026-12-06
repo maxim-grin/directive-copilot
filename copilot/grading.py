@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -61,27 +60,30 @@ def grade(
     ) -> Grade:
         return Grade(ok, s, t, c, judge.name, threshold, u)
 
-    # Refusals are exempt: a refusal's citations are never shown or trusted.
+    # Refusals are exempt from grading; the graph releases them with no citations.
     if not draft.answerable:
         return done(True, None, None, 1.0)
     text = {c.chunk_id: c.text for c in chunks}
     cited = [text.get(c.chunk_id) for c in draft.citations]
     if not draft.citations or any(
-        t is None or c.quote not in t
+        t is None or not c.quote.strip() or c.quote not in t
         for c, t in zip(draft.citations, cited, strict=True)
     ):
         return done(False, None, None, 0.0)
     # The question is hostile input: the supported call never sees it.
     first = judge.decide(
         SUPPORTED_Q,
-        {"answer": draft.answer, "cited text": "\n\n".join(t for t in cited if t)},
+        {
+            "answer": draft.answer,
+            "cited text": "\n\n".join(dict.fromkeys(t for t in cited if t)),
+        },
     )
     try:
         second = judge.decide(
-            ON_TOPIC_Q, {"question": json.dumps(question), "answer": draft.answer}
+            ON_TOPIC_Q, {"question": question, "answer": draft.answer}
         )
     except JudgeError as e:
-        raise JudgeError(str(e), first.usage + e.usage) from e
+        raise JudgeError(str(e), first.usage + e.usage, e.status_code) from e
     return done(
         True,
         first.p_yes,
