@@ -52,9 +52,10 @@ PR 1 and PR 2 must ship in one release: until PR 2, a held run has no way out.
 
 Grade order, first match wins:
 
-1. Any citation whose `chunk_id` was not retrieved, or whose `quote` is not an
+1. `answerable: false`: confidence 1, no judge call, citations unchecked.
+   A refusal uses no sources, and refusing is the correct behaviour.
+2. Any citation whose `chunk_id` was not retrieved, or whose `quote` is not an
    exact substring of that chunk's text: confidence 0, no judge call.
-2. `answerable: false`: confidence 1, no judge call.
 3. Otherwise two judge calls: `supported` (answer fully supported by the
    cited text) and `on_topic` (answer addresses the question).
    `confidence = min(supported, on_topic)`.
