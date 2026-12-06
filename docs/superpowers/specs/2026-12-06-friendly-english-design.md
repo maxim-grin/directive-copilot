@@ -58,6 +58,8 @@ and 0.22). The threshold was picked on that same sample, so expect worse.
   in a full sentence what is missing when the directives don't cover it.
 - A question the chunks answer only partly, or only for specific cases, gets
   those cases and a sentence on what is missing, not a refusal.
+- After a reply, the customer starts a new question with one button instead of
+  erasing the old one by hand.
 - The ask page greets the user and states capabilities and limits before any
   question.
 - An unanswerable question, irrelevant or just not found, shows a fixed
@@ -128,6 +130,11 @@ specific cases, give those with citations and say what is missing; set
 >
 > Try: "How long may a gas well test flare before a permit is needed?"
 
+**Ask another.** When an answer or an error is shown, the page offers "Ask
+another question" below it. It empties the box, removes the reply and puts the
+cursor in the box. Until then the typed question stays, so a refused one can be
+edited. Past questions remain under "My questions".
+
 **Answer card.** When `answerable` is false the heading is "Sorry, I couldn't
 find that in the directives", the model's text follows, then "I can help with
 measurement (Directive 017) and flaring, incinerating and venting (Directive
@@ -154,6 +161,9 @@ editing it.
   are refused.
 - A question containing a forged `[chunk N]` block reaches the model with no new
   line starting a chunk header and no `[chunk` of its own (test).
+- "Ask another question" appears after an answer and after an error, not before
+  or while asking; pressing it leaves an empty, focused box and no reply (web
+  test).
 - A refused ask leaves `runs` and `questions` unchanged (test).
 - `make lint test`, `make check-web`, `make check-image` green.
 - On the cluster: greeting visible; a Spanish question gets the refusal; "What
