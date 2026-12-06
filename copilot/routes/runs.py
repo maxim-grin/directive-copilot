@@ -26,8 +26,7 @@ Reader = Annotated[User, Depends(require_role("customer", "admin"))]
 NO_NUL = r"^[^\x00]*$"
 # A string detail, unlike FastAPI's validation list, so clients can show it as is.
 NOT_UNDERSTOOD = (
-    "Sorry, I couldn't understand your question. "
-    "Could you please rephrase it in English?"
+    "Sorry, I couldn't understand your question. Could you please rephrase it?"
 )
 
 
