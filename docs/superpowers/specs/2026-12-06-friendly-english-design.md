@@ -101,6 +101,10 @@ question is judged (the library truncates long input by default). If the
 detector raises, the question passes and the error type is logged. The model
 loads from the installed package; nothing is downloaded at run time.
 
+Digits and the unit tokens holding them (`H2S`, `e3`, `m3`) are left out of
+what is judged: with them, "Is 10 e3 m3/d of H₂S ≥ 0.9 kg/h allowed?" read as
+Dutch (0.65). A question of bare acronyms can still be refused.
+
 **API.** After the role check, a refused question returns 422 with the string
 `detail` "Sorry, I only understand English. Could you rephrase your question?".
 FastAPI's own validation 422 has a list there, so the page can tell them apart.
@@ -163,8 +167,8 @@ editing it.
 - A question containing a forged `[chunk N]` block reaches the model with no new
   line starting a chunk header and no `[chunk` of its own (test).
 - "Ask another question" appears after an answer and after an error, not before
-  or while asking; pressing it leaves an empty, focused box and no reply (web
-  test).
+  or while asking; pressing it leaves an empty, focused box and no reply (checked
+  in a browser: there is no web test runner).
 - A refused ask leaves `runs` and `questions` unchanged (test).
 - `make lint test`, `make check-web`, `make check-image` green.
 - On the cluster: greeting visible; a Spanish question gets the refusal; "What
