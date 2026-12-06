@@ -3,18 +3,19 @@
 import json
 import math
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
-from pydantic import ValidationError
+from langchain_openai import ChatOpenAI
+from pydantic import SecretStr, ValidationError
 
 from copilot.judges.base import Decision, JudgeError
 from copilot.judges.fake import FakeJudge
 from copilot.judges.llm import LLMJudge
-from copilot.llm import get_judge
+from copilot.llm import JUDGE_MAX_OUTPUT_TOKENS, get_judge
 from copilot.settings import Settings
 from copilot.usage import Price
 
@@ -124,3 +125,57 @@ def test_get_judge_returns_the_fake_judge_for_fake() -> None:
 def test_get_judge_without_a_gateway_names_the_missing_variable() -> None:
     with pytest.raises(ValueError, match="LLM_BASE_URL"):
         get_judge(Settings(judge="llm", llm_base_url=None), {})
+
+
+@pytest.mark.parametrize("reply", ["Not sure", ""])
+def test_a_reply_that_is_not_yes_or_no_raises_judge_error(reply: str) -> None:
+    with pytest.raises(JudgeError):
+        judge(reply=reply)[0].decide("Q?", {})
+
+
+def test_a_judge_error_carries_the_paid_calls_usage_rows() -> None:
+    with pytest.raises(JudgeError) as err:
+        judge(reply="maybe")[0].decide("Q?", {})
+    assert len(err.value.usage) == 1
+
+
+def top_logprobs(*entries: Any) -> dict[str, Any]:
+    """Wrap ``entries`` the way the gateway nests a first token's top logprobs."""
+    return {"content": [{"top_logprobs": list(entries)}]}
+
+
+def test_a_space_and_capital_token_counts_as_yes() -> None:
+    lp = top_logprobs({"token": " Yes", "logprob": math.log(0.6)})
+    assert judge(reply="no", logprobs=lp)[0].decide("Q?", {}).p_yes == 1.0
+
+
+def test_logprobs_with_no_yes_or_no_mass_fall_back_to_the_verdict() -> None:
+    lp = top_logprobs({"token": "maybe", "logprob": -0.1})
+    assert judge(reply="yes", logprobs=lp)[0].decide("Q?", {}).p_yes == 1.0
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [{"token": "yes"}, {"logprob": -0.1}, {"token": "yes", "logprob": math.nan}],
+)
+def test_malformed_or_nan_logprob_entries_fall_back_to_the_verdict(
+    entry: dict[str, Any],
+) -> None:
+    lp = top_logprobs(entry, {"token": "no", "logprob": -0.1})
+    assert judge(reply="yes", logprobs=lp)[0].decide("Q?", {}).p_yes == 1.0
+
+
+def test_get_judge_builds_a_low_effort_capped_client_for_the_judge_model() -> None:
+    settings = Settings(
+        judge="llm",
+        judge_model="my-judge",
+        llm_base_url="http://gw",
+        llm_api_key=SecretStr("k"),
+    )
+    built = get_judge(settings, {})
+    assert isinstance(built, LLMJudge)
+    client = cast(ChatOpenAI, built._model.bound)
+    assert client.model_name == "my-judge"
+    assert client.reasoning_effort == "low"
+    assert client.max_tokens == JUDGE_MAX_OUTPUT_TOKENS
+    assert client.max_retries == 0

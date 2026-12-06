@@ -8,7 +8,15 @@ from copilot.runs import UsageRow
 
 
 class JudgeError(Exception):
-    """The judge gave no usable verdict; the message never quotes the reply."""
+    """The judge gave no usable verdict; the message never quotes the reply.
+
+    ``usage`` holds the rows of any paid call made before failing.
+    """
+
+    def __init__(self, message: str, usage: tuple[UsageRow, ...] = ()) -> None:
+        """Keep ``usage`` so the caller can still store the cost."""
+        super().__init__(message)
+        self.usage = usage
 
 
 class Decision(BaseModel):

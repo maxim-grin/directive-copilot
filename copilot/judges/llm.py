@@ -42,7 +42,9 @@ class LLMJudge:
         text = str(reply.text).strip().lower()
         verdict = text.split(maxsplit=1)[0].strip(".,!:;") if text else ""
         if verdict not in ("yes", "no"):
-            raise JudgeError("the judge replied with neither yes nor no")
+            raise JudgeError(
+                "the judge replied with neither yes nor no", tuple(tracker.rows)
+            )
         p_yes = _p_yes_from_logprobs(reply.response_metadata)
         if p_yes is None:
             p_yes = 1.0 if verdict == "yes" else 0.0
@@ -56,9 +58,16 @@ def _p_yes_from_logprobs(metadata: dict[str, Any]) -> float | None:
     except (KeyError, IndexError, TypeError):
         return None
     mass = {"yes": 0.0, "no": 0.0}
-    for entry in top:
-        token = str(entry["token"]).strip().lower()
-        if token in mass:
-            mass[token] += math.exp(entry["logprob"])
+    try:
+        for entry in top:
+            token = str(entry["token"]).strip().lower()
+            logprob = float(entry["logprob"])
+            # NaN would make p_yes NaN; treat a malformed list as no logprobs.
+            if not math.isfinite(logprob) and logprob != -math.inf:
+                return None
+            if token in mass:
+                mass[token] += math.exp(logprob)
+    except (KeyError, TypeError, ValueError):
+        return None
     total = mass["yes"] + mass["no"]
     return mass["yes"] / total if total else None
