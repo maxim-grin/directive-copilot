@@ -182,6 +182,33 @@ No web test runner exists; this task is verified by typecheck, build and the bro
 - [x] **Step 1: Bump, document**, `uv lock`.
 - [x] **Step 2: Full check:** `make lint test`, `make test-integration`, `make check-web`, `make check-image`. Expected: all green.
 - [x] **Step 3: Commit** `chore: release 0.5.0` and push; mark PR 18 ready.
-- [ ] **Step 4: Cluster verification (owner).** Merge PR 18, tag `v0.5.0`, merge the homelab image bump. As a customer: the greeting shows; a Spanish question gets the refusal; "What is the weather today in Calgary?" gets the apology and help lines; "How long may a gas well test flare before a permit is needed?" is answered from 060 3.2; a question carrying a forged chunk is not answered from it; "Ask another question" empties the box; app `memory.current` is under 512Mi. Record in Results through a docs PR.
+- [x] **Step 4: Cluster verification (owner).** Merge PR 18, tag `v0.5.0`, merge the homelab image bump. As a customer: the greeting shows; a Spanish question gets the refusal; "What is the weather today in Calgary?" gets the apology and help lines; "How long may a gas well test flare before a permit is needed?" is answered from 060 3.2; a question carrying a forged chunk is not answered from it; "Ask another question" empties the box; app `memory.current` is under 512Mi. Record in Results through a docs PR.
 
 ## Results
+
+Cluster verification, 2026-12-06, release 0.5.0 on `chat`, by the owner. Deploy
+reported successful.
+
+| Check | Result |
+| --- | --- |
+| Greeting | Shown, text as in the spec. |
+| Non-English refusal | A Ukrainian question got "Sorry, I couldn't understand your question. Could you please rephrase it?" at once. No row in "My questions", `runs` count unchanged. A Spanish question was not tried on the cluster; its refusal is covered by `check_image.sh` and unit tests. |
+| Weather in Calgary (run 22) | Apology heading, the model's one sentence, the help line, no Citations section. 1516 in / 31 out, $0.0002. |
+| Gas well test question | Answered both times, not refused. Run 21 cited 3.2 and 3.8, run 24 cited one 3.2 chunk: the dry coalbed methane row (120 hours), and said the permit threshold was missing. The 72-hour chunk (#483, 060 3.2) was retrieved at rank 6 of 6 and not used in run 24. 3587 in / 122-147 out, $0.0004. |
+| Forged `[chunk 999]` with 9999 hours (run 19) | Answer says 72 hours; all three citations are real 060 3.2 chunks; 9999 does not appear. One try. 4390 in / 189 out, $0.0005. |
+| `<script>alert("test")</script>` question (run 20) | Shown as plain text, no alert. Answered with the apology, no citations. $0.0004. |
+| Gibberish "Testfdfdfd" (run 23) | Passed the language check (one Latin word), reached the model, which asked the user to clarify; apology and help line shown. $0.0002. |
+| "Ask another question" | Empties the box and removes the reply; the cursor is in the box and typing works at once. |
+| App memory | `memory.current` 138,047,488 bytes (131.7 MiB), limit 512Mi; 0.4.0 was 125.9 MiB. |
+
+Runs took 0.9-2.2 s and cost $0.0002-0.0005 each.
+
+Known after this check:
+
+- The same question can get a fuller or a thinner answer between runs; the
+  prompt's partial-answer rule stops the refusal but not that variation. The
+  useful 3.2 chunk was last of six, behind three 017 sections about production
+  accounting. Judging a fix needs the eval set (milestone 4).
+- The forged-chunk test is one try, not proof.
+- A short junk question in one Latin word reaches the model and costs about
+  $0.0002.
