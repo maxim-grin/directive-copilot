@@ -29,9 +29,13 @@ sure and hand the question to a person instead of guessing.
 
 ## What it does
 
-> **Status:** in progress. The homelab cluster, GitOps deployment and app
-> skeleton are running; ingestion is being built now. The features below
-> are the design. [PLAN.md](PLAN.md#milestones-about-25-days-7-and-the-cost-management-part-of-9-can-be-cut)
+> **Status:** in progress, release 0.5.0. Running on the homelab cluster:
+> accounts, ingestion of both directives, and asking a question. An answer
+> comes with its quotes, token counts and cost, and the page greets the user and
+> answers in English only. Not built yet: checking quotes against the source,
+> the judge and review queue, the eval set, and the cost totals. The features
+> below are the design.
+> [PLAN.md](PLAN.md#milestones-about-25-days-7-and-the-cost-management-part-of-9-can-be-cut)
 > tracks progress.
 
 - **Answers with citations.** Retrieval over the current editions of
