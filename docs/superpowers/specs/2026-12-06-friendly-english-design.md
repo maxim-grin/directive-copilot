@@ -45,6 +45,8 @@ With fastText, rejecting only when the top language is not English **and** its
 score is at least 0.5 rejected none of the 20 English questions and all 7
 others (their lowest score: 0.75; the two misdetected English ones scored 0.13
 and 0.22). The threshold was picked on that same sample, so expect worse.
+Checked afterwards with fastText only: two questions each in Bulgarian, Hebrew,
+Arabic and Punjabi (Gurmukhi script), all refused, lowest score 0.96.
 
 ## Goals
 
@@ -162,8 +164,8 @@ editing it.
 
 ## Done means
 
-- The 27 sample questions are a unit test: all 20 English pass, all 7 others
-  are refused.
+- The sample questions are a unit test: all 20 English pass; the 7 others, and
+  one each in Bulgarian, Hebrew, Arabic and Punjabi, are refused.
 - A question containing a forged `[chunk N]` block reaches the model with no new
   line starting a chunk header and no `[chunk` of its own (test).
 - "Ask another question" appears after an answer and after an error, not before

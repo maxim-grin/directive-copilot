@@ -68,6 +68,10 @@ OTHER = [
     "Wer muss vor dem Abfackeln benachrichtigt werden?",
     "Quanto tempo um poço de gás pode queimar sem licença?", "ruido de antorcha",
     "¿Qué dice la sección 7.12 sobre H2S?",
+    "Какви са изискванията за шум при факелно изгаряне?",
+    "מהן דרישות הרעש לשריפת גז?",
+    "ما هي متطلبات الضوضاء لحرق الغاز؟",
+    "ਗੈਸ ਫਲੇਅਰਿੰਗ ਲਈ ਸ਼ੋਰ ਦੀਆਂ ਲੋੜਾਂ ਕੀ ਹਨ?",
 ]
 ```
 
