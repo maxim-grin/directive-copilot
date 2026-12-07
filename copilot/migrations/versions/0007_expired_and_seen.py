@@ -26,6 +26,12 @@ def upgrade() -> None:
         f"ALTER TABLE runs ADD CONSTRAINT {CHECK} CHECK (status IN ({OLD}, 'expired'))"
     )
     op.execute("ALTER TABLE runs ADD COLUMN seen_at timestamptz")
+    # Outcomes from before this column exist are history, not news: left null
+    # they would all raise a notice on each customer's first load.
+    op.execute(
+        "UPDATE runs SET seen_at = now()"
+        " WHERE status IN ('approved', 'edited', 'rejected')"
+    )
 
 
 def downgrade() -> None:

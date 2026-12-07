@@ -368,3 +368,47 @@ def test_downgrading_0007_turns_expired_runs_into_failed_ones(database: str) -> 
             )
             == []
         )
+
+
+def test_upgrading_to_0007_marks_past_outcomes_seen_and_nothing_else(
+    database: str,
+) -> None:
+    command.upgrade(alembic_config(database), "0006")
+    statuses = [
+        "approved",
+        "edited",
+        "rejected",
+        "pending_review",
+        "answered",
+        "failed",
+    ]
+    with get_engine(database).begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO users (username, password_hash, role)"
+                " VALUES ('carol', 'x', 'customer')"
+            )
+        )
+        connection.execute(text("INSERT INTO questions (text) VALUES ('q')"))
+        for status in statuses:
+            connection.execute(
+                text(
+                    "INSERT INTO runs (question_id, user_id, thread_id, status,"
+                    " profile) VALUES (1, 1, gen_random_uuid(), :status, 'p')"
+                ),
+                {"status": status},
+            )
+    migrate(database)
+    with get_engine(database).connect() as connection:
+        seen = {
+            row.status: row.seen_at is not None
+            for row in connection.execute(text("SELECT status, seen_at FROM runs"))
+        }
+    assert seen == {
+        "approved": True,
+        "edited": True,
+        "rejected": True,
+        "pending_review": False,
+        "answered": False,
+        "failed": False,
+    }
