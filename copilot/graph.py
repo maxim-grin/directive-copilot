@@ -253,7 +253,14 @@ class Pipeline:
             kind = f"{kind} status {status:d}"
         logger.error("run %d failed: %s", run_id, kind)
         try:
-            self._runs.finish(run_id, "failed", None, None, [*tracker.rows, *extra])
+            run = self._runs.get(run_id)
+            if run is not None and run.status == "pending_review":
+                # The hold stored the usage, draft and grade before the checkpoint
+                # write failed; finishing with the tracker's rows would store the
+                # usage twice and wipe the draft. Nothing can resume this run.
+                self._runs.finish(run_id, "failed", run.draft, None, (), run.grade)
+            else:
+                self._runs.finish(run_id, "failed", None, None, [*tracker.rows, *extra])
         except Exception as store_error:
             # Left running, the run is failed later by expire_stale.
             logger.error(

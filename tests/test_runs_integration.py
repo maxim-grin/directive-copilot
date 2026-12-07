@@ -295,3 +295,18 @@ def test_resolve_with_an_unknown_reviewer_raises_and_leaves_the_run_pending(
     assert run is not None
     assert run.status == "pending_review"
     assert count(database, "reviews") == 0
+
+
+def test_failing_a_held_run_with_no_usage_keeps_its_rows_draft_and_grade(
+    store: SqlRunStore, user_id: int
+) -> None:
+    run_id = start(store, user_id)
+    draft, grade = {"answer": "x"}, {"confidence": 0.1}
+    store.finish(
+        run_id, "pending_review", draft, None, [usage("answer", "0.01")], grade
+    )
+    store.finish(run_id, "failed", draft, None, (), grade)
+    run = store.get(run_id)
+    assert run is not None
+    assert (run.status, run.draft, run.grade) == ("failed", draft, grade)
+    assert len(run.usage) == 1

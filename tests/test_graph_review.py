@@ -326,3 +326,39 @@ def test_a_held_draft_stores_each_citations_validity(runs: FakeRunStore) -> None
     assert ok is not None
     assert [c["valid"] for c in ok["citations"]] == [True]
     assert ok["answer"] == "038 does."
+
+
+class FailingPut(InMemorySaver):
+    """A saver whose write fails once the run is held, as a dropped connection."""
+
+    def __init__(self, runs: FakeRunStore) -> None:
+        super().__init__()
+        self._runs = runs
+
+    def put(self, *args: Any, **kwargs: Any) -> Any:
+        run = self._runs.get(1)
+        if run is not None and run.status == "pending_review":
+            raise ConnectionError("pool connection dropped")
+        return super().put(*args, **kwargs)
+
+
+def test_a_checkpoint_failure_after_the_hold_fails_the_run_without_duplicating_usage(
+    runs: FakeRunStore,
+) -> None:
+    judge = LLMJudge(FakeChatModel(replies=["no", "no"]), PRICES)
+    asking = build(
+        runs, FakeChatModel(replies=[reply()]), FailingPut(runs), judge=judge
+    )
+    # The hold stores the usage before the checkpoint write is attempted.
+    with pytest.raises(AskFailed) as failure:
+        asking.ask(1, QUESTION)
+    assert failure.value.__cause__ is None
+    run = stored(runs, failure.value.run_id)
+    assert run.status == "failed"
+    assert [(r.node, r.kind) for r in run.usage] == [
+        ("answer", "chat"),
+        ("judge", "judge"),
+        ("judge", "judge"),
+    ]
+    assert run.draft is not None and run.draft["answer"] == "038 does."
+    assert run.grade is not None
