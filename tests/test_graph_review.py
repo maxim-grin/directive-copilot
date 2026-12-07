@@ -318,14 +318,51 @@ def test_a_held_draft_stores_each_citations_validity(runs: FakeRunStore) -> None
     run_id = build(runs, model, InMemorySaver()).ask(1, QUESTION)
     draft = stored(runs, run_id).draft
     assert draft is not None
-    assert draft["citations"] == [
-        {"chunk_id": 999, "quote": "Noise limits", "valid": False}
-    ]
+    assert [(c["chunk_id"], c["valid"]) for c in draft["citations"]] == [(999, False)]
     _, ok_id = held(runs)
     ok = stored(runs, ok_id).draft
     assert ok is not None
     assert [c["valid"] for c in ok["citations"]] == [True]
     assert ok["answer"] == "038 does."
+
+
+def test_a_held_draft_stores_each_citations_source_and_chunk_text(
+    runs: FakeRunStore,
+) -> None:
+    _, run_id = held(runs)
+    draft = stored(runs, run_id).draft
+    assert draft is not None
+    assert draft["citations"] == [
+        {
+            "chunk_id": 7,
+            "quote": "Noise limits",
+            "valid": True,
+            "directive": "060",
+            "edition": "2025-03-04",
+            "section": "7.10",
+            "heading": "Noise",
+            "chunk_text": "Noise limits are set by Directive 038.",
+        }
+    ]
+
+
+def test_a_held_draft_citing_an_unretrieved_chunk_stores_none_for_its_source(
+    runs: FakeRunStore,
+) -> None:
+    model = FakeChatModel(replies=[reply(chunk_id=999)])
+    run_id = build(runs, model, InMemorySaver()).ask(1, QUESTION)
+    draft = stored(runs, run_id).draft
+    assert draft is not None
+    assert draft["citations"][0] == {
+        "chunk_id": 999,
+        "quote": "Noise limits",
+        "valid": False,
+        "directive": None,
+        "edition": None,
+        "section": None,
+        "heading": None,
+        "chunk_text": None,
+    }
 
 
 class FailingPut(InMemorySaver):

@@ -354,9 +354,17 @@ class Pipeline:
         draft, graded = state["draft"], state["grade"]
         assert draft is not None and graded is not None
         stored = draft.model_dump()
-        # The queue shows validity, but the chunk text is not in ``runs``.
+        # The queue shows validity and sources, but chunks are not in ``runs``
+        # and a re-ingest gives them new ids.
+        sources = {passage.chunk_id: passage for passage in state["chunks"]}
         for cited, shown in zip(draft.citations, stored["citations"], strict=True):
+            passage = sources.get(cited.chunk_id)
             shown["valid"] = citation_is_valid(cited, state["chunks"])
+            shown["directive"] = passage and passage.directive
+            shown["edition"] = passage and passage.edition_date.isoformat()
+            shown["section"] = passage and passage.section
+            shown["heading"] = passage and passage.heading
+            shown["chunk_text"] = passage and passage.text
         self._runs.finish(
             state["run_id"],
             "pending_review",
