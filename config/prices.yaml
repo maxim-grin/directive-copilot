@@ -3,6 +3,10 @@
 
 # openai/gpt-6-luna, list price on 2026-12-05.
 chat: {input: 0.10, output: 0.50}
+# Claude Haiku 5.5, list price on 2026-12-07 for prompts up to 100,000 tokens
+# (above that: input 0.50, output 2.50). A judge prompt is a chunk or two, far
+# under it, so the base rate applies.
+judge: {input: 0.10, output: 0.50}
 # A free model.
 chat-dev: {input: 0, output: 0}
 # The offline fake.

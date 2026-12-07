@@ -186,7 +186,7 @@ itself fails, the question is let through.
   API returns 429 with `Retry-After`.
 
 Prices are keyed by the model name the gateway reports, which is the alias
-(`chat`, `chat-dev`), not the provider's model. Repointing an alias in LiteLLM
+(`chat`, `chat-dev`, `judge`), not the provider's model. Repointing an alias in LiteLLM
 means editing `config/prices.yaml` too. A model with no price stores a run with
 an unknown cost, and that run's total is shown as unknown.
 
