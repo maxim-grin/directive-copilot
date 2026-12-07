@@ -468,7 +468,7 @@ AZURE_RESOURCE_GROUP=...
 4. **Grading + HITL (2h):** deterministic citation checks, `Judge` interface + `LLMJudge`, interrupt, review queue page, resume.
 5. **Evals (2h):** write cases.yaml by hand, fact checks, runner (locally and as a Job), `/evals` page with human-label toggle.
 6. **Token tracking + homelab cost (2h):** `UsageTracker`, `llm_usage` table, prices.yaml, cost badge on answers, cost columns on evals, `infra.homelab.yaml` + costs CronJob, `/costs` page.
-7. **Decision judge + comparison (2h):** `services/decision/` (GLiNER2.5-Decide wrapper, its own small image) deployed as a CPU Deployment; `DecisionJudge`; run evals with both judges, label ~20 results, judge comparison by case tag on `/evals`.
+7. **Decision judge + comparison (2h):** `services/decision/` (GLiNER2.5-Decide wrapper, its own small image) deployed as a CPU Deployment; `DecisionJudge`; run evals with both judges, label ~20 results, judge comparison by case tag on `/evals`. Also try a relevance pre-check that declines off-topic questions before the answer call: log the top retrieval score for every run and see whether it separates the eval set's off-topic cases; if not, ask the decision model "is this about AER directives?". Keep it only if it refuses no honest question on the eval set.
 
 **Stage 2: Azure**
 
@@ -506,6 +506,7 @@ AZURE_RESOURCE_GROUP=...
 - **Decision-model reranking:** retrieve the top 30 with hybrid search, have the decision service score each chunk's relevance in one parallel call, keep the best 6. Compare citation hit rate with and without it on `/evals`.
 - Detect when aer.ca publishes a new edition of an ingested directive, re-ingest it, and re-run evals to show what changed.
 - Feed reviewer edits back in as few-shot examples, or into the eval set.
+- **Injection flag, not gate:** have the decision model score each question for prompt injection and show the score to the reviewer. Blocking on it would refuse honest questions and is easy to bypass.
 - Use judge probabilities to tune `CONFIDENCE_THRESHOLD`: plot escalation rate vs. error rate on the eval set.
 - GitHub Actions to build, run tests, push to ACR, post `terraform plan` on PRs and `apply` on merge.
 - Use managed identity on Azure instead of keys for Postgres and Azure OpenAI.
