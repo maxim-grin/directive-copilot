@@ -56,6 +56,10 @@ class Draft(BaseModel):
     answerable: bool
 
 
+# Node names the review guard compares against what the checkpoint says is next.
+REVIEW = "review"
+RESPOND_REVIEW = "respond_review"
+
 Retriever = Callable[[str], list[Passage]]
 
 
@@ -128,17 +132,17 @@ class Pipeline:
         graph.add_node("grade", self._grade)
         graph.add_node("respond", self._respond)
         graph.add_node("hold", self._hold)
-        graph.add_node("review", self._review)
-        graph.add_node("respond_review", self._respond_review)
+        graph.add_node(REVIEW, self._review)
+        graph.add_node(RESPOND_REVIEW, self._respond_review)
         graph.add_edge(START, "retrieve")
         graph.add_edge("retrieve", "answer")
         graph.add_edge("answer", "grade")
         graph.add_conditional_edges(
             "grade", self._route, {"hold": "hold", "respond": "respond"}
         )
-        graph.add_edge("hold", "review")
-        graph.add_edge("review", "respond_review")
-        graph.add_edge("respond_review", END)
+        graph.add_edge("hold", REVIEW)
+        graph.add_edge(REVIEW, RESPOND_REVIEW)
+        graph.add_edge(RESPOND_REVIEW, END)
         graph.add_edge("respond", END)
         self._graph = graph.compile(checkpointer=saver)
 
@@ -203,14 +207,18 @@ class Pipeline:
         """
         if decision == "edit" and not (edited_answer or "").strip():
             raise ValueError("an edit needs the edited answer")
+        run = self._runs.get(run_id)
+        # Also what stops a retry after a lost race: the winner resolved the run.
+        if run is None or run.status != "pending_review":
+            raise NotResumable
         thread_id = self._runs.thread_id(run_id)
         if thread_id is None:
             raise NotResumable
         config: RunnableConfig = {"configurable": {"thread_id": str(thread_id)}}
-        # Anything but a pause at review (no checkpoint, a node that raised, a
-        # resolve that lost) would re-run a node without its tracker or restart
-        # the graph and call the model.
-        if self._graph.get_state(config).next != ("review",):
+        waiting = self._graph.get_state(config).next
+        # Anything else (no checkpoint, a node that raised) would re-run a node
+        # without its tracker or restart the graph and call the model.
+        if waiting not in ((REVIEW,), (RESPOND_REVIEW,)):
             raise NotResumable
         resume = {
             "reviewer_id": reviewer_id,
@@ -219,7 +227,13 @@ class Pipeline:
             "note": note,
         }
         with tracing_context(enabled=False):
-            self._graph.invoke(Command(resume=resume), config=config)
+            if waiting == (RESPOND_REVIEW,):
+                # A resolve that failed after the checkpoint left the previous
+                # attempt's outcome in state; replace it, or this decision is lost.
+                self._graph.update_state(config, {"outcome": resume}, as_node=REVIEW)
+                self._graph.invoke(None, config=config)
+            else:
+                self._graph.invoke(Command(resume=resume), config=config)
         run = self._runs.get(run_id)
         assert run is not None
         return run.status

@@ -234,11 +234,66 @@ def test_a_retry_after_losing_the_race_raises_not_resumable(
     runs: FakeRunStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     asking, run_id = held(runs)
-    monkeypatch.setattr(runs, "resolve", lambda *args, **kwargs: False)
+    resolve = runs.resolve
+
+    def winner_first(*args: Any) -> bool:
+        # Another reviewer's resolve lands first, so this one reports a loss.
+        resolve(run_id, 2, "approve", None, None, "approved", {"answer": "x"})
+        return False
+
+    monkeypatch.setattr(runs, "resolve", winner_first)
     with pytest.raises(AlreadyResolved):
-        asking.review(run_id, 1, "approve", None, None)
+        asking.review(run_id, 1, "reject", None, None)
+    # The run is no longer pending_review, so the retry never touches the graph.
     with pytest.raises(NotResumable):
+        asking.review(run_id, 1, "reject", None, None)
+    assert stored(runs, run_id).status == "approved"
+
+
+def test_a_resolve_that_fails_once_can_be_retried_with_a_different_decision(
+    runs: FakeRunStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asking, run_id = held(runs)
+    before = stored(runs, run_id).usage
+    resolve = runs.resolve
+    calls: list[str] = []
+
+    def flaky(*args: Any) -> bool:
+        calls.append(args[2])
+        if len(calls) == 1:
+            raise ConnectionError("db dropped; reply SECRET")
+        return resolve(*args)
+
+    monkeypatch.setattr(runs, "resolve", flaky)
+    with pytest.raises(ConnectionError) as failure:
         asking.review(run_id, 1, "approve", None, None)
+    assert str(failure.value) == "db dropped; reply SECRET"
+    assert stored(runs, run_id).status == "pending_review"
+    assert asking.review(run_id, 1, "reject", None, "changed") == "rejected"
+    assert calls == ["approve", "reject"]
+    assert runs.reviews[run_id]["decision"] == "reject"
+    assert stored(runs, run_id).usage == before
+
+
+def test_a_run_stuck_after_a_failed_resolve_resumes_on_a_new_pipeline(
+    runs: FakeRunStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    saver = InMemorySaver()
+    asking, run_id = held(runs, saver)
+    resolve = runs.resolve
+    failed: list[int] = []
+
+    def flaky(*args: Any) -> bool:
+        if not failed:
+            failed.append(1)
+            raise ConnectionError("x")
+        return resolve(*args)
+
+    monkeypatch.setattr(runs, "resolve", flaky)
+    with pytest.raises(ConnectionError):
+        asking.review(run_id, 1, "approve", None, None)
+    fresh = build(runs, FakeChatModel(), saver)
+    assert fresh.review(run_id, 1, "edit", "Fixed.", None) == "edited"
 
 
 def test_judge_usage_is_stored_once_with_the_hold_and_unchanged_by_review(
