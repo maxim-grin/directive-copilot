@@ -92,6 +92,6 @@
 **Interfaces:**
 - Consumes: the regenerated `Citation` type with `source_url`.
 
-- [ ] **Step 1: Implement.** Per citation: the quote, then "Directive 060, section 7.10, edition 2022-03-01" as today, then a link "Open Directive 060 (PDF)" (`target="_blank"`, `rel="noopener noreferrer"`) when `source_url` is set, then the hint "In the PDF, search for section 7.10" when a section is set. A citation with no directive keeps "Source not among the retrieved text" and shows no link or hint. Remove the line "citations not yet checked": released citations are checked by construction.
-- [ ] **Step 2: Verify** with `make check-web`; there is no web test runner, so say so. If a local app with a fake LLM and judge can be started, open a run with a citation and report what the card shows and what was not checked.
-- [ ] **Step 3: Commit** `feat: show the source link on every citation`, then push; mark PR 28 ready only after the whole-branch review.
+- [x] **Step 1: Implement.** Per citation: the quote, then "Directive 060, section 7.10, edition 2022-03-01" as today, then a link "Open Directive 060 (PDF)" (`target="_blank"`, `rel="noopener noreferrer"`) when `source_url` is set, then the hint "In the PDF, search for section 7.10" when a section is set. A citation with no directive keeps "Source not among the retrieved text" and shows no link or hint. Remove the line "citations not yet checked": released citations are checked by construction.
+- [x] **Step 2: Verify** with `make check-web`; there is no web test runner, so say so. If a local app with a fake LLM and judge can be started, open a run with a citation and report what the card shows and what was not checked.
+- [x] **Step 3: Commit** `feat: show the source link on every citation`, then push; mark PR 28 ready only after the whole-branch review.
