@@ -126,21 +126,30 @@ def _build_pipeline(settings: Settings, runs: RunStore | None, state: Any) -> Pi
     pool: ConnectionPool[Any] = ConnectionPool(
         checkpoint_url(url),
         kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+        # Without a check the pool hands out connections a database restart
+        # killed, and the next ask or review fails on them.
+        check=ConnectionPool.check_connection,
         open=False,
     )
     pool.open()
+    try:
+        pipeline = Pipeline(
+            SqlRunStore(url) if runs is None else runs,
+            retrieve,
+            model,
+            prices,
+            settings.profile,
+            settings.asks_per_hour,
+            judge,
+            settings.confidence_threshold,
+            PostgresSaver(pool),
+        )
+    except BaseException:
+        # Kept on state only once built, so a failed build leaks no pool.
+        pool.close()
+        raise
     state.pool = pool
-    return Pipeline(
-        SqlRunStore(url) if runs is None else runs,
-        retrieve,
-        model,
-        prices,
-        settings.profile,
-        settings.asks_per_hour,
-        judge,
-        settings.confidence_threshold,
-        PostgresSaver(pool),
-    )
+    return pipeline
 
 
 def current_user(request: Request, store: Store) -> User:
