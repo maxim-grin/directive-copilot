@@ -13,7 +13,9 @@ from test_routes_auth import PASSWORD, Client, make_app
 
 from copilot import auth
 from copilot.graph import Pipeline
+from copilot.judges.fake import FakeJudge
 from copilot.llm import FakeChatModel, FakeEmbedder
+from copilot.routes.runs import HeldOut
 from copilot.search import Passage
 from copilot.usage import Price
 
@@ -41,6 +43,7 @@ CONFIGURED: dict[str, Any] = {
     "database_url": URL,
     "embed_model_name": "fake-embed",
     "llm_provider": "fake",
+    "judge": "fake",
 }
 
 
@@ -82,6 +85,8 @@ def pipeline(
         prices,
         "test",
         per_hour,
+        FakeJudge(),
+        0.5,
     )
 
 
@@ -160,7 +165,9 @@ def test_a_non_english_question_is_422_with_an_apology_and_stores_nothing(
     def retrieve(question: str) -> list[Passage]:
         raise AssertionError("retrieval ran for a refused question")
 
-    refusing = Pipeline(runs, retrieve, FakeChatModel(), PRICES, "test", 60)
+    refusing = Pipeline(
+        runs, retrieve, FakeChatModel(), PRICES, "test", 60, FakeJudge(), 0.5
+    )
     response = ask(logged_in(make_app(users, runs, refusing), "alice"), SPANISH)
     assert response.status_code == 422
     assert response.json() == {"detail": REFUSAL}
@@ -443,3 +450,37 @@ def test_the_schema_documents_the_error_statuses(app: Any) -> None:
     assert {"200", "429", "502", "503"} <= set(paths["/api/ask"]["post"]["responses"])
     assert "503" in paths["/api/runs"]["get"]["responses"]
     assert {"404", "503"} <= set(paths["/api/runs/{run_id}"]["get"]["responses"])
+
+
+def test_a_pending_review_run_shows_no_answer_to_its_owner(
+    users: FakeUserStore, runs: FakeRunStore
+) -> None:
+    held = Pipeline(
+        runs, lambda q: [PASSAGE], FakeChatModel(), PRICES, "test", 60,
+        FakeJudge(0.0), 0.5,
+    )  # fmt: skip
+    alice = logged_in(make_app(users, runs, held), "alice")
+    response = ask(alice)
+    assert (response.status_code, response.json()) == (
+        200,
+        {"run_id": 1, "status": "pending_review"},
+    )
+    assert HeldOut.model_validate(response.json()).status == "pending_review"
+    detail = alice.get("/api/runs/1").json()
+    assert detail["status"] == "pending_review"
+    assert (detail["answer"], detail["answerable"], detail["citations"]) == (
+        None,
+        None,
+        [],
+    )
+
+
+def test_the_openapi_ask_response_lists_the_answer_and_the_held_shapes(
+    app: Any,
+) -> None:
+    ok = app.openapi()["paths"]["/api/ask"]["post"]["responses"]["200"]
+    refs = {
+        m["$ref"].split("/")[-1]
+        for m in ok["content"]["application/json"]["schema"]["anyOf"]
+    }
+    assert refs == {"AskOut", "HeldOut"}

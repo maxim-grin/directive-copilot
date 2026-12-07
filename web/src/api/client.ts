@@ -5,7 +5,8 @@ export type Role = Me["role"];
 export type UserOut = components["schemas"]["UserOut"];
 export type Created = components["schemas"]["Created"];
 export type Patch = components["schemas"]["Patch"];
-export type AskResult = components["schemas"]["AskOut"];
+export type AskResult =
+  components["schemas"]["AskOut"] | components["schemas"]["HeldOut"];
 export type Run = components["schemas"]["RunOut"];
 export type RunSummary = components["schemas"]["RunSummary"];
 export type Citation = components["schemas"]["CitationOut"];

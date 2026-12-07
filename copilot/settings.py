@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-from pydantic import PositiveInt, SecretStr, field_validator
+from pydantic import Field, PositiveInt, SecretStr, field_validator
 from pydantic_settings import BaseSettings
 
 
@@ -27,6 +27,10 @@ class Settings(BaseSettings):
     chat_model: str = "chat-dev"
     # Stored on each run, so answers from different deployments can be told apart.
     profile: str = "local"
+    judge: Literal["llm", "fake"] = "llm"
+    judge_model: str = "judge"
+    # Below this the answer goes to review. A guess until measured.
+    confidence_threshold: float = Field(default=0.5, ge=0, le=1)
     # Caps what asking can spend, across all users.
     asks_per_hour: PositiveInt = 60
 

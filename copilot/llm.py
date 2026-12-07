@@ -6,7 +6,7 @@ import math
 import re
 import urllib.error
 import urllib.request
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from http.client import HTTPException
 from typing import Any, Protocol
 
@@ -18,7 +18,11 @@ from langchain_core.runnables import Runnable, RunnableLambda
 from langchain_openai import ChatOpenAI
 from pydantic import BaseModel, Field, SecretStr
 
+from copilot.judges.base import Judge
+from copilot.judges.fake import FakeJudge
+from copilot.judges.llm import LLMJudge
 from copilot.settings import Settings
+from copilot.usage import Price
 
 # Enough for a gateway's reason without burying the log in an echoed input.
 ERROR_BODY_LIMIT = 500
@@ -29,6 +33,8 @@ CHAT_TIMEOUT_S = 60.0
 # Uncapped, one question can run up the model's maximum, or outlast the timeout
 # so the paid call leaves no usage row. Reasoning tokens count against it too.
 CHAT_MAX_OUTPUT_TOKENS = 4000
+# The judge answers yes or no; reasoning tokens count against this too.
+JUDGE_MAX_OUTPUT_TOKENS = 500
 
 
 class EmbeddingError(Exception):
@@ -245,16 +251,41 @@ def get_chat_model(settings: Settings) -> BaseChatModel:
     """
     if settings.llm_provider == "fake":
         return FakeChatModel()
+    return _gateway_model(settings, settings.chat_model, CHAT_MAX_OUTPUT_TOKENS)
+
+
+def _gateway_model(
+    settings: Settings, alias: str, max_tokens: int, **kwargs: Any
+) -> ChatOpenAI:
+    """Return a client for gateway ``alias``; ``ValueError`` if unset or key bad."""
     base_url, api_key = _gateway(settings)
     # The client's traceback quotes a header it cannot send, key included.
     if not re.fullmatch("[!-~]+", api_key):
         raise ValueError("LLM_API_KEY holds a space, newline or non-ASCII character")
     return ChatOpenAI(
-        model=settings.chat_model,
+        model=alias,
         base_url=base_url.rstrip("/") + "/v1",
         api_key=SecretStr(api_key),
         timeout=CHAT_TIMEOUT_S,
-        max_completion_tokens=CHAT_MAX_OUTPUT_TOKENS,
+        max_completion_tokens=max_tokens,
         # A retry is a second paid call that no usage row would show.
         max_retries=0,
+        **kwargs,
     )
+
+
+def get_judge(settings: Settings, prices: Mapping[str, Price]) -> Judge:
+    """Return the judge ``JUDGE`` names; ``llm`` calls alias ``JUDGE_MODEL``.
+
+    Raises ``ValueError`` as ``get_chat_model`` does if the gateway is unset.
+    """
+    if settings.judge == "fake":
+        return FakeJudge()
+    # Low effort: reasoning tokens count against the cap and could leave no reply.
+    model = _gateway_model(
+        settings,
+        settings.judge_model,
+        JUDGE_MAX_OUTPUT_TOKENS,
+        reasoning_effort="low",
+    )
+    return LLMJudge(model, prices)

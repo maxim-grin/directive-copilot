@@ -17,6 +17,9 @@ from langsmith.utils import get_env_var, tracing_is_enabled
 from pydantic import Field
 
 from copilot.graph import SYSTEM_PROMPT, AskFailed, Pipeline, Retriever
+from copilot.judges.base import Decision, Judge, JudgeError
+from copilot.judges.fake import FakeJudge
+from copilot.judges.llm import LLMJudge
 from copilot.llm import FakeChatModel
 from copilot.runs import RateLimited, Run, Status, UsageRow
 from copilot.search import Passage
@@ -82,8 +85,19 @@ def pipeline(
     model: FakeChatModel,
     retrieve: Retriever = lambda question: [PASSAGE],
     per_hour: int = 60,
+    judge: Judge | None = None,
+    threshold: float = 0.5,
 ) -> Pipeline:
-    return Pipeline(runs, retrieve, model, PRICES, "test", per_hour)
+    return Pipeline(
+        runs,
+        retrieve,
+        model,
+        PRICES,
+        "test",
+        per_hour,
+        judge or FakeJudge(),
+        threshold,
+    )
 
 
 def stored(runs: FakeRunStore, run_id: int) -> Run:
@@ -289,6 +303,7 @@ def test_a_store_that_cannot_finish_still_raises_ask_failed_without_its_message(
             draft: dict[str, Any] | None,
             final_answer: dict[str, Any] | None,
             usage: Sequence[UsageRow],
+            grade: dict[str, Any] | None = None,
         ) -> None:
             raise ConnectionError("postgresql://u:hunter2@db")
 
@@ -313,7 +328,9 @@ def test_a_citation_of_an_unretrieved_chunk_keeps_its_quote_with_a_null_source(
     runs: FakeRunStore,
 ) -> None:
     model = FakeChatModel(replies=[reply(chunk_id=99)])
-    run = stored(runs, pipeline(runs, model).ask(1, QUESTION))
+    # Threshold 0 so the forged chunk is not held and the answer is stored.
+    asking = pipeline(runs, model, threshold=0.0)
+    run = stored(runs, asking.ask(1, QUESTION))
     assert run.final_answer is not None
     assert run.final_answer["citations"] == [
         {
@@ -339,3 +356,192 @@ def test_rate_limited_propagates_and_nothing_is_retrieved(runs: FakeRunStore) ->
     with pytest.raises(RateLimited):
         asking.ask(1, QUESTION)
     assert (len(asked), len(model.requests), len(runs.newest())) == (1, 1, 1)
+
+
+JUDGE_ROW = UsageRow("judge", "judge", "litellm", "judge", 3, 1, Decimal("0.000004"))
+
+
+class CountingJudge:
+    """Returns ``p_yes`` with one usage row per call; counts calls."""
+
+    name = "counting"
+
+    def __init__(self, p_yes: float = 1.0, fail_on: int | None = None) -> None:
+        self.p_yes = p_yes
+        self.fail_on = fail_on
+        self.calls = 0
+
+    def decide(self, question: str, fields: dict[str, str]) -> Decision:
+        self.calls += 1
+        if self.calls == self.fail_on:
+            raise JudgeError("bad verdict", (JUDGE_ROW,))
+        return Decision(p_yes=self.p_yes, usage=(JUDGE_ROW,))
+
+
+def test_a_confident_answer_is_stored_answered_with_its_grade(
+    runs: FakeRunStore,
+) -> None:
+    model = FakeChatModel(replies=[reply()])
+    run = stored(runs, pipeline(runs, model).ask(1, QUESTION))
+    assert run.status == "answered"
+    assert run.final_answer is not None
+    assert run.grade == {
+        "checks_ok": True,
+        "supported": 1.0,
+        "on_topic": 1.0,
+        "confidence": 1.0,
+        "judge": "fake",
+        "threshold": 0.5,
+    }
+
+
+def test_low_confidence_stores_pending_review_with_no_final_answer_and_the_draft_kept(
+    runs: FakeRunStore,
+) -> None:
+    model = FakeChatModel(replies=[reply()])
+    run = stored(runs, pipeline(runs, model, judge=FakeJudge(0.2)).ask(1, QUESTION))
+    assert (run.status, run.final_answer) == ("pending_review", None)
+    assert run.draft is not None
+    assert run.draft["answer"] == "038 does."
+    assert run.grade is not None
+    assert run.grade["confidence"] == 0.2
+
+
+def test_a_forged_citation_stores_pending_review_without_calling_the_judge(
+    runs: FakeRunStore,
+) -> None:
+    judge = CountingJudge()
+    model = FakeChatModel(replies=[reply(chunk_id=999)])
+    run = stored(runs, pipeline(runs, model, judge=judge).ask(1, QUESTION))
+    assert (run.status, judge.calls) == ("pending_review", 0)
+    assert run.grade is not None
+    assert (run.grade["checks_ok"], run.grade["confidence"]) == (False, 0.0)
+
+
+def test_a_refusal_is_answered_without_a_judge_call(runs: FakeRunStore) -> None:
+    judge = CountingJudge()
+    model = FakeChatModel(replies=[reply(answerable=False)])
+    run = stored(runs, pipeline(runs, model, judge=judge).ask(1, QUESTION))
+    assert (run.status, judge.calls) == ("answered", 0)
+
+
+def test_judge_usage_rows_are_stored_after_the_answer_rows(
+    runs: FakeRunStore,
+) -> None:
+    model = FakeChatModel(replies=[reply()])
+    run = stored(runs, pipeline(runs, model, judge=CountingJudge()).ask(1, QUESTION))
+    assert run.usage == (ROW, JUDGE_ROW, JUDGE_ROW)
+
+
+def test_a_judge_error_stores_a_failed_run_and_keeps_the_answer_usage(
+    runs: FakeRunStore,
+) -> None:
+    model = FakeChatModel(replies=[reply()])
+    asking = pipeline(runs, model, judge=CountingJudge(fail_on=2))
+    with pytest.raises(AskFailed) as failure:
+        asking.ask(1, QUESTION)
+    assert failure.value.__cause__ is None
+    run = stored(runs, failure.value.run_id)
+    assert run.status == "failed"
+    # The first judge call's row comes from grade() merging it into the error.
+    assert run.usage == (ROW, JUDGE_ROW, JUDGE_ROW)
+
+
+def test_an_ask_that_is_held_returns_its_run_id_without_raising(
+    runs: FakeRunStore,
+) -> None:
+    model = FakeChatModel(replies=[reply()])
+    assert pipeline(runs, model, judge=FakeJudge(0.0)).ask(1, QUESTION) == 1
+
+
+def test_a_real_llm_judge_is_recorded_once_per_call_with_judge_labels(
+    runs: FakeRunStore,
+) -> None:
+    judge_model = FakeChatModel(replies=["yes", "yes"])
+    asking = pipeline(
+        runs, FakeChatModel(replies=[reply()]), judge=LLMJudge(judge_model, PRICES)
+    )
+    run = stored(runs, asking.ask(1, QUESTION))
+    cost = Decimal("0.000015")
+    assert run.usage == (
+        UsageRow("answer", "chat", "litellm", "fake", 10, 5, cost),
+        UsageRow("judge", "judge", "litellm", "fake", 10, 5, cost),
+        UsageRow("judge", "judge", "litellm", "fake", 10, 5, cost),
+    )
+
+
+def test_a_refusal_with_forged_citations_is_released_with_none_and_no_judge_call(
+    runs: FakeRunStore,
+) -> None:
+    judge = CountingJudge()
+    forged = json.dumps(
+        {
+            "answer": "Not in the text.",
+            "citations": [{"chunk_id": 999, "quote": "made up"}],
+            "answerable": False,
+        }
+    )
+    run = stored(
+        runs,
+        pipeline(runs, FakeChatModel(replies=[forged]), judge=judge).ask(1, QUESTION),
+    )
+    assert (run.status, judge.calls) == ("answered", 0)
+    assert run.final_answer is not None
+    assert run.final_answer["citations"] == []
+
+
+class FlakyChatModel(FakeChatModel):
+    """Replies from its list, then raises ``RuntimeError``."""
+
+    def _generate(
+        self,
+        messages: list[BaseMessage],
+        stop: list[str] | None = None,
+        run_manager: Any = None,
+        **kwargs: Any,
+    ) -> ChatResult:
+        """Raise once the replies run out."""
+        if not self.replies:
+            raise RuntimeError("timeout with secret-key-123")
+        return super()._generate(messages, stop, run_manager, **kwargs)
+
+
+def test_a_generic_error_on_the_second_judge_call_keeps_the_first_judge_row(
+    runs: FakeRunStore,
+) -> None:
+    asking = pipeline(
+        runs,
+        FakeChatModel(replies=[reply()]),
+        judge=LLMJudge(FlakyChatModel(replies=["yes"]), PRICES),
+    )
+    with pytest.raises(AskFailed) as failure:
+        asking.ask(1, QUESTION)
+    assert failure.value.__cause__ is None
+    run = stored(runs, failure.value.run_id)
+    cost = Decimal("0.000015")
+    assert run.status == "failed"
+    assert run.usage == (
+        UsageRow("answer", "chat", "litellm", "fake", 10, 5, cost),
+        UsageRow("judge", "judge", "litellm", "fake", 10, 5, cost),
+    )
+
+
+def test_a_judge_call_failure_with_a_status_code_is_logged_by_type_and_status(
+    runs: FakeRunStore, caplog: pytest.LogCaptureFixture
+) -> None:
+    class Throttled(RuntimeError):
+        status_code = 429
+
+    class Throttling(FlakyChatModel):
+        def _generate(self, *args: Any, **kwargs: Any) -> ChatResult:
+            raise Throttled("secret-key-123")
+
+    asking = pipeline(
+        runs,
+        FakeChatModel(replies=[reply()]),
+        judge=LLMJudge(Throttling(), PRICES),
+    )
+    with caplog.at_level(logging.ERROR), pytest.raises(AskFailed):
+        asking.ask(1, QUESTION)
+    assert "JudgeError status 429" in caplog.text
+    assert "secret" not in caplog.text

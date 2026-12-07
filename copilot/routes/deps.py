@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict
 
 from copilot.auth import read_token
 from copilot.graph import Pipeline
-from copilot.llm import get_chat_model, get_embedder
+from copilot.llm import get_chat_model, get_embedder, get_judge
 from copilot.runs import RunStore, SqlRunStore
 from copilot.search import Passage, hybrid
 from copilot.settings import Settings, get_settings
@@ -108,13 +108,16 @@ def _build_pipeline(settings: Settings, runs: RunStore | None) -> Pipeline:
         [vector] = embedder.embed([settings.embed_query_prefix + question])
         return hybrid(url, question, vector, model_name)
 
+    prices = load_prices()
     return Pipeline(
         SqlRunStore(url) if runs is None else runs,
         retrieve,
         get_chat_model(settings),
-        load_prices(),
+        prices,
         settings.profile,
         settings.asks_per_hour,
+        get_judge(settings, prices),
+        settings.confidence_threshold,
     )
 
 

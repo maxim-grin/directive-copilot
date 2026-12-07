@@ -60,6 +60,7 @@ class FakeRunStore:
         draft: dict[str, Any] | None,
         final_answer: dict[str, Any] | None,
         usage: Sequence[UsageRow],
+        grade: dict[str, Any] | None = None,
     ) -> None:
         """Set the run's result and add its usage rows."""
         run = self._runs[run_id]
@@ -68,6 +69,7 @@ class FakeRunStore:
             status=status,
             draft=draft,
             final_answer=final_answer,
+            grade=grade,
             usage=(*run.usage, *usage),
         )
 

@@ -51,6 +51,7 @@ class Run:
     final_answer: dict[str, Any] | None
     created_at: datetime
     usage: tuple[UsageRow, ...]
+    grade: dict[str, Any] | None = None
 
     @property
     def cost_usd(self) -> Decimal | None:
@@ -91,6 +92,7 @@ class RunStore(Protocol):
         draft: dict[str, Any] | None,
         final_answer: dict[str, Any] | None,
         usage: Sequence[UsageRow],
+        grade: dict[str, Any] | None = None,
     ) -> None:
         """Set the run's result and add its usage rows, all or nothing."""
         ...
@@ -168,6 +170,7 @@ class SqlRunStore:
         draft: dict[str, Any] | None,
         final_answer: dict[str, Any] | None,
         usage: Sequence[UsageRow],
+        grade: dict[str, Any] | None = None,
     ) -> None:
         """Set the run's result and add its usage rows, all or nothing."""
         with get_engine(self._url).begin() as connection:
@@ -176,13 +179,15 @@ class SqlRunStore:
                 text(
                     "UPDATE runs SET status = :status,"
                     " draft = CAST(:draft AS jsonb),"
-                    " final_answer = CAST(:final_answer AS jsonb)"
+                    " final_answer = CAST(:final_answer AS jsonb),"
+                    " grade = CAST(:grade AS jsonb)"
                     " WHERE id = :run_id"
                 ),
                 {
                     "status": status,
                     "draft": _json(draft),
                     "final_answer": _json(final_answer),
+                    "grade": _json(grade),
                     "run_id": run_id,
                 },
             )
@@ -238,7 +243,7 @@ class SqlRunStore:
                 connection.execute(
                     text(
                         "SELECT r.id, r.user_id, u.username, q.text AS question,"
-                        " r.status, r.draft, r.final_answer, r.created_at"
+                        " r.status, r.draft, r.final_answer, r.created_at, r.grade"
                         " FROM runs r JOIN users u ON u.id = r.user_id"
                         " JOIN questions q ON q.id = r.question_id"
                         f"{where} ORDER BY r.created_at DESC, r.id DESC"

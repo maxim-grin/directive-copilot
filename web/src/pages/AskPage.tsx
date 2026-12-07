@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { ApiError, ask, type AskResult } from "../api/client";
+import { STATUS_WORDS } from "../runStatus";
 import AnswerCard from "../AnswerCard";
 
 // Same limits as AskIn in copilot/routes/runs.py.
@@ -115,7 +116,13 @@ export default function AskPage() {
           )}
         </p>
       )}
-      {result && (
+      {result && !("answer" in result) && (
+        <p>
+          {STATUS_WORDS[result.status]}{" "}
+          <Link to={`/runs/${result.run_id}`}>View the run</Link>
+        </p>
+      )}
+      {result && "answer" in result && (
         <AnswerCard
           answer={result.answer}
           answerable={result.answerable}

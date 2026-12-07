@@ -15,7 +15,9 @@ from langgraph.graph import END, START, StateGraph
 from langsmith import tracing_context
 from pydantic import BaseModel, ValidationError
 
-from copilot.runs import RunStore
+from copilot.grading import Grade, grade
+from copilot.judges.base import Judge, JudgeError
+from copilot.runs import RunStore, UsageRow
 from copilot.search import Passage
 from copilot.usage import Price, UsageTracker
 
@@ -70,11 +72,12 @@ class State(TypedDict):
     question: str
     chunks: list[Passage]
     draft: Draft | None
+    grade: Grade | None
     run_id: int
 
 
 class Pipeline:
-    """Runs ``retrieve -> answer -> respond`` for each asked question."""
+    """Runs ``retrieve -> answer -> grade -> respond`` for each asked question."""
 
     def __init__(
         self,
@@ -84,8 +87,15 @@ class Pipeline:
         prices: Mapping[str, Price],
         profile: str,
         per_hour: int,
+        judge: Judge,
+        threshold: float,
     ) -> None:
-        """Compile the graph; at most ``per_hour`` runs may start in an hour."""
+        """Compile the graph; at most ``per_hour`` runs may start in an hour.
+
+        Answers graded below ``threshold`` by ``judge`` are held for review.
+        """
+        self._judge = judge
+        self._threshold = threshold
         self._runs = runs
         self._retrieve_passages = retrieve
         self._prices = prices
@@ -102,10 +112,12 @@ class Pipeline:
         graph = StateGraph(State)
         graph.add_node("retrieve", self._retrieve)
         graph.add_node("answer", self._answer)
+        graph.add_node("grade", self._grade)
         graph.add_node("respond", self._respond)
         graph.add_edge(START, "retrieve")
         graph.add_edge("retrieve", "answer")
-        graph.add_edge("answer", "respond")
+        graph.add_edge("answer", "grade")
+        graph.add_edge("grade", "respond")
         graph.add_edge("respond", END)
         self._graph = graph.compile()
 
@@ -130,22 +142,30 @@ class Pipeline:
                         "question": question,
                         "chunks": [],
                         "draft": None,
+                        "grade": None,
                         "run_id": run_id,
                     },
-                    config={
-                        "callbacks": [tracker],
-                        "configurable": {"tracker": tracker},
-                    },
+                    # No graph-level callback: LangChain would inherit it into the
+                    # judge's model calls and record them twice, as answers.
+                    config={"configurable": {"tracker": tracker}},
                 )
         except Exception as exc:
-            self._fail(run_id, exc, tracker)
+            # A judge that failed after paid calls still owes their cost.
+            extra = exc.usage if isinstance(exc, JudgeError) else ()
+            self._fail(run_id, exc, tracker, extra)
             # No cause: its traceback can quote the database URL, key or reply.
             raise AskFailed(run_id) from None
         if state["draft"] is None:
             raise AskFailed(run_id)
         return run_id
 
-    def _fail(self, run_id: int, exc: Exception, tracker: UsageTracker) -> None:
+    def _fail(
+        self,
+        run_id: int,
+        exc: Exception,
+        tracker: UsageTracker,
+        extra: tuple[UsageRow, ...] = (),
+    ) -> None:
         """Log ``exc`` by type and HTTP status; store the run as failed with usage."""
         kind = type(exc).__name__
         # Tells a refused key from a rate limit. Only an int: text may quote secrets.
@@ -154,7 +174,7 @@ class Pipeline:
             kind = f"{kind} status {status:d}"
         logger.error("run %d failed: %s", run_id, kind)
         try:
-            self._runs.finish(run_id, "failed", None, None, tracker.rows)
+            self._runs.finish(run_id, "failed", None, None, [*tracker.rows, *extra])
         except Exception as store_error:
             # Left running, the run is failed later by expire_stale.
             logger.error(
@@ -165,7 +185,7 @@ class Pipeline:
         """Find the passages the answer may use."""
         return {"chunks": self._retrieve_passages(state["question"])}
 
-    def _answer(self, state: State) -> dict[str, Any]:
+    def _answer(self, state: State, config: RunnableConfig) -> dict[str, Any]:
         """Ask the model for a draft, once more if its output is invalid.
 
         Raises ``LookupError`` without calling the model if there are no passages.
@@ -187,7 +207,8 @@ class Pipeline:
         request = prompt
         for _ in range(ATTEMPTS):
             result = self._model.invoke(
-                [SystemMessage(SYSTEM_PROMPT), HumanMessage(request)]
+                [SystemMessage(SYSTEM_PROMPT), HumanMessage(request)],
+                config={"callbacks": [config["configurable"]["tracker"]]},
             )
             assert isinstance(result, dict)
             error: Exception | None = result["parsing_error"]
@@ -204,20 +225,37 @@ class Pipeline:
             request = f"{prompt}\n\nYour previous reply was invalid:\n{error}"
         return {"draft": None}
 
+    def _grade(self, state: State) -> dict[str, Any]:
+        """Grade the draft; ``JudgeError`` propagates and fails the run."""
+        draft = state["draft"]
+        if draft is None:
+            return {}
+        return {
+            "grade": grade(
+                state["question"],
+                draft,
+                state["chunks"],
+                self._judge,
+                self._threshold,
+            )
+        }
+
     def _respond(self, state: State, config: RunnableConfig) -> dict[str, Any]:
         """Store the run's result and the usage of every model call."""
         tracker: UsageTracker = config["configurable"]["tracker"]
-        draft = state["draft"]
-        if draft is None:
+        draft, graded = state["draft"], state["grade"]
+        if draft is None or graded is None:
             self._runs.finish(state["run_id"], "failed", None, None, tracker.rows)
-        else:
-            self._runs.finish(
-                state["run_id"],
-                "answered",
-                draft.model_dump(),
-                _with_sources(draft, state["chunks"]),
-                tracker.rows,
-            )
+            return {}
+        held = graded.held
+        self._runs.finish(
+            state["run_id"],
+            "pending_review" if held else "answered",
+            draft.model_dump(),
+            None if held else _with_sources(draft, state["chunks"]),
+            [*tracker.rows, *graded.usage],
+            graded.as_json(),
+        )
         return {}
 
 
@@ -229,7 +267,8 @@ def _with_sources(draft: Draft, chunks: list[Passage]) -> dict[str, Any]:
     # Copied into the answer: a re-ingest gives chunks new ids.
     sources = {passage.chunk_id: passage for passage in chunks}
     citations = []
-    for citation in draft.citations:
+    # A refusal's citations were never checked, so none are released.
+    for citation in draft.citations if draft.answerable else []:
         passage = sources.get(citation.chunk_id)
         citations.append(
             {

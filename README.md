@@ -95,8 +95,8 @@ LLM_PROVIDER=fake EMBED_MODEL_NAME=fake uv run python -m copilot.ingest
 LLM_PROVIDER=fake EMBED_MODEL_NAME=fake uv run python -m copilot.search \
   "Who must be notified before flaring?"
 
-# Fake models, so asking works with no gateway
-LLM_PROVIDER=fake EMBED_MODEL_NAME=fake uv run fastapi dev copilot/api.py   # API on :8000
+# Fake models and judge, so asking works with no gateway
+LLM_PROVIDER=fake JUDGE=fake EMBED_MODEL_NAME=fake uv run fastapi dev copilot/api.py   # API on :8000
 npm --prefix web run dev            # in another shell; Vite proxies to the API
 
 docker rm -f -v directive-copilot-db   # when done
@@ -108,7 +108,7 @@ To ask a question, open the address Vite prints, log in as `admin`, create a
 Configuration is environment variables only. The migration needs only
 `DATABASE_URL`. The app needs only `AUTH_SECRET` to start, and `DATABASE_URL`
 for anything beyond `/healthz` and the static page. Ingest,
-search and asking also need `EMBED_MODEL_NAME` and, unless `LLM_PROVIDER=fake`,
+search and asking also need `EMBED_MODEL_NAME` and, unless both `LLM_PROVIDER=fake` and `JUDGE=fake`,
 `LLM_BASE_URL` and `LLM_API_KEY`; without them `/api/ask` returns 503. The Config section of
 [PLAN.md](PLAN.md#config) lists the rest, including what later features add.
 
@@ -173,6 +173,12 @@ itself fails, the question is let through.
 
 - `CHAT_MODEL`: the LiteLLM alias that answers. Default `chat-dev` (a free
   model, for building); set `chat` for a paid model.
+- `JUDGE`: `llm` (default) grades answers through the LiteLLM alias in
+  `JUDGE_MODEL` (default `judge`); `fake` approves everything, offline only.
+- `JUDGE_MODEL`: the LiteLLM alias that judges.
+- `CONFIDENCE_THRESHOLD`: 0 to 1, default 0.5 (a guess, to be set from
+  measurement). An answer graded below it is held as `pending_review` and
+  not shown.
 - `PROFILE`: a label stored on each run so deployments can be told apart.
   Default `local`.
 - `ASKS_PER_HOUR`: a cap on asks by all users together, default 60. Runs
@@ -180,7 +186,7 @@ itself fails, the question is let through.
   API returns 429 with `Retry-After`.
 
 Prices are keyed by the model name the gateway reports, which is the alias
-(`chat`, `chat-dev`), not the provider's model. Repointing an alias in LiteLLM
+(`chat`, `chat-dev`, `judge`), not the provider's model. Repointing an alias in LiteLLM
 means editing `config/prices.yaml` too. A model with no price stores a run with
 an unknown cost, and that run's total is shown as unknown.
 

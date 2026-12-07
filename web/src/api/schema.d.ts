@@ -336,6 +336,19 @@ export interface components {
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
+         * HeldOut
+         * @description An ask held for review: no answer is released.
+         */
+        HeldOut: {
+            /** Run Id */
+            run_id: number;
+            /**
+             * Status
+             * @constant
+             */
+            status: "pending_review";
+        };
+        /**
          * Liveness
          * @description The process is up.
          */
@@ -771,7 +784,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AskOut"];
+                    "application/json": components["schemas"]["AskOut"] | components["schemas"]["HeldOut"];
                 };
             };
             /** @description Validation Error */
