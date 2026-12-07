@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 
 from copilot.graph import AlreadyResolved, NotResumable, Pipeline
 from copilot.routes.deps import Runs, get_pipeline, require_role
-from copilot.routes.runs import NO_NUL, UNAVAILABLE, ErrorOut, _store_errors
+from copilot.routes.runs import NO_NUL, UNAVAILABLE, ErrorOut, store_errors
 from copilot.runs import Run, Status
 from copilot.users import User
 
@@ -102,7 +102,7 @@ def _item(run: Run) -> ReviewItemOut:
 @router.get("/reviews", responses=UNAVAILABLE)
 def list_reviews(_: Reviewer, runs: Runs) -> list[ReviewItemOut]:
     """Return runs held for review, oldest first."""
-    with _store_errors():
+    with store_errors():
         return [_item(run) for run in runs.pending()]
 
 
@@ -123,7 +123,7 @@ def review(
     runs: Runs,
 ) -> ReviewResultOut:
     """Resume the held run with the reviewer's decision."""
-    with _store_errors():
+    with store_errors():
         if runs.get(run_id) is None:
             raise HTTPException(status_code=404, detail="Unknown run")
         try:

@@ -236,6 +236,8 @@ def test_two_reviewers_at_once_get_one_200_one_409_and_one_review_row(
         {"decision": "edit", "edited_answer": "x" * 4001},
         {"decision": "approve", "edited_answer": "Better."},
         {"decision": "reject", "edited_answer": "Better."},
+        {"decision": "edit", "edited_answer": "bad\x00text"},
+        {"decision": "approve", "note": "bad\x00note"},
         {"decision": "maybe"},
         {"decision": "approve", "extra": 1},
     ],

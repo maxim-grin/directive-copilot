@@ -16,6 +16,7 @@ dependencies = [
     "langsmith>=0.16.8",
     "pdfminer-six>=20260107",
     "psycopg[binary]>=3.3.9",
+    "psycopg-pool>=3.3",
     "pwdlib[argon2]>=0.4.2",
     "pydantic-settings>=2.16.3",
     "pyjwt>=2.15.1",
