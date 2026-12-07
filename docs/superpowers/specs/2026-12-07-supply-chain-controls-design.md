@@ -23,6 +23,9 @@ measurement of risk.
   `--locked`; `uv run` in the Makefile can re-lock silently. `setup-uv@v7` has
   no `version:`, so CI's uv differs from the Dockerfile's `0.13.10`. Every
   Action is pinned by major tag.
+- The web package already installs with `npm ci` in the `web` CI job and the
+  Dockerfile's web stage: a lock mismatch fails, and packages are checked
+  against the lock's integrity hashes. PR A changes nothing there.
 - No audit exists. Run by hand today: `uv audit` (experimental, so not
   adopted) finds nothing in 107 packages; `npm audit --omit=dev` finds nothing.
 - `copilot/language.py` uses fast-langdetect's `lite` model: `lid.176.ftz`
