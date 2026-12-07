@@ -27,6 +27,15 @@ from pdfminer.psparser import PSLiteral, literal_name
 from pdfminer.utils import decode_text
 
 SOURCE_URL = "https://static.aer.ca/prd/documents/directives/Directive{}.pdf"
+
+
+def source_url(directive: str) -> str:
+    """Return the AER PDF link; ``ValueError`` unless alphanumeric."""
+    if not re.fullmatch(r"[0-9A-Za-z]+", directive):
+        raise ValueError(f"not a directive number: {directive!r}")
+    return SOURCE_URL.format(directive)
+
+
 # Running heads and footers sit this close to the page's edge.
 MARGIN = 50
 # How far apart the tops of two lines on the same visual row can be.
@@ -129,7 +138,7 @@ def _parse(path: Path) -> Directive:
         number=number,
         title=title,
         edition_date=datetime.strptime(released[1], "%B %d, %Y").date(),
-        source_url=SOURCE_URL.format(number),
+        source_url=source_url(number),
         sha256=file_sha256(path),
         sections=_sections(lines, outline, first_page),
     )
