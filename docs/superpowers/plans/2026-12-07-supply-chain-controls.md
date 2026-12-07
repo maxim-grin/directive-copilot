@@ -95,11 +95,11 @@ PR A lands on this branch, `feat/supply-chain-controls` (PR 27, retitle it when 
 **Interfaces:**
 - Produces: `MODELS.md` with one table, header columns exactly as in Global Constraints.
 
-- [ ] **Step 1: Write failing tests** in `tests/test_models_doc.py`, reading `MODELS.md` as text: `test_every_price_key_appears_in_the_model_inventory` (keys of `config/prices.yaml`, except `fake`), `test_every_default_model_alias_appears_in_the_model_inventory` (the defaults of `chat_model`, `judge_model`, `embed_model` in `Settings`, read from the model fields), `test_the_embedding_model_and_its_digest_appear_in_the_model_inventory` (`nomic-embed-text:v1.5` and the digest in Global Constraints), `test_the_inventory_has_every_required_column`.
-- [ ] **Step 2: Run** `uv run pytest tests/test_models_doc.py -q`. Expected: FAIL.
-- [ ] **Step 3: Write `MODELS.md`.** Rows: `chat`, `judge`, `chat-dev`, `embed`, fast-langdetect `lid.176.ftz` (938 KB, bundled in the wheel, runs in the app, how verified: hash in `uv.lock`), GLiNER2.5-Decide marked **planned** with the intake rules from the spec. Provider models come from PLAN.md's alias table. Licenses only where known; write "not checked" where not. Hosted API rows: how verified is "hosted API, not verified by us". The `embed` row: Ollama image `0.40.19`, digest, and "pinned by digest in the homelab once PR C merges; until then tag only" (edit this sentence in the PR C follow-up).
-- [ ] **Step 4: Run** the tests and `make lint test`. Expected: PASS. By hand, delete one model key from `MODELS.md` and see the test fail, then restore it.
-- [ ] **Step 5: Commit** `docs: add the model inventory and a sync test`, then push.
+- [x] **Step 1: Write failing tests** in `tests/test_models_doc.py`, reading `MODELS.md` as text: `test_every_price_key_appears_in_the_model_inventory` (keys of `config/prices.yaml`, except `fake`), `test_every_default_model_alias_appears_in_the_model_inventory` (the defaults of `chat_model`, `judge_model`, `embed_model` in `Settings`, read from the model fields), `test_the_embedding_model_and_its_digest_appear_in_the_model_inventory` (`nomic-embed-text:v1.5` and the digest in Global Constraints), `test_the_inventory_has_every_required_column`.
+- [x] **Step 2: Run** `uv run pytest tests/test_models_doc.py -q`. Expected: FAIL.
+- [x] **Step 3: Write `MODELS.md`.** Rows: `chat`, `judge`, `chat-dev`, `embed`, fast-langdetect `lid.176.ftz` (938 KB, bundled in the wheel, runs in the app, how verified: hash in `uv.lock`), GLiNER2.5-Decide marked **planned** with the intake rules from the spec. Provider models come from PLAN.md's alias table. Licenses only where known; write "not checked" where not. Hosted API rows: how verified is "hosted API, not verified by us". The `embed` row: Ollama image `0.40.19`, digest, and "pinned by digest in the homelab once PR C merges; until then tag only" (edit this sentence in the PR C follow-up).
+- [x] **Step 4: Run** the tests and `make lint test`. Expected: PASS. By hand, delete one model key from `MODELS.md` and see the test fail, then restore it.
+- [x] **Step 5: Commit** `docs: add the model inventory and a sync test`, then push.
 
 ### Task 5: ADR, README, PLAN
 
