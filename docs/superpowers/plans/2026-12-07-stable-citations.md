@@ -62,11 +62,11 @@
 - Consumes: `Passage` (`chunk_id`, `directive`, `edition_date`, `section`, `heading`, `text`), the graph state `chunks`.
 - Produces: the stored draft JSON's `citations[i]` gains `directive`, `edition`, `section`, `heading`, `chunk_text`, next to `chunk_id`, `quote`, `valid`; `None` for a chunk id not among the retrieved passages.
 
-- [ ] **Step 1: Write failing tests:** `test_a_held_draft_stores_each_citations_source_and_chunk_text`, `test_a_held_draft_citing_an_unretrieved_chunk_stores_none_for_its_source`. Use the existing fakes in the file.
-- [ ] **Step 2: Run** `uv run pytest tests/test_graph_review.py -q`. Expected: FAIL.
-- [ ] **Step 3: Implement** in `_hold`, where `valid` is already added per citation; reuse the `chunk_id -> Passage` mapping idea from `_with_sources` if it can be shared without duplicating it.
-- [ ] **Step 4: Run** the tests and `make lint test`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: store the source of each held citation`, then push.
+- [x] **Step 1: Write failing tests:** `test_a_held_draft_stores_each_citations_source_and_chunk_text`, `test_a_held_draft_citing_an_unretrieved_chunk_stores_none_for_its_source`. Use the existing fakes in the file.
+- [x] **Step 2: Run** `uv run pytest tests/test_graph_review.py -q`. Expected: FAIL.
+- [x] **Step 3: Implement** in `_hold`, where `valid` is already added per citation; reuse the `chunk_id -> Passage` mapping idea from `_with_sources` if it can be shared without duplicating it.
+- [x] **Step 4: Run** the tests and `make lint test`. Expected: PASS.
+- [x] **Step 5: Commit** `feat: store the source of each held citation`, then push.
 
 ### Task 3: API link, queue source and the citation rule
 
