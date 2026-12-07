@@ -57,12 +57,12 @@
   - `setup_checkpointer(database_url: str) -> None`: runs `PostgresSaver.setup()` on its own autocommit connection; idempotent.
   - Table `reviews(id bigint identity pk, run_id bigint not null unique references runs, decision text not null check in ('approve','edit','reject'), edited_answer text, note text, reviewer_id bigint not null references users, created_at timestamptz not null default now())`.
 
-- [ ] **Step 1: Write failing tests.** Unit, `tests/test_checkpoint.py`: `test_the_psycopg_driver_suffix_is_removed_from_the_url`. Integration, in `tests/test_migrate_integration.py` (marker `integration`): `test_a_bare_alembic_upgrade_creates_the_checkpoint_tables`, `test_copilot_migrate_creates_them_and_a_second_run_changes_nothing`, `test_the_reviews_table_allows_one_review_per_run`.
-- [ ] **Step 2: Run** `uv run pytest tests/test_checkpoint.py -q`. Expected: FAIL on import. Integration against a local throwaway Postgres only.
-- [ ] **Step 3: Add the dependency** with `uv add langgraph-checkpoint-postgres`; if it does not resolve against `langgraph` 1.2.25, stop and report (spec risk). Implement `copilot/checkpoint.py`. 0005 creates `reviews` with `op.execute`, like 0004. 0006's `upgrade()` calls `setup_checkpointer` with the URL from the Alembic config; its `downgrade()` does nothing, with a comment saying why. `migrate()` calls `setup_checkpointer(database_url)` after `command.upgrade`, not in the "ahead" branch.
-- [ ] **Step 4: Write ADR 0013** from `docs/decisions/template.md`: LangGraph checkpointer chosen over a store-only resume; the library owns the checkpoint tables' schema; 0006 and `copilot.migrate` both call `setup()`; downgrade keeps them. README: one line in the migrations section.
-- [ ] **Step 5: Run** the unit test and the integration tests. Expected: PASS. Then `make lint test`.
-- [ ] **Step 6: Commit** `feat: add the checkpointer and reviews tables`, then push.
+- [x] **Step 1: Write failing tests.** Unit, `tests/test_checkpoint.py`: `test_the_psycopg_driver_suffix_is_removed_from_the_url`. Integration, in `tests/test_migrate_integration.py` (marker `integration`): `test_a_bare_alembic_upgrade_creates_the_checkpoint_tables`, `test_copilot_migrate_creates_them_and_a_second_run_changes_nothing`, `test_the_reviews_table_allows_one_review_per_run`.
+- [x] **Step 2: Run** `uv run pytest tests/test_checkpoint.py -q`. Expected: FAIL on import. Integration against a local throwaway Postgres only.
+- [x] **Step 3: Add the dependency** with `uv add langgraph-checkpoint-postgres`; if it does not resolve against `langgraph` 1.2.25, stop and report (spec risk). Implement `copilot/checkpoint.py`. 0005 creates `reviews` with `op.execute`, like 0004. 0006's `upgrade()` calls `setup_checkpointer` with the URL from the Alembic config; its `downgrade()` does nothing, with a comment saying why. `migrate()` calls `setup_checkpointer(database_url)` after `command.upgrade`, not in the "ahead" branch.
+- [x] **Step 4: Write ADR 0013** from `docs/decisions/template.md`: LangGraph checkpointer chosen over a store-only resume; the library owns the checkpoint tables' schema; 0006 and `copilot.migrate` both call `setup()`; downgrade keeps them. README: one line in the migrations section.
+- [x] **Step 5: Run** the unit test and the integration tests. Expected: PASS. Then `make lint test`.
+- [x] **Step 6: Commit** `feat: add the checkpointer and reviews tables`, then push.
 
 ### Task 2: Run store
 
