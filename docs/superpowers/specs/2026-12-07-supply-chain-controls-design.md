@@ -31,8 +31,8 @@ measurement of risk.
 - Embeddings: homelab `ollama-deployment.yaml` sets
   `MODEL=nomic-embed-text:v1.5`, a tag. The registry's manifest for that tag
   today is `sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f`
-  (weights blob `970aa74c…`, 274 MB). That is the registry's value, not the
-  cluster's.
+  (weights blob `970aa74c…`, 274 MB). The prod cluster's Ollama reports the
+  same digest for `nomic-embed-text:v1.5` (`/api/tags`, 2026-12-07).
 - Homelab prod pins four images by digest in `prod/kustomization.yaml`:
   `ollama/ollama` 0.40.19, LiteLLM 1.111.1, pgvector 0.8.7-pg16, and this app.
   The cluster-prep plan here still says Ollama 0.40.18.
@@ -141,9 +141,8 @@ measurement of risk.
   reads the model's digest from the local Ollama API and exits non-zero on a
   mismatch, so the init container fails and the server never starts. The
   deployment sets `EXPECTED_DIGEST` next to `MODEL`.
-- The value is the one the owner reads from the running cluster. The owner has
-  not supplied it yet. If it differs from the registry's value above, stop and
-  find out why before pinning either.
+- The value to pin is `sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f`,
+  read from the prod cluster and equal to the registry's today.
 - Its own spec, plan and PR in that repo, under that repo's rules. Its CI is
   what proves the script; this repo's CI cannot.
 
