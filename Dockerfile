@@ -16,7 +16,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 # The venv links to this stage's interpreter, which the last stage also has.
 ENV UV_PYTHON_DOWNLOADS=never UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy
-RUN uv sync --frozen --no-dev
+RUN uv sync --locked --no-dev
 
 FROM python:3.12.16-slim-trixie
 WORKDIR /app

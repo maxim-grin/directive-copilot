@@ -222,6 +222,7 @@ make check-web         # frontend checks + generated API types up to date
 make check-infra       # Terraform validation, no cloud access
 make test-slow         # parses the real directive PDFs, about 90 s; CI runs it too
 make test-integration  # needs DATABASE_URL (local Postgres + pgvector)
+make audit             # known vulnerabilities in locked Python + npm deps
 make check-image       # build the image and smoke test it (Docker)
 make eval              # real models; costs money
 ```
@@ -230,6 +231,25 @@ make eval              # real models; costs money
 `DATABASE_URL`, so point it at the local container only.
 
 The same targets run in Claude Code hooks, pre-commit and CI.
+
+## Model and dependency supply chain
+
+- Python: `uv.lock` records a sha256 hash for each package. CI sets
+  `UV_LOCKED=1` and the Dockerfile runs `uv sync --locked`, so a stale lock
+  fails CI and the image build. CI and the Dockerfile use the same pinned uv
+  (0.13.10).
+- Web: `npm ci` in CI and the image build fails on a lock mismatch.
+- `make audit` runs pip-audit over the locked Python set and `npm audit` over
+  the web production dependencies. Any Python finding fails it; for npm, high
+  and critical do. The `Audit` workflow runs it on every pull request and
+  Mondays 06:00 UTC. A finding is waived only by an entry in
+  `audit-ignores.yaml` with a reason and an expiry date.
+- [MODELS.md](MODELS.md) lists every model with its source, version or digest,
+  license and how it is verified. A unit test fails when a priced model or a
+  default alias has no row.
+- Not covered: image scanning, SBOMs, image signing, and pinning base images
+  or Actions by digest. The homelab check of the embedding model's digest is
+  planned, not done. See ADR [0015](docs/decisions/0015-supply-chain-controls-are-small-and-verified.md).
 
 ## Release
 

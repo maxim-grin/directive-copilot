@@ -83,6 +83,12 @@ check-infra: ## Terraform fmt + validate (no cloud access)
 	  terraform -chdir="$$dir" validate -no-color; \
 	done
 
+# --- Supply chain -------------------------------------------------------------
+
+.PHONY: audit
+audit: require-node ## Audit locked Python and npm dependencies for known vulnerabilities
+	uv run python tools/audit.py
+
 # --- Helpers ------------------------------------------------------------------
 
 .PHONY: require-node
