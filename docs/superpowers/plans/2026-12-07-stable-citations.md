@@ -78,11 +78,11 @@
 - Consumes: Task 1 `source_url`, Task 2's stored keys.
 - Produces: `CitationOut.source_url: str | None`; `ReviewCitationOut` gains `directive`, `edition`, `section`, `heading`, `chunk_text`, `source_url`, all `str | None`; `NoValidCitation(Exception)` raised by `Pipeline.review` for `approve` or `edit` when the stored draft has no citation with `valid` true, before resuming; the route maps it to 422 with the fixed message; `reject` never raises it.
 
-- [ ] **Step 1: Write failing tests:** reviews: `test_the_queue_shows_each_citations_source_chunk_text_and_link`, `test_a_held_draft_without_source_keys_still_lists`, `test_approving_a_draft_with_no_valid_citation_is_refused_with_422`, `test_editing_a_draft_with_no_valid_citation_is_refused_with_422`, `test_rejecting_a_draft_with_no_valid_citation_succeeds`, `test_a_refused_approval_leaves_the_run_pending_review` (status, no review row, `resolved_at` empty). runs: `test_a_run_detail_citation_carries_the_directive_link`, `test_no_customer_or_admin_response_contains_chunk_text`, `test_a_citation_without_a_directive_has_no_link`. Graph: `test_the_review_guard_checks_validity_before_resuming`.
-- [ ] **Step 2: Run** the three files with `-q`. Expected: FAIL.
-- [ ] **Step 3: Implement.** `_item` reads the new keys with `.get`; the link is `source_url(directive)` when the directive is a non-blank string and otherwise `None` (catch `ValueError`, return `None`). The run detail adds `source_url` to each stored released citation the same way. Keep the 422 message fixed; the run detail's released citations keep their existing fields. Then `make api-types` and commit the generated files.
-- [ ] **Step 4: Run** the tests, `make lint test` and `make check-web`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: link citations and require a valid one`, then push.
+- [x] **Step 1: Write failing tests:** reviews: `test_the_queue_shows_each_citations_source_chunk_text_and_link`, `test_a_held_draft_without_source_keys_still_lists`, `test_approving_a_draft_with_no_valid_citation_is_refused_with_422`, `test_editing_a_draft_with_no_valid_citation_is_refused_with_422`, `test_rejecting_a_draft_with_no_valid_citation_succeeds`, `test_a_refused_approval_leaves_the_run_pending_review` (status, no review row, `resolved_at` empty). runs: `test_a_run_detail_citation_carries_the_directive_link`, `test_no_customer_or_admin_response_contains_chunk_text`, `test_a_citation_without_a_directive_has_no_link`. Graph: `test_the_review_guard_checks_validity_before_resuming`.
+- [x] **Step 2: Run** the three files with `-q`. Expected: FAIL.
+- [x] **Step 3: Implement.** `_item` reads the new keys with `.get`; the link is `source_url(directive)` when the directive is a non-blank string and otherwise `None` (catch `ValueError`, return `None`). The run detail adds `source_url` to each stored released citation the same way. Keep the 422 message fixed; the run detail's released citations keep their existing fields. Then `make api-types` and commit the generated files.
+- [x] **Step 4: Run** the tests, `make lint test` and `make check-web`. Expected: PASS.
+- [x] **Step 5: Commit** `feat: link citations and require a valid one`, then push.
 
 ### Task 4: The citation card
 
