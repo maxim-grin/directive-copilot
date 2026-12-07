@@ -158,6 +158,8 @@ export interface paths {
         /**
          * List Runs
          * @description Return runs newest first: a customer's own; for an admin all, or ``user``'s.
+         *
+         *     With ``unseen``, only the customer's own unseen review outcomes; an admin has none.
          */
         get: operations["list_runs_api_runs_get"];
         put?: never;
@@ -182,6 +184,26 @@ export interface paths {
         get: operations["get_run_api_runs__run_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/runs/{run_id}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Seen
+         * @description Mark the caller's own run seen; repeating it changes nothing.
+         */
+        post: operations["mark_seen_api_runs__run_id__seen_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -301,7 +323,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "running" | "answered" | "failed" | "pending_review" | "approved" | "edited" | "rejected";
+            status: "running" | "answered" | "failed" | "pending_review" | "approved" | "edited" | "rejected" | "expired";
             /** Answer */
             answer: string;
             /** Answerable */
@@ -518,7 +540,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "running" | "answered" | "failed" | "pending_review" | "approved" | "edited" | "rejected";
+            status: "running" | "answered" | "failed" | "pending_review" | "approved" | "edited" | "rejected" | "expired";
         };
         /**
          * RunOut
@@ -533,7 +555,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "running" | "answered" | "failed" | "pending_review" | "approved" | "edited" | "rejected";
+            status: "running" | "answered" | "failed" | "pending_review" | "approved" | "edited" | "rejected" | "expired";
             /**
              * Created At
              * Format: date-time
@@ -543,6 +565,8 @@ export interface components {
             username: string;
             /** Cost Usd */
             cost_usd: number | null;
+            /** Unseen */
+            unseen: boolean;
             /** Answer */
             answer: string | null;
             /** Answerable */
@@ -566,7 +590,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "running" | "answered" | "failed" | "pending_review" | "approved" | "edited" | "rejected";
+            status: "running" | "answered" | "failed" | "pending_review" | "approved" | "edited" | "rejected" | "expired";
             /**
              * Created At
              * Format: date-time
@@ -576,6 +600,8 @@ export interface components {
             username: string;
             /** Cost Usd */
             cost_usd: number | null;
+            /** Unseen */
+            unseen: boolean;
         };
         /**
          * UsageOut
@@ -944,6 +970,7 @@ export interface operations {
         parameters: {
             query?: {
                 user?: string | null;
+                unseen?: boolean;
             };
             header?: never;
             path?: never;
@@ -999,6 +1026,53 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RunOut"];
                 };
+            };
+            /** @description Unknown run */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    mark_seen_api_runs__run_id__seen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unknown run */
             404: {

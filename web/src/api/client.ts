@@ -88,3 +88,7 @@ export const ask = (question: string) =>
   request<AskResult>("POST", "/api/ask", { question });
 export const listRuns = () => request<RunSummary[]>("GET", "/api/runs");
 export const getRun = (id: number) => request<Run>("GET", `/api/runs/${id}`);
+export const listUnseen = () =>
+  request<RunSummary[]>("GET", "/api/runs?unseen=true");
+export const markSeen = (id: number) =>
+  request<void>("POST", `/api/runs/${id}/seen`, {});

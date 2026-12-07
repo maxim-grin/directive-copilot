@@ -9,7 +9,15 @@ from uuid import UUID
 
 from fake_users import FakeUserStore
 
-from copilot.runs import STALE_AFTER, Decision, RateLimited, Run, Status, UsageRow
+from copilot.runs import (
+    OUTCOME_STATUSES,
+    STALE_AFTER,
+    Decision,
+    RateLimited,
+    Run,
+    Status,
+    UsageRow,
+)
 
 
 class FakeRunStore:
@@ -123,6 +131,34 @@ class FakeRunStore:
             "note": note,
         }
         self._runs[run_id] = replace(run, status=status, final_answer=final_answer)
+        return True
+
+    def expire_unreviewed(self, ttl: timedelta) -> int:
+        """Expire ``pending_review`` runs older than ``ttl``; return how many."""
+        old = [
+            run
+            for run in self._runs.values()
+            if run.status == "pending_review" and run.created_at < self.now - ttl
+        ]
+        for run in old:
+            self._runs[run.id] = replace(run, status="expired")
+        return len(old)
+
+    def unseen(self, user_id: int) -> list[Run]:
+        """Return the user's outcome runs not yet marked seen, newest first."""
+        return [
+            run
+            for run in self.newest(user_id=user_id)
+            if run.status in OUTCOME_STATUSES and run.seen_at is None
+        ]
+
+    def mark_seen(self, run_id: int, user_id: int) -> bool:
+        """Mark the user's run seen, keeping an earlier mark."""
+        run = self._runs.get(run_id)
+        if run is None or run.user_id != user_id:
+            return False
+        if run.seen_at is None and run.status in OUTCOME_STATUSES:
+            self._runs[run_id] = replace(run, seen_at=self.now)
         return True
 
     def pending(self) -> list[Run]:

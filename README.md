@@ -187,6 +187,8 @@ itself fails, the question is let through.
 - `ASKS_PER_HOUR`: a cap on asks by all users together, default 60. Runs
   started in the last hour count, whatever their status; over the cap the
   API returns 429 with `Retry-After`.
+- `REVIEW_TTL_HOURS`: how long a run may wait for review before it
+  expires, default 72. Must be a positive integer.
 
 Prices are keyed by the model name the gateway reports, which is the alias
 (`chat`, `chat-dev`, `judge`), not the provider's model. Repointing an alias in LiteLLM

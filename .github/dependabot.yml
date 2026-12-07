@@ -1,0 +1,8 @@
+# Actions are pinned to commit SHAs; this opens a PR when one has a newer
+# release, so a pin is reviewed instead of silently drifting.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

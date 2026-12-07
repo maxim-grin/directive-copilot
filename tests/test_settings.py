@@ -89,3 +89,14 @@ def test_confidence_threshold_above_one_is_rejected(
     monkeypatch.setenv("CONFIDENCE_THRESHOLD", "1.5")
     with pytest.raises(ValidationError):
         get_settings()
+
+
+def test_the_default_ttl_is_72_hours_and_zero_is_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("REVIEW_TTL_HOURS", raising=False)
+    assert get_settings().review_ttl_hours == 72
+    for bad in ("0", "-1", "soon"):
+        monkeypatch.setenv("REVIEW_TTL_HOURS", bad)
+        with pytest.raises(ValidationError):
+            get_settings()
