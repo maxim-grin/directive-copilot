@@ -9,6 +9,7 @@ from typing import Any, Literal, Protocol
 from uuid import UUID
 
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
 from copilot.db import get_engine
 
@@ -21,6 +22,7 @@ Status = Literal[
     "edited",
     "rejected",
 ]
+Decision = Literal["approve", "edit", "reject"]
 # A run still "running" after this long lost its process and will not finish.
 STALE_AFTER = timedelta(minutes=10)
 
@@ -109,6 +111,31 @@ class RunStore(Protocol):
 
     def expire_stale(self) -> int:
         """Fail runs ``running`` longer than ``STALE_AFTER``; return how many."""
+        ...
+
+    def resolve(
+        self,
+        run_id: int,
+        reviewer_id: int,
+        decision: Decision,
+        edited_answer: str | None,
+        note: str | None,
+        status: Status,
+        final_answer: dict[str, Any] | None,
+    ) -> bool:
+        """Store the review and the run's outcome together.
+
+        Return ``False``, writing nothing, when the run is not ``pending_review``
+        or already has a review.
+        """
+        ...
+
+    def pending(self) -> list[Run]:
+        """Return ``pending_review`` runs, oldest first."""
+        ...
+
+    def thread_id(self, run_id: int) -> UUID | None:
+        """Return the run's graph thread id, or ``None`` for an unknown run."""
         ...
 
 
@@ -234,6 +261,75 @@ class SqlRunStore:
                 {"stale_after": STALE_AFTER},
             )
         return result.rowcount
+
+    def resolve(
+        self,
+        run_id: int,
+        reviewer_id: int,
+        decision: Decision,
+        edited_answer: str | None,
+        note: str | None,
+        status: Status,
+        final_answer: dict[str, Any] | None,
+    ) -> bool:
+        """Store the review and the run's outcome together.
+
+        Return ``False``, writing nothing, when the run is not ``pending_review``
+        or already has a review.
+        """
+        try:
+            with get_engine(self._url).begin() as connection:
+                # The status guard makes a second resolver wait on the row lock,
+                # then match nothing; the unique reviews.run_id is the backstop.
+                updated = connection.execute(
+                    text(
+                        "UPDATE runs SET status = :status,"
+                        " final_answer = CAST(:final_answer AS jsonb),"
+                        " resolved_at = now()"
+                        " WHERE id = :run_id AND status = 'pending_review'"
+                    ),
+                    {
+                        "status": status,
+                        "final_answer": _json(final_answer),
+                        "run_id": run_id,
+                    },
+                )
+                if updated.rowcount == 0:
+                    return False
+                connection.execute(
+                    text(
+                        "INSERT INTO reviews (run_id, decision, edited_answer,"
+                        " note, reviewer_id) VALUES (:run_id, :decision,"
+                        " :edited_answer, :note, :reviewer_id)"
+                    ),
+                    {
+                        "run_id": run_id,
+                        "decision": decision,
+                        "edited_answer": edited_answer,
+                        "note": note,
+                        "reviewer_id": reviewer_id,
+                    },
+                )
+        except IntegrityError as error:
+            # SQLSTATE, not message text: the text carries bound parameters (the
+            # reviewer's note), and a bad reviewer_id (23503) must still raise.
+            if getattr(error.orig, "sqlstate", None) != "23505":
+                raise
+            return False
+        return True
+
+    def pending(self) -> list[Run]:
+        """Return ``pending_review`` runs, oldest first."""
+        return self._select(["r.status = 'pending_review'"], {})[::-1]
+
+    def thread_id(self, run_id: int) -> UUID | None:
+        """Return the run's graph thread id, or ``None`` for an unknown run."""
+        with get_engine(self._url).connect() as connection:
+            found: UUID | None = connection.scalar(
+                text("SELECT thread_id FROM runs WHERE id = :run_id"),
+                {"run_id": run_id},
+            )
+        return found
 
     def _select(self, conditions: list[str], params: dict[str, object]) -> list[Run]:
         """Return the runs matching every condition, newest first, with usage."""

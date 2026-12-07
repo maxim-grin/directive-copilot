@@ -105,6 +105,9 @@ docker rm -f -v directive-copilot-db   # when done
 To ask a question, open the address Vite prints, log in as `admin`, create a
 `customer` account, then log in with its temporary password: an admin can't ask.
 
+The LangGraph checkpoint tables are created by the library's `setup()`, which
+revision 0006 and `python -m copilot.migrate` both call; see ADR 0013.
+
 Configuration is environment variables only. The migration needs only
 `DATABASE_URL`. The app needs only `AUTH_SECRET` to start, and `DATABASE_URL`
 for anything beyond `/healthz` and the static page. Ingest,

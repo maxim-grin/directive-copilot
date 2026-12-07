@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from fake_runs import FakeRunStore
 from fake_users import FakeUserStore
+from langgraph.checkpoint.memory import InMemorySaver
 from test_routes_auth import PASSWORD, Client, make_app
 
 from copilot import auth
@@ -87,6 +88,7 @@ def pipeline(
         per_hour,
         FakeJudge(),
         0.5,
+        InMemorySaver(),
     )
 
 
@@ -166,7 +168,15 @@ def test_a_non_english_question_is_422_with_an_apology_and_stores_nothing(
         raise AssertionError("retrieval ran for a refused question")
 
     refusing = Pipeline(
-        runs, retrieve, FakeChatModel(), PRICES, "test", 60, FakeJudge(), 0.5
+        runs,
+        retrieve,
+        FakeChatModel(),
+        PRICES,
+        "test",
+        60,
+        FakeJudge(),
+        0.5,
+        InMemorySaver(),
     )
     response = ask(logged_in(make_app(users, runs, refusing), "alice"), SPANISH)
     assert response.status_code == 422
@@ -305,12 +315,17 @@ def test_the_built_pipeline_searches_with_the_prefixed_embedding_and_is_kept(
         return [PASSAGE]
 
     monkeypatch.setattr("copilot.routes.deps.hybrid", hybrid)
+    # No database here: the real saver would time out on its first checkpoint.
+    monkeypatch.setattr(
+        "copilot.routes.deps.PostgresSaver", lambda pool: InMemorySaver()
+    )
     app = make_app(users, runs, embed_query_prefix="query: ", **CONFIGURED)
     alice = logged_in(app, "alice")
     assert ask(alice).status_code == 200
     built = app.state.pipeline
     assert ask(alice).status_code == 200
     assert app.state.pipeline is built
+    app.state.pool.close()
     [expected] = FakeEmbedder(768).embed([f"query: {QUESTION}"])
     assert searches[0] == (URL, QUESTION, expected, "fake-embed")
 
@@ -457,7 +472,7 @@ def test_a_pending_review_run_shows_no_answer_to_its_owner(
 ) -> None:
     held = Pipeline(
         runs, lambda q: [PASSAGE], FakeChatModel(), PRICES, "test", 60,
-        FakeJudge(0.0), 0.5,
+        FakeJudge(0.0), 0.5, InMemorySaver(),
     )  # fmt: skip
     alice = logged_in(make_app(users, runs, held), "alice")
     response = ask(alice)

@@ -25,6 +25,7 @@ from copilot.db import database_ready
 from copilot.graph import Pipeline
 from copilot.routes import admin as admin_routes
 from copilot.routes import auth as auth_routes
+from copilot.routes import reviews as review_routes
 from copilot.routes import runs as run_routes
 from copilot.runs import RunStore, SqlRunStore
 from copilot.settings import Settings, get_settings
@@ -89,7 +90,7 @@ def create_app(
     """
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         """Refuse to start on invalid settings or no signing key; run the cleaner."""
         needs_secret = "AUTH_SECRET must be set, at least 32 characters"
         problem = needs_secret
@@ -115,6 +116,9 @@ def create_app(
         try:
             yield
         finally:
+            pool = app.state.pool
+            if pool is not None:
+                await asyncio.to_thread(pool.close)
             if cleaner is not None:
                 cleaner.cancel()
                 with suppress(asyncio.CancelledError):
@@ -134,10 +138,12 @@ def create_app(
     app.state.users = users
     app.state.runs = runs
     app.state.pipeline = pipeline
+    app.state.pool = None
     app.include_router(auth_routes.public)
     app.include_router(auth_routes.protected)
     app.include_router(admin_routes.router)
     app.include_router(run_routes.router)
+    app.include_router(review_routes.router)
 
     # async: stays answerable when slow requests have used up the thread pool.
     @app.get("/healthz")

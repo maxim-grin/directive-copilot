@@ -9,7 +9,7 @@ from uuid import UUID
 
 from fake_users import FakeUserStore
 
-from copilot.runs import STALE_AFTER, RateLimited, Run, Status, UsageRow
+from copilot.runs import STALE_AFTER, Decision, RateLimited, Run, Status, UsageRow
 
 
 class FakeRunStore:
@@ -19,6 +19,8 @@ class FakeRunStore:
         """Start with no runs; usernames come from ``users``."""
         self._users = users
         self._runs: dict[int, Run] = {}
+        self._threads: dict[int, UUID] = {}
+        self.reviews: dict[int, dict[str, Any]] = {}
         self.now = datetime.now(UTC)
 
     def start(
@@ -40,6 +42,7 @@ class FakeRunStore:
         user = self._users.by_id(user_id)
         assert user is not None, f"no user {user_id}"
         run_id = len(self._runs) + 1
+        self._threads[run_id] = thread_id
         self._runs[run_id] = Run(
             id=run_id,
             user_id=user_id,
@@ -98,3 +101,35 @@ class FakeRunStore:
         for run in stale:
             self._runs[run.id] = replace(run, status="failed")
         return len(stale)
+
+    def resolve(
+        self,
+        run_id: int,
+        reviewer_id: int,
+        decision: Decision,
+        edited_answer: str | None,
+        note: str | None,
+        status: Status,
+        final_answer: dict[str, Any] | None,
+    ) -> bool:
+        """Store the review and outcome; ``False`` if not pending or reviewed."""
+        run = self._runs.get(run_id)
+        if run is None or run.status != "pending_review" or run_id in self.reviews:
+            return False
+        self.reviews[run_id] = {
+            "reviewer_id": reviewer_id,
+            "decision": decision,
+            "edited_answer": edited_answer,
+            "note": note,
+        }
+        self._runs[run_id] = replace(run, status=status, final_answer=final_answer)
+        return True
+
+    def pending(self) -> list[Run]:
+        """Return ``pending_review`` runs, oldest first."""
+        held = (run for run in self._runs.values() if run.status == "pending_review")
+        return sorted(held, key=lambda run: (run.created_at, run.id))
+
+    def thread_id(self, run_id: int) -> UUID | None:
+        """Return the run's graph thread id, or ``None`` for an unknown run."""
+        return self._threads.get(run_id)

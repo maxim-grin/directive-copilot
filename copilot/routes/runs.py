@@ -106,7 +106,7 @@ class RunSummary(BaseModel):
 
 
 class RunOut(RunSummary):
-    """A run in full; the answer fields are empty unless the status is ``answered``."""
+    """A run in full; the answer fields are empty unless an answer was released."""
 
     answer: str | None
     answerable: bool | None
@@ -133,7 +133,7 @@ UNAVAILABLE: dict[int | str, dict[str, Any]] = {
 
 
 @contextmanager
-def _store_errors() -> Iterator[None]:
+def store_errors() -> Iterator[None]:
     """Turn an unexpected error into a bare 500, logged by type only."""
     try:
         yield
@@ -175,7 +175,8 @@ def _summary(run: Run) -> RunSummary:
 def _detail(run: Run) -> RunOut:
     """Return the full view of ``run``."""
     # Any other status may hold an answer nobody has cleared for the asker.
-    answer = (run.final_answer if run.status == "answered" else None) or {}
+    released = run.status in ("answered", "approved", "edited")
+    answer = (run.final_answer if released else None) or {}
     return RunOut(
         **_summary(run).model_dump(),
         answer=answer.get("answer"),
@@ -222,7 +223,7 @@ def ask(
     if language.is_foreign(body.question):
         raise HTTPException(status_code=422, detail=NOT_UNDERSTOOD)
     try:
-        with _store_errors():
+        with store_errors():
             run = runs.get(pipeline.ask(user.id, body.question))
             assert run is not None
             if run.status == "pending_review":
@@ -253,7 +254,7 @@ def list_runs(
     user: Annotated[str | None, Query(max_length=256, pattern=NO_NUL)] = None,
 ) -> list[RunSummary]:
     """Return runs newest first: a customer's own; for an admin all, or ``user``'s."""
-    with _store_errors():
+    with store_errors():
         if caller.role == "admin":
             found = runs.newest(username=user)
         else:
@@ -267,7 +268,7 @@ def list_runs(
 )
 def get_run(run_id: int, caller: Reader, runs: Runs) -> RunOut:
     """Return one run; to a customer another's id looks like a missing one."""
-    with _store_errors():
+    with store_errors():
         run = runs.get(run_id)
         if run is None or (caller.role != "admin" and run.user_id != caller.id):
             raise HTTPException(status_code=404, detail="Unknown run")

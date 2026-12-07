@@ -15,7 +15,7 @@ import pytest
 from alembic.config import Config
 from conftest import execute_on_server, rows
 from sqlalchemy import URL, make_url, text
-from sqlalchemy.exc import ProgrammingError
+from sqlalchemy.exc import IntegrityError, ProgrammingError
 
 from copilot.db import get_engine
 from copilot.migrate import alembic_config, main, migrate
@@ -93,7 +93,7 @@ def test_migrate_on_an_empty_database_creates_the_vector_extension(
     assert vector_extension(database) == []
     assert migrate(database) == "upgraded"
     assert len(vector_extension(database)) == 1
-    assert versions(database) == ["0004"]
+    assert versions(database) == ["0006"]
 
 
 def test_migrate_twice_changes_nothing(
@@ -105,7 +105,7 @@ def test_migrate_twice_changes_nothing(
         assert migrate(database) == "upgraded"
     assert "Running upgrade" not in caplog.text
     assert vector_extension(database) == before
-    assert versions(database) == ["0004"]
+    assert versions(database) == ["0006"]
 
 
 def test_migrate_exits_zero_and_warns_when_the_database_is_ahead(
@@ -145,7 +145,7 @@ def test_the_alembic_command_line_migrates_database_url(database: str) -> None:
     # From the repository root, where alembic.ini is.
     result = run_python("-m", "alembic", "upgrade", "head", cwd=ROOT)
     assert result.returncode == 0, result.stderr
-    assert versions(database) == ["0004"]
+    assert versions(database) == ["0006"]
 
 
 # None leaves the command its own timeout; a value set by the operator is kept.
@@ -216,7 +216,7 @@ def test_migrate_fails_when_the_image_has_no_revisions(
     monkeypatch.setattr("copilot.migrate.alembic_config", broken_config)
     assert main() != 0
     assert "no migration revisions" in caplog.text
-    assert versions(database) == ["0004"]
+    assert versions(database) == ["0006"]
 
 
 def test_migrate_fails_when_only_some_of_the_database_heads_are_known(
@@ -226,7 +226,7 @@ def test_migrate_fails_when_only_some_of_the_database_heads_are_known(
     with get_engine(database).begin() as connection:
         connection.execute(text("INSERT INTO alembic_version VALUES ('zzz999')"))
     assert main() != 0
-    assert sorted(versions(database)) == ["0004", "zzz999"]
+    assert sorted(versions(database)) == ["0006", "zzz999"]
 
 
 def test_migrate_sizes_the_embedding_column_from_embed_dim(
@@ -265,3 +265,54 @@ def test_deleting_a_document_deletes_its_chunks(
         connection.execute(text("DELETE FROM documents"))
     with get_engine(database).connect() as connection:
         assert rows(connection, "SELECT count(*) FROM chunks") == ["0"]
+
+
+def checkpoint_tables(url: str) -> list[str]:
+    with get_engine(url).connect() as connection:
+        return rows(
+            connection,
+            "SELECT tablename FROM pg_tables WHERE tablename LIKE 'checkpoint%'"
+            " ORDER BY tablename",
+        )
+
+
+def test_a_bare_alembic_upgrade_creates_the_checkpoint_tables(
+    database: str,
+) -> None:
+    result = run_python("-m", "alembic", "upgrade", "head", cwd=ROOT)
+    assert result.returncode == 0, result.stderr
+    assert "checkpoints" in checkpoint_tables(database)
+
+
+def test_copilot_migrate_creates_them_and_a_second_run_changes_nothing(
+    database: str,
+) -> None:
+    migrate(database)
+    first = checkpoint_tables(database)
+    assert {"checkpoints", "checkpoint_writes", "checkpoint_blobs"} <= set(first)
+    migrate(database)
+    assert checkpoint_tables(database) == first
+
+
+def test_the_reviews_table_allows_one_review_per_run(database: str) -> None:
+    migrate(database)
+    insert = text(
+        "INSERT INTO reviews (run_id, decision, reviewer_id) VALUES (1, 'approve', 1)"
+    )
+    with get_engine(database).begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO users (username, password_hash, role)"
+                " VALUES ('rev', 'x', 'reviewer')"
+            )
+        )
+        connection.execute(text("INSERT INTO questions (text) VALUES ('q')"))
+        connection.execute(
+            text(
+                "INSERT INTO runs (question_id, user_id, thread_id, status, profile)"
+                " VALUES (1, 1, gen_random_uuid(), 'pending_review', 'p')"
+            )
+        )
+        connection.execute(insert)
+    with pytest.raises(IntegrityError), get_engine(database).begin() as connection:
+        connection.execute(insert)
