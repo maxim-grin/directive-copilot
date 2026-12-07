@@ -41,3 +41,4 @@ record accepts an edit to its Status line and nothing else.
 | [0012](0012-english-only-questions-and-answers.md) | English only, enforced by a bundled fastText detector before any model call | Accepted |
 | [0013](0013-human-review-uses-a-langgraph-checkpointer.md) | Human review resumes from a LangGraph Postgres checkpointer | Accepted |
 | [0014](0014-unreviewed-runs-expire.md) | Held runs nobody reviews expire after a TTL, swept by the cleaner loop | Accepted |
+| [0016](0016-released-answers-carry-a-linked-valid-citation.md) | A released answer carries a valid citation identified by directive, section and edition, linked to the AER PDF | Accepted |
