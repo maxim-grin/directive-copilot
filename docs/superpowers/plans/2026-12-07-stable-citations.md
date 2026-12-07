@@ -46,11 +46,11 @@
 **Interfaces:**
 - Produces: `source_url(directive: str) -> str`: `SOURCE_URL.format(directive)` for a non-blank directive of digits and letters only; raises `ValueError` for blank or anything with characters outside `[0-9A-Za-z]` (a link is built from stored data, so a malformed value must not become a URL). `_parse` calls it for `Directive.source_url`.
 
-- [ ] **Step 1: Write failing tests:** `test_source_url_builds_the_aer_pdf_link_for_directive_060`, `..._for_directive_017`, `test_source_url_rejects_a_blank_directive`, `test_source_url_rejects_a_directive_with_a_slash_or_space`.
-- [ ] **Step 2: Run** `uv run pytest tests/test_source_url.py -q`. Expected: FAIL.
-- [ ] **Step 3: Implement** `source_url` next to `SOURCE_URL`; change `_parse` to call it.
-- [ ] **Step 4: Run** the tests and `make lint test` (and `make test-slow`, since `test_parse` asserts the ingest URL). Expected: PASS.
-- [ ] **Step 5: Commit** `feat: build the directive link in one place`, then push.
+- [x] **Step 1: Write failing tests:** `test_source_url_builds_the_aer_pdf_link_for_directive_060`, `..._for_directive_017`, `test_source_url_rejects_a_blank_directive`, `test_source_url_rejects_a_directive_with_a_slash_or_space`.
+- [x] **Step 2: Run** `uv run pytest tests/test_source_url.py -q`. Expected: FAIL.
+- [x] **Step 3: Implement** `source_url` next to `SOURCE_URL`; change `_parse` to call it.
+- [x] **Step 4: Run** the tests and `make lint test` (and `make test-slow`, since `test_parse` asserts the ingest URL). Expected: PASS.
+- [x] **Step 5: Commit** `feat: build the directive link in one place`, then push.
 
 ### Task 2: Held drafts store their sources
 
