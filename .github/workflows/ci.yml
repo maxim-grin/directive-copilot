@@ -11,6 +11,10 @@ on:
 permissions:
   contents: read
 
+# Fail on a stale uv.lock in every uv command instead of silently re-locking.
+env:
+  UV_LOCKED: "1"
+
 # A newer push to the same branch or PR cancels the run it replaces.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -66,6 +70,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:
+          version: "0.13.10"
           enable-cache: true
           cache-dependency-glob: "uv.lock"
 
@@ -94,6 +99,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:
+          version: "0.13.10"
           enable-cache: true
           cache-dependency-glob: "uv.lock"
 
@@ -145,6 +151,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:
+          version: "0.13.10"
           enable-cache: true
           cache-dependency-glob: "uv.lock"
 
@@ -181,6 +188,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:
+          version: "0.13.10"
           enable-cache: true
           cache-dependency-glob: "uv.lock"
 
@@ -236,6 +244,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:
+          version: "0.13.10"
           enable-cache: true
           cache-dependency-glob: "uv.lock"
 
