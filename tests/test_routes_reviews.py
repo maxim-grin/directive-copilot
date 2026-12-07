@@ -325,3 +325,5 @@ def test_reviewing_an_expired_run_is_409_and_its_checkpoint_stays_at_review(
     graph = holding(runs, saver)._graph  # noqa: SLF001
     assert graph.get_state(config).next == ("review",)
     assert runs.reviews == {}
+    expired = runs.get(1)
+    assert expired is not None and expired.status == "expired"
