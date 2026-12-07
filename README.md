@@ -222,6 +222,7 @@ make check-web         # frontend checks + generated API types up to date
 make check-infra       # Terraform validation, no cloud access
 make test-slow         # parses the real directive PDFs, about 90 s; CI runs it too
 make test-integration  # needs DATABASE_URL (local Postgres + pgvector)
+make audit             # known vulnerabilities in locked Python + npm deps
 make check-image       # build the image and smoke test it (Docker)
 make eval              # real models; costs money
 ```
