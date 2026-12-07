@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { listRuns, type RunSummary } from "../api/client";
 import { useAuth } from "../auth";
-import { STATUS_WORDS, formatCost } from "../runStatus";
+import { formatCost, statusWords } from "../runStatus";
 
 export default function QuestionsPage() {
   const { user } = useAuth();
@@ -49,7 +49,10 @@ export default function QuestionsPage() {
               <tr key={r.id}>
                 {admin && <td>{r.username}</td>}
                 <td>{r.question}</td>
-                <td>{STATUS_WORDS[r.status]}</td>
+                <td>
+                  {r.unseen && <strong>New </strong>}
+                  {statusWords(r.status, user?.role ?? "customer")}
+                </td>
                 <td>{new Date(r.created_at).toLocaleString()}</td>
                 <td>{formatCost(r.cost_usd)}</td>
                 <td>

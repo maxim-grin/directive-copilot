@@ -1,16 +1,30 @@
-import type { Run } from "./api/client";
+import type { Role, Run } from "./api/client";
 
-/** Plain words for a run's status, for pages that do not show its answer. */
-export const STATUS_WORDS: Record<Run["status"], string> = {
-  running: "Still running",
-  answered: "Answered",
-  failed: "Failed",
-  pending_review: "Waiting for review",
-  approved: "Approved",
-  edited: "Edited",
-  rejected: "Rejected",
-  expired: "Couldn't verify",
-};
+/** What a customer sees for a run that got no verified answer; never the reviewer's reason. */
+export const NOT_VERIFIED = "We couldn't verify an answer to this question.";
+
+/** Plain words for a run's status; customers get a vague word for rejected and expired. */
+export function statusWords(status: Run["status"], role: Role): string {
+  const customer = role === "customer";
+  switch (status) {
+    case "running":
+      return "Still running";
+    case "answered":
+      return "Answered";
+    case "failed":
+      return "Failed";
+    case "pending_review":
+      return "Waiting for review";
+    case "approved":
+      return "Approved";
+    case "edited":
+      return "Edited";
+    case "rejected":
+      return customer ? "Couldn't verify" : "Rejected";
+    case "expired":
+      return customer ? "Couldn't verify" : "Expired";
+  }
+}
 
 /** Formats a cost for display; `null` means the price was unknown when the run was written. */
 export function formatCost(usd: number | null): string {

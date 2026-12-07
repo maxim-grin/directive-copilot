@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { ApiError, ask, type AskResult } from "../api/client";
-import { STATUS_WORDS } from "../runStatus";
+import { useAuth } from "../auth";
+import { statusWords } from "../runStatus";
 import AnswerCard from "../AnswerCard";
 
 // Same limits as AskIn in copilot/routes/runs.py.
@@ -28,6 +29,7 @@ function failureOf(err: unknown): Failure {
 }
 
 export default function AskPage() {
+  const { user } = useAuth();
   const [question, setQuestion] = useState("");
   const valid = question.trim().length >= MIN_QUESTION;
   const [pending, setPending] = useState(false);
@@ -118,7 +120,7 @@ export default function AskPage() {
       )}
       {result && !("answer" in result) && (
         <p>
-          {STATUS_WORDS[result.status]}{" "}
+          {statusWords(result.status, user?.role ?? "customer")}{" "}
           <Link to={`/runs/${result.run_id}`}>View the run</Link>
         </p>
       )}

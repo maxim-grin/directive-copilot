@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, Navigate, Route, Routes } from "react-router";
 import { RequireRole, useAuth } from "./auth";
 import AdminUsersPage from "./pages/AdminUsersPage";
+import NoticeBanner from "./NoticeBanner";
 import AskPage from "./pages/AskPage";
 import LoginPage from "./pages/LoginPage";
 import QuestionsPage from "./pages/QuestionsPage";
@@ -63,9 +64,11 @@ const ANY: ("customer" | "reviewer" | "admin")[] = [
 ];
 
 export default function App() {
+  const { user } = useAuth();
   return (
     <>
       <Header />
+      {user?.role === "customer" && <NoticeBanner />}
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route
