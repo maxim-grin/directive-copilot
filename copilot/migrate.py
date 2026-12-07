@@ -15,6 +15,7 @@ from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 
+from copilot.checkpoint import setup_checkpointer
 from copilot.db import error_summary, get_engine
 from copilot.settings import get_settings
 
@@ -64,6 +65,9 @@ def migrate(database_url: str) -> Literal["upgraded", "ahead"]:
         )
         return "ahead"
     command.upgrade(config, "head")
+    # The library's tables follow its own versions, not Alembic's, so a new
+    # library release is applied here on every run.
+    setup_checkpointer(database_url)
     return "upgraded"
 
 
