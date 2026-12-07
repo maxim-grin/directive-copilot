@@ -97,7 +97,7 @@
   - `Pipeline.review(self, run_id: int, reviewer_id: int, decision: Decision, edited_answer: str | None, note: str | None) -> Status`: resumes with `Command(resume={...})`, tracing off; raises `NotResumable` (new, in `graph.py`) when the run has no thread, no checkpoint, or is not `pending_review`; raises `AlreadyResolved` (new) when `resolve` returns `False`.
   - Node order `grade -> hold -> review -> respond_review -> END` for held runs; `grade -> respond` otherwise.
 
-- [ ] **Step 1: Write failing tests** with `InMemorySaver`, fake judge, fake model:
+- [x] **Step 1: Write failing tests** with `InMemorySaver`, fake judge, fake model:
   - `test_a_held_ask_pauses_with_pending_review_and_usage_stored_once`
   - `test_approve_resumes_and_stores_an_approved_run_with_the_sourced_answer`
   - `test_edit_resumes_and_stores_the_reviewers_text_with_the_drafts_valid_citations`
@@ -109,10 +109,10 @@
   - `test_a_resume_with_no_checkpoint_does_not_call_the_model_or_change_the_run`
   - `test_a_new_pipeline_on_the_same_saver_resumes_a_held_run`
   - `test_a_confident_ask_still_ends_answered_without_pausing`.
-- [ ] **Step 2: Run** `uv run pytest tests/test_graph.py tests/test_graph_review.py -q`. Expected: FAIL.
-- [ ] **Step 3: Implement** per the spec's Design. `hold` calls `RunStore.finish(..., "pending_review", ...)` exactly as `_respond` does for held runs today, and `_respond` keeps only the not-held and failed branches. `review` returns only the `interrupt(...)` value into a new state key. `respond_review` maps decision to status (`approved`, `edited`, `rejected`), builds `final_answer` with `_with_sources` filtered to citations passing `grading`'s check (reuse its check; extract a small public helper there if none exists), and calls `resolve`. Update the existing `pipeline()` test helper and every `Pipeline(` caller (grep first) to pass `InMemorySaver()`.
-- [ ] **Step 4: Run** the covering tests, then `make lint test`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: pause held runs and resume on review`, then push.
+- [x] **Step 2: Run** `uv run pytest tests/test_graph.py tests/test_graph_review.py -q`. Expected: FAIL.
+- [x] **Step 3: Implement** per the spec's Design. `hold` calls `RunStore.finish(..., "pending_review", ...)` exactly as `_respond` does for held runs today, and `_respond` keeps only the not-held and failed branches. `review` returns only the `interrupt(...)` value into a new state key. `respond_review` maps decision to status (`approved`, `edited`, `rejected`), builds `final_answer` with `_with_sources` filtered to citations passing `grading`'s check (reuse its check; extract a small public helper there if none exists), and calls `resolve`. Update the existing `pipeline()` test helper and every `Pipeline(` caller (grep first) to pass `InMemorySaver()`.
+- [x] **Step 4: Run** the covering tests, then `make lint test`. Expected: PASS.
+- [x] **Step 5: Commit** `feat: pause held runs and resume on review`, then push.
 
 ### Task 4: Review API, release rules and run page
 
