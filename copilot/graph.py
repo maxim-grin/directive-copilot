@@ -332,10 +332,14 @@ class Pipeline:
         tracker: UsageTracker = config["configurable"]["tracker"]
         draft, graded = state["draft"], state["grade"]
         assert draft is not None and graded is not None
+        stored = draft.model_dump()
+        # The queue shows validity, but the chunk text is not in ``runs``.
+        for cited, shown in zip(draft.citations, stored["citations"], strict=True):
+            shown["valid"] = citation_is_valid(cited, state["chunks"])
         self._runs.finish(
             state["run_id"],
             "pending_review",
-            draft.model_dump(),
+            stored,
             None,
             [*tracker.rows, *graded.usage],
             graded.as_json(),

@@ -256,3 +256,18 @@ def test_judge_usage_is_stored_once_with_the_hold_and_unchanged_by_review(
     ]
     asking.review(run_id, 1, "approve", None, None)
     assert stored(runs, run_id).usage == before.usage
+
+
+def test_a_held_draft_stores_each_citations_validity(runs: FakeRunStore) -> None:
+    model = FakeChatModel(replies=[reply(chunk_id=999)])
+    run_id = build(runs, model, InMemorySaver()).ask(1, QUESTION)
+    draft = stored(runs, run_id).draft
+    assert draft is not None
+    assert draft["citations"] == [
+        {"chunk_id": 999, "quote": "Noise limits", "valid": False}
+    ]
+    _, ok_id = held(runs)
+    ok = stored(runs, ok_id).draft
+    assert ok is not None
+    assert [c["valid"] for c in ok["citations"]] == [True]
+    assert ok["answer"] == "038 does."
