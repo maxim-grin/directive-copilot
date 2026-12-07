@@ -1,7 +1,8 @@
 # USD per 1M tokens, keyed by the model name a reply reports. The gateway
 # reports its alias, so repointing an alias means editing this file.
 
-# openai/gpt-6-luna, list price on 2026-12-05.
+# openai/gpt-6-luna, list price on 2026-12-05 up to 272K input tokens (above
+# that the whole request costs input 0.20, output 0.75; a prompt is six chunks).
 chat: {input: 0.10, output: 0.50}
 # Claude Haiku 5.5, list price on 2026-12-07 for prompts up to 100,000 tokens
 # (above that: input 0.50, output 2.50). A judge prompt is a chunk or two, far
