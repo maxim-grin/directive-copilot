@@ -1,17 +1,25 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router";
-import { ApiError, getRun, type Run } from "../api/client";
+import { ApiError, getRun, markSeen, type Run } from "../api/client";
+import { useAuth } from "../auth";
 import AnswerCard from "../AnswerCard";
-import { STATUS_WORDS } from "../runStatus";
+import { NOT_VERIFIED, statusWords } from "../runStatus";
 
 // Tagged with the id it was fetched for, so a previous route's result is never shown.
 // Statuses whose answer the asker may see.
 const RELEASED: Run["status"][] = ["answered", "approved", "edited"];
 
+// Statuses a review or the sweep settled; opening one clears its notice.
+const OUTCOMES: Run["status"][] = ["approved", "edited", "rejected", "expired"];
+
+const NOT_VERIFIED_STATUSES: Run["status"][] = ["rejected", "expired"];
+
 type Loaded = { id: string; run?: Run; error?: string };
 
 export default function RunPage() {
   const { id = "" } = useParams();
+  const { user } = useAuth();
+  const role = user?.role ?? "customer";
   const [loaded, setLoaded] = useState<Loaded | null>(null);
 
   useEffect(() => {
@@ -19,7 +27,13 @@ export default function RunPage() {
     let current = true;
     getRun(Number(id))
       .then((run) => {
-        if (current) setLoaded({ id, run });
+        if (!current) return;
+        setLoaded({ id, run });
+        // Idempotent, so StrictMode's second effect is harmless; the banner is only
+        // a convenience, so a failed mark is dropped.
+        if (role === "customer" && OUTCOMES.includes(run.status)) {
+          markSeen(run.id).catch(() => {});
+        }
       })
       .catch((err: unknown) => {
         if (!current) return;
@@ -29,7 +43,7 @@ export default function RunPage() {
     return () => {
       current = false;
     };
-  }, [id]);
+  }, [id, role]);
 
   const shown = loaded?.id === id ? loaded : null;
   if (!shown) return <p role="status">Loading…</p>;
@@ -48,7 +62,11 @@ export default function RunPage() {
           cost={run.cost}
         />
       ) : (
-        <p>{STATUS_WORDS[run.status]}</p>
+        <p>
+          {role === "customer" && NOT_VERIFIED_STATUSES.includes(run.status)
+            ? NOT_VERIFIED
+            : statusWords(run.status, role)}
+        </p>
       )}
     </main>
   );

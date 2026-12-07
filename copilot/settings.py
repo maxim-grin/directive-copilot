@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     confidence_threshold: float = Field(default=0.5, ge=0, le=1)
     # Caps what asking can spend, across all users.
     asks_per_hour: PositiveInt = 60
+    # How long a run may wait for review before it expires.
+    review_ttl_hours: PositiveInt = 72
 
     auth_secret: SecretStr | None = None
     admin_username: str | None = None

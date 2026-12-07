@@ -12,6 +12,7 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
+from alembic import command
 from alembic.config import Config
 from conftest import execute_on_server, rows
 from sqlalchemy import URL, make_url, text
@@ -93,7 +94,7 @@ def test_migrate_on_an_empty_database_creates_the_vector_extension(
     assert vector_extension(database) == []
     assert migrate(database) == "upgraded"
     assert len(vector_extension(database)) == 1
-    assert versions(database) == ["0006"]
+    assert versions(database) == ["0007"]
 
 
 def test_migrate_twice_changes_nothing(
@@ -105,7 +106,7 @@ def test_migrate_twice_changes_nothing(
         assert migrate(database) == "upgraded"
     assert "Running upgrade" not in caplog.text
     assert vector_extension(database) == before
-    assert versions(database) == ["0006"]
+    assert versions(database) == ["0007"]
 
 
 def test_migrate_exits_zero_and_warns_when_the_database_is_ahead(
@@ -145,7 +146,7 @@ def test_the_alembic_command_line_migrates_database_url(database: str) -> None:
     # From the repository root, where alembic.ini is.
     result = run_python("-m", "alembic", "upgrade", "head", cwd=ROOT)
     assert result.returncode == 0, result.stderr
-    assert versions(database) == ["0006"]
+    assert versions(database) == ["0007"]
 
 
 # None leaves the command its own timeout; a value set by the operator is kept.
@@ -216,7 +217,7 @@ def test_migrate_fails_when_the_image_has_no_revisions(
     monkeypatch.setattr("copilot.migrate.alembic_config", broken_config)
     assert main() != 0
     assert "no migration revisions" in caplog.text
-    assert versions(database) == ["0006"]
+    assert versions(database) == ["0007"]
 
 
 def test_migrate_fails_when_only_some_of_the_database_heads_are_known(
@@ -226,7 +227,7 @@ def test_migrate_fails_when_only_some_of_the_database_heads_are_known(
     with get_engine(database).begin() as connection:
         connection.execute(text("INSERT INTO alembic_version VALUES ('zzz999')"))
     assert main() != 0
-    assert sorted(versions(database)) == ["0006", "zzz999"]
+    assert sorted(versions(database)) == ["0007", "zzz999"]
 
 
 def test_migrate_sizes_the_embedding_column_from_embed_dim(
@@ -316,3 +317,98 @@ def test_the_reviews_table_allows_one_review_per_run(database: str) -> None:
         connection.execute(insert)
     with pytest.raises(IntegrityError), get_engine(database).begin() as connection:
         connection.execute(insert)
+
+
+def test_the_migration_adds_expired_and_seen_at(database: str) -> None:
+    migrate(database)
+    with get_engine(database).begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO users (username, password_hash, role)"
+                " VALUES ('carol', 'x', 'customer')"
+            )
+        )
+        connection.execute(text("INSERT INTO questions (text) VALUES ('q')"))
+        connection.execute(
+            text(
+                "INSERT INTO runs (question_id, user_id, thread_id, status, profile)"
+                " VALUES (1, 1, gen_random_uuid(), 'expired', 'p')"
+            )
+        )
+        seen = connection.scalar(text("SELECT seen_at FROM runs"))
+    assert seen is None
+    with pytest.raises(IntegrityError), get_engine(database).begin() as connection:
+        connection.execute(text("UPDATE runs SET status = 'bogus'"))
+
+
+def test_downgrading_0007_turns_expired_runs_into_failed_ones(database: str) -> None:
+    migrate(database)
+    with get_engine(database).begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO users (username, password_hash, role)"
+                " VALUES ('carol', 'x', 'customer')"
+            )
+        )
+        connection.execute(text("INSERT INTO questions (text) VALUES ('q')"))
+        connection.execute(
+            text(
+                "INSERT INTO runs (question_id, user_id, thread_id, status, profile)"
+                " VALUES (1, 1, gen_random_uuid(), 'expired', 'p')"
+            )
+        )
+    command.downgrade(alembic_config(database), "0006")
+    with get_engine(database).connect() as connection:
+        assert rows(connection, "SELECT status FROM runs") == ["failed"]
+        assert (
+            rows(
+                connection,
+                "SELECT column_name FROM information_schema.columns"
+                " WHERE table_name = 'runs' AND column_name = 'seen_at'",
+            )
+            == []
+        )
+
+
+def test_upgrading_to_0007_marks_past_outcomes_seen_and_nothing_else(
+    database: str,
+) -> None:
+    command.upgrade(alembic_config(database), "0006")
+    statuses = [
+        "approved",
+        "edited",
+        "rejected",
+        "pending_review",
+        "answered",
+        "failed",
+    ]
+    with get_engine(database).begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO users (username, password_hash, role)"
+                " VALUES ('carol', 'x', 'customer')"
+            )
+        )
+        connection.execute(text("INSERT INTO questions (text) VALUES ('q')"))
+        for status in statuses:
+            connection.execute(
+                text(
+                    "INSERT INTO runs (question_id, user_id, thread_id, status,"
+                    " profile) VALUES (1, 1, gen_random_uuid(), :status, 'p')"
+                ),
+                {"status": status},
+            )
+    migrate(database)
+    with get_engine(database).connect() as connection:
+        seen = {
+            row.status: row.seen_at is not None
+            for row in connection.execute(text("SELECT status, seen_at FROM runs"))
+        }
+    assert seen == {
+        "approved": True,
+        "edited": True,
+        "rejected": True,
+        "pending_review": False,
+        "answered": False,
+        "failed": False,
+    }

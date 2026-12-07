@@ -40,3 +40,4 @@ record accepts an edit to its Status line and nothing else.
 | [0011](0011-accounts-built-in-the-app.md) | Accounts built in the app from pwdlib and PyJWT, not an identity provider or fastapi-users | Accepted |
 | [0012](0012-english-only-questions-and-answers.md) | English only, enforced by a bundled fastText detector before any model call | Accepted |
 | [0013](0013-human-review-uses-a-langgraph-checkpointer.md) | Human review resumes from a LangGraph Postgres checkpointer | Accepted |
+| [0014](0014-unreviewed-runs-expire.md) | Held runs nobody reviews expire after a TTL, swept by the cleaner loop | Accepted |
