@@ -368,15 +368,27 @@ class SqlRunStore:
         Return ``False`` only for an unknown run or another user's.
         """
         with get_engine(self._url).begin() as connection:
-            # COALESCE, not a WHERE on seen_at: a repeat still matches the row.
-            result = connection.execute(
+            # COALESCE keeps the first mark on a repeat. Only outcomes get one: a
+            # mark on a held run would hide its later outcome from the notice.
+            marked = connection.execute(
                 text(
                     "UPDATE runs SET seen_at = COALESCE(seen_at, now())"
                     " WHERE id = :run_id AND user_id = :user_id"
+                    " AND status = ANY(:statuses)"
                 ),
+                {
+                    "run_id": run_id,
+                    "user_id": user_id,
+                    "statuses": list(OUTCOME_STATUSES),
+                },
+            )
+            if marked.rowcount:
+                return True
+            owned = connection.scalar(
+                text("SELECT 1 FROM runs WHERE id = :run_id AND user_id = :user_id"),
                 {"run_id": run_id, "user_id": user_id},
             )
-        return result.rowcount == 1
+        return owned is not None
 
     def thread_id(self, run_id: int) -> UUID | None:
         """Return the run's graph thread id, or ``None`` for an unknown run."""

@@ -581,3 +581,16 @@ def test_an_expired_runs_detail_releases_no_answer(
     run_id = outcome(runs, 1, "expired")
     body = logged_in(app, "alice").get(f"/api/runs/{run_id}").json()
     assert (body["status"], body["answer"], body["citations"]) == ("expired", None, [])
+
+
+def test_seen_on_a_held_run_is_204_and_keeps_its_later_outcome_unseen(
+    app: Any, runs: FakeRunStore
+) -> None:
+    run_id = runs.start(1, QUESTION, uuid4(), "test", 60)
+    runs.finish(run_id, "pending_review", {"answer": "x", "citations": []}, None, ())
+    alice = logged_in(app, "alice")
+    assert alice.post(f"/api/runs/{run_id}/seen").status_code == 204
+    held = runs.get(run_id)
+    assert held is not None and held.seen_at is None
+    runs.resolve(run_id, 2, "approve", None, None, "approved", {})
+    assert [run.id for run in runs.unseen(1)] == [run_id]

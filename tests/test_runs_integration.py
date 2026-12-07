@@ -420,3 +420,14 @@ def test_mark_seen_is_idempotent_and_false_for_another_users_run(
     assert store.mark_seen(run_id, user_id)
     again = store.get(run_id)
     assert again is not None and again.seen_at == first.seen_at
+
+
+def test_mark_seen_on_a_held_run_is_a_true_no_op_until_it_has_an_outcome(
+    store: SqlRunStore, user_id: int
+) -> None:
+    run_id = hold(store, user_id)
+    assert store.mark_seen(run_id, user_id)
+    held = store.get(run_id)
+    assert held is not None and held.seen_at is None
+    store.resolve(run_id, user_id, "approve", None, None, "approved", {})
+    assert [run.id for run in store.unseen(user_id)] == [run_id]

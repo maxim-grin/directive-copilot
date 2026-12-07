@@ -157,7 +157,7 @@ class FakeRunStore:
         run = self._runs.get(run_id)
         if run is None or run.user_id != user_id:
             return False
-        if run.seen_at is None:
+        if run.seen_at is None and run.status in OUTCOME_STATUSES:
             self._runs[run_id] = replace(run, seen_at=self.now)
         return True
 
