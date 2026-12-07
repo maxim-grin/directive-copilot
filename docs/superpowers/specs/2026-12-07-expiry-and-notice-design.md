@@ -75,8 +75,8 @@ password, as now. `REVIEW_TTL_HOURS` is a `PositiveInt` setting.
 `approved`, `edited`, `rejected` and `expired`; a normal `answered` run never
 raises a notice.
 - `GET /api/runs?unseen=true` (customer): the caller's own runs in those
-  statuses with `seen_at` null, newest first; any other role gets an empty
-  list.
+  statuses with `seen_at` null, newest first; an admin gets an empty
+  list, and a reviewer keeps the 403 `/api/runs` already gives them.
 - `POST /api/runs/{run_id}/seen`: the owner only (another's id is 404, as
   `get_run`); sets `seen_at = now()` where null and returns 204; repeating it
   is a no-op.
@@ -123,7 +123,7 @@ failed, running and young held ones; the sweep and `resolve` racing on one run
 leave one winner; `pending()` returns oldest first with equal timestamps broken
 by id. Unit (fake store, API): `unseen=true` lists only the caller's four
 statuses with null `seen_at`; `seen` marks and is idempotent; another user's
-id is 404; reviewers and admins get an empty list; the status words differ by role (customer: both "Couldn't verify"; admin: "Rejected", "Expired"); no customer response holds
+id is 404; an admin gets an empty list and a reviewer 403; the status words differ by role (customer: both "Couldn't verify"; admin: "Rejected", "Expired"); no customer response holds
 the note; an expired run's detail releases no answer; a review of an expired
 run is 409; `expire_loop` runs both sweeps and survives one failing. Web:
 type-check and build; the banner shows on load and after navigation and
