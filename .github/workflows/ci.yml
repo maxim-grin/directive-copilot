@@ -79,9 +79,9 @@ jobs:
 
       # Unit tests with a fake LLM and fake judge: no DB, no API keys, no
       # network (pytest's defaults in pyproject.toml).
-      # -v lists every test; --durations shows the slowest, hiding any under 0.5 s.
+      # -v lists every test; --durations=0 lists every test's time (pytest hides those under 5 ms).
       - name: Run tests
-        run: make test PYTEST_ARGS="-v --durations=20 --durations-min=0.5"
+        run: make test PYTEST_ARGS="-v --durations=0"
 
   # The real-PDF tests, in parallel with test-fast so they add no wall time.
   test-slow:
@@ -106,7 +106,7 @@ jobs:
         run: uv sync --group dev
 
       - name: Run the real-PDF tests
-        run: make test-slow PYTEST_ARGS="-v --durations=20 --durations-min=0.5"
+        run: make test-slow PYTEST_ARGS="-v --durations=0"
 
   # Tags are in the condition because a skipped test-integration would also
   # skip `image`, which needs it.
