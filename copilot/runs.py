@@ -21,7 +21,10 @@ Status = Literal[
     "approved",
     "edited",
     "rejected",
+    "expired",
 ]
+# Statuses a run reaches by leaving review; a customer is told of each once.
+OUTCOME_STATUSES: tuple[Status, ...] = ("approved", "edited", "rejected", "expired")
 Decision = Literal["approve", "edit", "reject"]
 # A run still "running" after this long lost its process and will not finish.
 STALE_AFTER = timedelta(minutes=10)
@@ -54,6 +57,7 @@ class Run:
     created_at: datetime
     usage: tuple[UsageRow, ...]
     grade: dict[str, Any] | None = None
+    seen_at: datetime | None = None
 
     @property
     def cost_usd(self) -> Decimal | None:
@@ -130,8 +134,23 @@ class RunStore(Protocol):
         """
         ...
 
+    def expire_unreviewed(self, ttl: timedelta) -> int:
+        """Expire ``pending_review`` runs older than ``ttl``; return how many."""
+        ...
+
     def pending(self) -> list[Run]:
         """Return ``pending_review`` runs, oldest first."""
+        ...
+
+    def unseen(self, user_id: int) -> list[Run]:
+        """Return the user's outcome runs not yet marked seen, newest first."""
+        ...
+
+    def mark_seen(self, run_id: int, user_id: int) -> bool:
+        """Mark the user's run seen, keeping an earlier mark.
+
+        Return ``False`` only for an unknown run or another user's.
+        """
         ...
 
     def thread_id(self, run_id: int) -> UUID | None:
@@ -318,9 +337,46 @@ class SqlRunStore:
             return False
         return True
 
+    def expire_unreviewed(self, ttl: timedelta) -> int:
+        """Expire ``pending_review`` runs older than ``ttl``; return how many."""
+        with get_engine(self._url).begin() as connection:
+            # Same guard as resolve: a reviewer and the sweep cannot both win.
+            result = connection.execute(
+                text(
+                    "UPDATE runs SET status = 'expired', resolved_at = now()"
+                    " WHERE status = 'pending_review'"
+                    " AND created_at < now() - :ttl"
+                ),
+                {"ttl": ttl},
+            )
+        return result.rowcount
+
     def pending(self) -> list[Run]:
         """Return ``pending_review`` runs, oldest first."""
-        return self._select(["r.status = 'pending_review'"], {})[::-1]
+        return self._select(["r.status = 'pending_review'"], {}, "r.created_at, r.id")
+
+    def unseen(self, user_id: int) -> list[Run]:
+        """Return the user's outcome runs not yet marked seen, newest first."""
+        return self._select(
+            ["r.user_id = :user_id", "r.status = ANY(:statuses)", "r.seen_at IS NULL"],
+            {"user_id": user_id, "statuses": list(OUTCOME_STATUSES)},
+        )
+
+    def mark_seen(self, run_id: int, user_id: int) -> bool:
+        """Mark the user's run seen, keeping an earlier mark.
+
+        Return ``False`` only for an unknown run or another user's.
+        """
+        with get_engine(self._url).begin() as connection:
+            # COALESCE, not a WHERE on seen_at: a repeat still matches the row.
+            result = connection.execute(
+                text(
+                    "UPDATE runs SET seen_at = COALESCE(seen_at, now())"
+                    " WHERE id = :run_id AND user_id = :user_id"
+                ),
+                {"run_id": run_id, "user_id": user_id},
+            )
+        return result.rowcount == 1
 
     def thread_id(self, run_id: int) -> UUID | None:
         """Return the run's graph thread id, or ``None`` for an unknown run."""
@@ -331,18 +387,24 @@ class SqlRunStore:
             )
         return found
 
-    def _select(self, conditions: list[str], params: dict[str, object]) -> list[Run]:
-        """Return the runs matching every condition, newest first, with usage."""
+    def _select(
+        self,
+        conditions: list[str],
+        params: dict[str, object],
+        order: str = "r.created_at DESC, r.id DESC",
+    ) -> list[Run]:
+        """Return the runs matching every condition, with usage; newest first."""
         where = f" WHERE {' AND '.join(conditions)}" if conditions else ""
         with get_engine(self._url).connect() as connection:
             runs = (
                 connection.execute(
                     text(
                         "SELECT r.id, r.user_id, u.username, q.text AS question,"
-                        " r.status, r.draft, r.final_answer, r.created_at, r.grade"
+                        " r.status, r.draft, r.final_answer, r.created_at, r.grade,"
+                        " r.seen_at"
                         " FROM runs r JOIN users u ON u.id = r.user_id"
                         " JOIN questions q ON q.id = r.question_id"
-                        f"{where} ORDER BY r.created_at DESC, r.id DESC"
+                        f"{where} ORDER BY {order}"
                     ),
                     params,
                 )

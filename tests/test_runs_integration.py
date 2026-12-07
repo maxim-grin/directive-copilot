@@ -2,6 +2,7 @@
 
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from decimal import Decimal
 from uuid import uuid4
 
@@ -310,3 +311,112 @@ def test_failing_a_held_run_with_no_usage_keeps_its_rows_draft_and_grade(
     assert run is not None
     assert (run.status, run.draft, run.grade) == ("failed", draft, grade)
     assert len(run.usage) == 1
+
+
+def test_expire_unreviewed_expires_only_held_runs_older_than_the_ttl(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    old, young = hold(store, user_id), hold(store, user_id)
+    running = start(store, user_id)
+    failed = start(store, user_id)
+    store.finish(failed, "failed", None, None, [])
+    answered = start(store, user_id)
+    store.finish(answered, "answered", None, None, [])
+    approved = hold(store, user_id)
+    store.resolve(approved, user_id, "approve", None, None, "approved", {})
+    for run_id in (old, running, failed, answered, approved):
+        backdate(database, run_id, 61)
+    backdate(database, young, 59)
+    assert store.expire_unreviewed(timedelta(hours=1)) == 1
+    statuses = {run.id: run.status for run in store.newest()}
+    assert statuses == {
+        old: "expired",
+        young: "pending_review",
+        running: "running",
+        failed: "failed",
+        answered: "answered",
+        approved: "approved",
+    }
+    with get_engine(database).connect() as connection:
+        resolved = connection.scalar(
+            text("SELECT resolved_at FROM runs WHERE id = :id"), {"id": old}
+        )
+    assert resolved is not None
+
+
+def test_the_sweep_and_resolve_racing_on_one_run_leave_one_winner(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    run_id = hold(store, user_id)
+    backdate(database, run_id, 120)
+    barrier = threading.Barrier(2)
+
+    def sweep() -> bool:
+        barrier.wait()
+        return store.expire_unreviewed(timedelta(hours=1)) == 1
+
+    def review() -> bool:
+        barrier.wait()
+        return store.resolve(run_id, user_id, "approve", None, None, "approved", {})
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        swept, reviewed = pool.submit(sweep), pool.submit(review)
+        outcomes = (swept.result(), reviewed.result())
+    assert sorted(outcomes) == [False, True]
+    run = store.get(run_id)
+    assert run is not None
+    assert run.status == ("expired" if outcomes[0] else "approved")
+    assert count(database, "reviews") == (0 if outcomes[0] else 1)
+
+
+def test_pending_orders_oldest_first_and_breaks_ties_by_id(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    first, second, third = (hold(store, user_id) for _ in range(3))
+    with get_engine(database).begin() as connection:
+        connection.execute(text("UPDATE runs SET created_at = '2026-01-01'"))
+        connection.execute(
+            text("UPDATE runs SET created_at = '2025-01-01' WHERE id = :id"),
+            {"id": third},
+        )
+    assert [run.id for run in store.pending()] == [third, first, second]
+
+
+def test_unseen_lists_only_the_users_outcomes_with_null_seen_at_newest_first(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    bob = SqlUserStore(database).create("bob", "customer", "hash").id
+    held = hold(store, user_id)
+    answered = start(store, user_id)
+    store.finish(answered, "answered", None, None, [])
+    approved, rejected, expiring, seen = (hold(store, user_id) for _ in range(4))
+    store.resolve(approved, user_id, "approve", None, None, "approved", {})
+    store.resolve(rejected, user_id, "reject", None, None, "rejected", None)
+    store.resolve(seen, user_id, "approve", None, None, "approved", {})
+    assert store.mark_seen(seen, user_id)
+    others = hold(store, bob)
+    store.resolve(others, user_id, "approve", None, None, "approved", {})
+    backdate(database, expiring, 120)
+    assert store.expire_unreviewed(timedelta(hours=1)) == 1
+    unseen = store.unseen(user_id)
+    assert held not in [run.id for run in unseen]
+    assert [run.id for run in unseen] == [rejected, approved, expiring]
+    assert (unseen[0].username, unseen[0].seen_at) == ("alice", None)
+
+
+def test_mark_seen_is_idempotent_and_false_for_another_users_run(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    bob = SqlUserStore(database).create("bob", "customer", "hash").id
+    run_id = hold(store, user_id)
+    store.resolve(run_id, user_id, "approve", None, None, "approved", {})
+    assert not store.mark_seen(run_id, bob)
+    assert not store.mark_seen(999, user_id)
+    before = store.get(run_id)
+    assert before is not None and before.seen_at is None
+    assert store.mark_seen(run_id, user_id)
+    first = store.get(run_id)
+    assert first is not None and first.seen_at is not None
+    assert store.mark_seen(run_id, user_id)
+    again = store.get(run_id)
+    assert again is not None and again.seen_at == first.seen_at
