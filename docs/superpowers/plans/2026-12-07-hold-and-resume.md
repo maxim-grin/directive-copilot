@@ -78,11 +78,11 @@
   - `pending(self) -> list[Run]`: `pending_review` runs, oldest first.
   - `thread_id(self, run_id: int) -> UUID | None`.
 
-- [ ] **Step 1: Write failing integration tests:** `test_resolve_stores_the_review_and_the_outcome_together`, `test_resolve_on_a_run_that_is_not_pending_returns_false_and_writes_nothing`, `test_two_resolves_of_one_run_leave_one_review_and_one_winner` (two threads), `test_pending_lists_only_pending_review_runs_oldest_first`, `test_thread_id_returns_the_stored_id_or_none`.
-- [ ] **Step 2: Run** `uv run pytest -m integration tests/test_runs_integration.py -q` against a local database. Expected: FAIL.
-- [ ] **Step 3: Implement** the three methods with SQL text like `finish`; the unique `reviews.run_id` is a second guard, caught as `False`. `FakeRunStore` mirrors the behaviour, including the guard.
-- [ ] **Step 4: Run** the integration tests and `make lint test`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: resolve held runs in the run store`, then push.
+- [x] **Step 1: Write failing integration tests:** `test_resolve_stores_the_review_and_the_outcome_together`, `test_resolve_on_a_run_that_is_not_pending_returns_false_and_writes_nothing`, `test_two_resolves_of_one_run_leave_one_review_and_one_winner` (two threads), `test_pending_lists_only_pending_review_runs_oldest_first`, `test_thread_id_returns_the_stored_id_or_none`.
+- [x] **Step 2: Run** `uv run pytest -m integration tests/test_runs_integration.py -q` against a local database. Expected: FAIL.
+- [x] **Step 3: Implement** the three methods with SQL text like `finish`; the unique `reviews.run_id` is a second guard, caught as `False`. `FakeRunStore` mirrors the behaviour, including the guard.
+- [x] **Step 4: Run** the integration tests and `make lint test`. Expected: PASS.
+- [x] **Step 5: Commit** `feat: resolve held runs in the run store`, then push.
 
 ### Task 3: Graph pause and resume
 
