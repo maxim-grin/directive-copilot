@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { listUnseen, markSeen, type RunSummary } from "./api/client";
 import { NOT_VERIFIED } from "./runStatus";
+
+const answered = (r: RunSummary) =>
+  r.status === "approved" || r.status === "edited";
 
 /**
  * Lists unseen review outcomes for a customer. Every failure is swallowed: this is
@@ -10,13 +13,15 @@ import { NOT_VERIFIED } from "./runStatus";
 export default function NoticeBanner() {
   const { pathname } = useLocation();
   const [runs, setRuns] = useState<RunSummary[]>([]);
+  // Ids dismissed this session, so a fetch in flight at Dismiss cannot bring them back.
+  const dismissed = useRef(new Set<number>());
 
   useEffect(() => {
     // Ignore a result that arrives after a newer navigation.
     let current = true;
     listUnseen()
       .then((next) => {
-        if (current) setRuns(next);
+        if (current) setRuns(next.filter((r) => !dismissed.current.has(r.id)));
       })
       .catch(() => {});
     return () => {
@@ -24,26 +29,32 @@ export default function NoticeBanner() {
     };
   }, [pathname]);
 
-  if (runs.length === 0) return null;
+  // The run being viewed marks itself seen; its notice would only repeat the page.
+  const open = /^\/runs\/(\d+)$/.exec(pathname)?.[1];
+  const shown = runs.filter((r) => String(r.id) !== open);
+  if (shown.length === 0) return null;
 
   function dismiss() {
-    void Promise.allSettled(runs.map((r) => markSeen(r.id)));
+    shown.forEach((r) => dismissed.current.add(r.id));
+    void Promise.allSettled(shown.map((r) => markSeen(r.id)));
     setRuns([]);
   }
 
   return (
     <div role="status">
       <ul>
-        {runs.map((r) => (
+        {shown.map((r) => (
           <li key={r.id}>
-            {r.status === "approved" || r.status === "edited" ? (
+            {answered(r) ? (
               <>Your question &quot;{r.question}&quot; has an answer.</>
             ) : (
               <>
                 {NOT_VERIFIED} (&quot;{r.question}&quot;)
               </>
             )}{" "}
-            <Link to={`/runs/${r.id}`}>View</Link>
+            <Link to={`/runs/${r.id}`}>
+              {answered(r) ? "View answer" : "View question"}
+            </Link>
           </li>
         ))}
       </ul>
