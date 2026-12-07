@@ -7,6 +7,7 @@ unit tested; `main()` shells out and needs the network.
 import json
 import subprocess
 import sys
+import tempfile
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -89,7 +90,7 @@ def npm_blocking(report: dict[str, Any], ignored: set[str]) -> list[str]:
 def _audit_python(ignored: list[str]) -> bool:
     """Run pip-audit over the exported lock; True when clean."""
     export = subprocess.run(
-        ["uv", "export", "--locked", "--no-emit-project"],
+        ["uv", "export", "--locked", "--no-emit-project", "--no-hashes"],
         capture_output=True,
         text=True,
         check=False,
@@ -97,12 +98,14 @@ def _audit_python(ignored: list[str]) -> bool:
     if export.returncode != 0:
         print(export.stderr)  # noqa: T201
         return False
-    cmd = ["pip-audit", "-r", "-", "--no-deps", "--disable-pip"]
-    for vuln_id in ignored:
-        cmd += ["--ignore-vuln", vuln_id]
-    return (
-        subprocess.run(cmd, input=export.stdout, text=True, check=False).returncode == 0
-    )
+    # pip-audit 2.10 rejects `-r -` (stdin) as an invalid requirements input.
+    with tempfile.TemporaryDirectory() as tmp:
+        req = Path(tmp) / "requirements.txt"
+        req.write_text(export.stdout)
+        cmd = ["pip-audit", "-r", str(req), "--no-deps", "--disable-pip"]
+        for vuln_id in ignored:
+            cmd += ["--ignore-vuln", vuln_id]
+        return subprocess.run(cmd, check=False).returncode == 0
 
 
 def _audit_npm(ignored: set[str]) -> bool:

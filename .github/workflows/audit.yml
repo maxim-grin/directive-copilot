@@ -1,0 +1,48 @@
+name: Audit
+
+on:
+  pull_request:
+  schedule:
+    # Mondays 06:00 UTC: new advisories land without any code change.
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+
+env:
+  UV_LOCKED: "1"
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.10"
+          enable-cache: true
+          cache-dependency-glob: "uv.lock"
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies
+        run: uv sync --group dev
+
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Audit dependencies
+        run: make audit
