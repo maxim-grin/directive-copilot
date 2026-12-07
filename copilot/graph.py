@@ -11,13 +11,15 @@ from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_core.utils.function_calling import convert_to_openai_function
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
 from langsmith import tracing_context
 from pydantic import BaseModel, ValidationError
 
-from copilot.grading import Grade, grade
+from copilot.grading import Grade, citation_is_valid, grade
 from copilot.judges.base import Judge, JudgeError
-from copilot.runs import RunStore, UsageRow
+from copilot.runs import Decision, RunStore, Status, UsageRow
 from copilot.search import Passage
 from copilot.usage import Price, UsageTracker
 
@@ -66,6 +68,14 @@ class AskFailed(Exception):
         self.run_id = run_id
 
 
+class NotResumable(Exception):
+    """The run has no paused graph waiting for a review."""
+
+
+class AlreadyResolved(Exception):
+    """Another review resolved the run first."""
+
+
 class State(TypedDict):
     """What the graph's nodes pass on; ``draft`` is ``None`` without a valid one."""
 
@@ -74,6 +84,7 @@ class State(TypedDict):
     draft: Draft | None
     grade: Grade | None
     run_id: int
+    outcome: dict[str, Any] | None
 
 
 class Pipeline:
@@ -89,10 +100,12 @@ class Pipeline:
         per_hour: int,
         judge: Judge,
         threshold: float,
+        saver: BaseCheckpointSaver[Any],
     ) -> None:
         """Compile the graph; at most ``per_hour`` runs may start in an hour.
 
-        Answers graded below ``threshold`` by ``judge`` are held for review.
+        Answers graded below ``threshold`` by ``judge`` are held for review: the
+        graph pauses at ``review`` with its state kept in ``saver``.
         """
         self._judge = judge
         self._threshold = threshold
@@ -114,12 +127,20 @@ class Pipeline:
         graph.add_node("answer", self._answer)
         graph.add_node("grade", self._grade)
         graph.add_node("respond", self._respond)
+        graph.add_node("hold", self._hold)
+        graph.add_node("review", self._review)
+        graph.add_node("respond_review", self._respond_review)
         graph.add_edge(START, "retrieve")
         graph.add_edge("retrieve", "answer")
         graph.add_edge("answer", "grade")
-        graph.add_edge("grade", "respond")
+        graph.add_conditional_edges(
+            "grade", self._route, {"hold": "hold", "respond": "respond"}
+        )
+        graph.add_edge("hold", "review")
+        graph.add_edge("review", "respond_review")
+        graph.add_edge("respond_review", END)
         graph.add_edge("respond", END)
-        self._graph = graph.compile()
+        self._graph = graph.compile(checkpointer=saver)
 
     def ask(self, user_id: int, question: str) -> int:
         """Store a run, answer the question and return the run's id.
@@ -129,8 +150,9 @@ class Pipeline:
         propagate.
         """
         # The run goes in first: it is what the cap counts.
+        thread_id = uuid4()
         run_id = self._runs.start(
-            user_id, question, uuid4(), self._profile, self._per_hour
+            user_id, question, thread_id, self._profile, self._per_hour
         )
         tracker = UsageTracker(self._prices)
         try:
@@ -144,10 +166,16 @@ class Pipeline:
                         "draft": None,
                         "grade": None,
                         "run_id": run_id,
+                        "outcome": None,
                     },
                     # No graph-level callback: LangChain would inherit it into the
                     # judge's model calls and record them twice, as answers.
-                    config={"configurable": {"tracker": tracker}},
+                    config={
+                        "configurable": {
+                            "tracker": tracker,
+                            "thread_id": str(thread_id),
+                        }
+                    },
                 )
         except Exception as exc:
             # A judge that failed after paid calls still owes their cost.
@@ -158,6 +186,41 @@ class Pipeline:
         if state["draft"] is None:
             raise AskFailed(run_id)
         return run_id
+
+    def review(
+        self,
+        run_id: int,
+        reviewer_id: int,
+        decision: Decision,
+        edited_answer: str | None,
+        note: str | None,
+    ) -> Status:
+        """Resume the held run with a review and return its stored status.
+
+        Raises ``ValueError`` for an edit without text, ``NotResumable`` when no
+        graph waits for this run, and ``AlreadyResolved`` when another review won.
+        A database error propagates unchanged: its text can quote the reply.
+        """
+        if decision == "edit" and not (edited_answer or "").strip():
+            raise ValueError("an edit needs the edited answer")
+        thread_id = self._runs.thread_id(run_id)
+        if thread_id is None:
+            raise NotResumable
+        config: RunnableConfig = {"configurable": {"thread_id": str(thread_id)}}
+        # Resuming an empty thread would restart the graph and call the model.
+        if not self._graph.get_state(config).next:
+            raise NotResumable
+        resume = {
+            "reviewer_id": reviewer_id,
+            "decision": decision,
+            "edited_answer": edited_answer,
+            "note": note,
+        }
+        with tracing_context(enabled=False):
+            self._graph.invoke(Command(resume=resume), config=config)
+        run = self._runs.get(run_id)
+        assert run is not None
+        return run.status
 
     def _fail(
         self,
@@ -247,15 +310,81 @@ class Pipeline:
         if draft is None or graded is None:
             self._runs.finish(state["run_id"], "failed", None, None, tracker.rows)
             return {}
-        held = graded.held
         self._runs.finish(
             state["run_id"],
-            "pending_review" if held else "answered",
+            "answered",
             draft.model_dump(),
-            None if held else _with_sources(draft, state["chunks"]),
+            _with_sources(draft, state["chunks"]),
             [*tracker.rows, *graded.usage],
             graded.as_json(),
         )
+        return {}
+
+    def _route(self, state: State) -> str:
+        """Send a held run to ``hold``, anything else to ``respond``."""
+        graded = state["grade"]
+        return "hold" if graded is not None and graded.held else "respond"
+
+    def _hold(self, state: State, config: RunnableConfig) -> dict[str, Any]:
+        """Store the run as ``pending_review`` with its draft, grade and usage."""
+        tracker: UsageTracker = config["configurable"]["tracker"]
+        draft, graded = state["draft"], state["grade"]
+        assert draft is not None and graded is not None
+        self._runs.finish(
+            state["run_id"],
+            "pending_review",
+            draft.model_dump(),
+            None,
+            [*tracker.rows, *graded.usage],
+            graded.as_json(),
+        )
+        return {}
+
+    def _review(self, state: State) -> dict[str, Any]:
+        """Pause for a reviewer; returns the resume payload.
+
+        Only the interrupt: a resume re-runs this node, so a side effect here
+        would happen twice.
+        """
+        return {"outcome": interrupt({"run_id": state["run_id"]})}
+
+    def _respond_review(self, state: State) -> dict[str, Any]:
+        """Store the reviewer's decision; ``AlreadyResolved`` if it lost the race.
+
+        Touches no usage: the tracker is gone after a resume.
+        """
+        review = state["outcome"]
+        draft = state["draft"]
+        assert review is not None and draft is not None
+        decision: Decision = review["decision"]
+        outcomes: dict[Decision, Status] = {
+            "approve": "approved",
+            "edit": "edited",
+            "reject": "rejected",
+        }
+        status = outcomes[decision]
+        final = None
+        if decision != "reject":
+            # A held draft may hold a forged citation; approving must not launder it.
+            valid = [
+                c for c in draft.citations if citation_is_valid(c, state["chunks"])
+            ]
+            released = draft.model_copy(update={"citations": valid})
+            if decision == "edit":
+                released = released.model_copy(
+                    update={"answer": review["edited_answer"]}
+                )
+            final = _with_sources(released, state["chunks"])
+        if not self._runs.resolve(
+            state["run_id"],
+            review["reviewer_id"],
+            decision,
+            review["edited_answer"],
+            review["note"],
+            status,
+            final,
+        ):
+            raise AlreadyResolved
         return {}
 
 

@@ -9,7 +9,7 @@ from copilot.judges.base import Judge, JudgeError
 from copilot.runs import UsageRow
 
 if TYPE_CHECKING:  # graph.py imports this module, so a runtime import would cycle
-    from copilot.graph import Draft
+    from copilot.graph import Citation, Draft
     from copilot.search import Passage
 
 SUPPORTED_Q = (
@@ -46,6 +46,16 @@ class Grade:
         return d
 
 
+def citation_is_valid(citation: Citation, chunks: list[Passage]) -> bool:
+    """Whether the cited chunk was retrieved and the quote is an exact substring."""
+    return any(
+        p.chunk_id == citation.chunk_id
+        and citation.quote.strip() != ""
+        and citation.quote in p.text
+        for p in chunks
+    )
+
+
 def grade(
     question: str, draft: Draft, chunks: list[Passage], judge: Judge, threshold: float
 ) -> Grade:
@@ -65,9 +75,8 @@ def grade(
         return done(True, None, None, 1.0)
     text = {c.chunk_id: c.text for c in chunks}
     cited = [text.get(c.chunk_id) for c in draft.citations]
-    if not draft.citations or any(
-        t is None or not c.quote.strip() or c.quote not in t
-        for c, t in zip(draft.citations, cited, strict=True)
+    if not draft.citations or not all(
+        citation_is_valid(c, chunks) for c in draft.citations
     ):
         return done(False, None, None, 0.0)
     # The question is hostile input: the supported call never sees it.

@@ -1,0 +1,189 @@
+"""Held runs pause in the graph and resume when a reviewer decides."""
+
+import json
+from typing import Any
+
+import pytest
+from fake_runs import FakeRunStore
+from fake_users import FakeUserStore
+from langgraph.checkpoint.memory import InMemorySaver
+from test_graph import PASSAGE, PRICES, QUESTION, RecordingModel, reply, stored
+
+from copilot.graph import AlreadyResolved, NotResumable, Pipeline
+from copilot.judges.fake import FakeJudge
+from copilot.llm import FakeChatModel
+from copilot.runs import UsageRow
+
+
+@pytest.fixture
+def runs() -> FakeRunStore:
+    users = FakeUserStore()
+    users.create("ann", "customer", "hash")
+    return FakeRunStore(users)
+
+
+def build(
+    runs: FakeRunStore,
+    model: FakeChatModel,
+    saver: InMemorySaver,
+    p_yes: float = 0.0,
+) -> Pipeline:
+    return Pipeline(
+        runs,
+        lambda question: [PASSAGE],
+        model,
+        PRICES,
+        "test",
+        60,
+        FakeJudge(p_yes),
+        0.5,
+        saver,
+    )
+
+
+def held(
+    runs: FakeRunStore, saver: InMemorySaver | None = None
+) -> tuple[Pipeline, int]:
+    asking = build(runs, FakeChatModel(replies=[reply()]), saver or InMemorySaver())
+    return asking, asking.ask(1, QUESTION)
+
+
+SOURCED = {
+    "chunk_id": 7,
+    "quote": "Noise limits",
+    "directive": "060",
+    "edition": "2025-03-04",
+    "section": "7.10",
+}
+
+
+def test_a_held_ask_pauses_with_pending_review_and_usage_stored_once(
+    runs: FakeRunStore,
+) -> None:
+    _, run_id = held(runs)
+    run = stored(runs, run_id)
+    assert (run.status, run.final_answer) == ("pending_review", None)
+    assert len(run.usage) == 1
+    assert runs.pending() == [run]
+
+
+def test_approve_resumes_and_stores_an_approved_run_with_the_sourced_answer(
+    runs: FakeRunStore,
+) -> None:
+    asking, run_id = held(runs)
+    assert asking.review(run_id, 1, "approve", None, "ok") == "approved"
+    run = stored(runs, run_id)
+    assert run.status == "approved"
+    assert run.final_answer == {
+        "answer": "038 does.",
+        "answerable": True,
+        "citations": [SOURCED],
+    }
+    assert runs.reviews[run_id]["note"] == "ok"
+
+
+def test_edit_resumes_and_stores_the_reviewers_text_with_the_drafts_valid_citations(
+    runs: FakeRunStore,
+) -> None:
+    asking, run_id = held(runs)
+    assert asking.review(run_id, 1, "edit", "Better.", None) == "edited"
+    run = stored(runs, run_id)
+    assert run.final_answer is not None
+    assert run.final_answer["answer"] == "Better."
+    assert run.final_answer["citations"] == [SOURCED]
+    assert runs.reviews[run_id]["edited_answer"] == "Better."
+
+
+def test_reject_stores_a_rejected_run_with_no_final_answer(
+    runs: FakeRunStore,
+) -> None:
+    asking, run_id = held(runs)
+    assert asking.review(run_id, 1, "reject", None, "no") == "rejected"
+    run = stored(runs, run_id)
+    assert (run.status, run.final_answer) == ("rejected", None)
+
+
+def test_resuming_adds_no_usage_rows(runs: FakeRunStore) -> None:
+    asking, run_id = held(runs)
+    before: tuple[UsageRow, ...] = stored(runs, run_id).usage
+    asking.review(run_id, 1, "approve", None, None)
+    assert stored(runs, run_id).usage == before
+
+
+def test_approving_a_forged_citation_releases_the_answer_without_it(
+    runs: FakeRunStore,
+) -> None:
+    forged = {"chunk_id": 999, "quote": "Noise limits"}
+    wrong = {"chunk_id": 7, "quote": "not in the chunk"}
+    draft = json.loads(reply())
+    draft["citations"] += [forged, wrong]
+    asking = build(runs, FakeChatModel(replies=[json.dumps(draft)]), InMemorySaver())
+    run_id = asking.ask(1, QUESTION)
+    asking.review(run_id, 1, "approve", None, None)
+    final = stored(runs, run_id).final_answer
+    assert final is not None
+    assert final["citations"] == [SOURCED]
+
+
+def test_a_second_review_of_a_resolved_run_raises_not_resumable(
+    runs: FakeRunStore,
+) -> None:
+    asking, run_id = held(runs)
+    asking.review(run_id, 1, "approve", None, None)
+    with pytest.raises(NotResumable):
+        asking.review(run_id, 1, "reject", None, None)
+    assert stored(runs, run_id).status == "approved"
+
+
+def test_a_run_whose_resolve_loses_the_race_raises_already_resolved(
+    runs: FakeRunStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asking, run_id = held(runs)
+    monkeypatch.setattr(runs, "resolve", lambda *args, **kwargs: False)
+    with pytest.raises(AlreadyResolved):
+        asking.review(run_id, 1, "approve", None, None)
+
+
+def test_a_resume_with_no_checkpoint_does_not_call_the_model_or_change_the_run(
+    runs: FakeRunStore,
+) -> None:
+    model = RecordingModel(replies=[reply()])
+    asking = build(runs, model, InMemorySaver())
+    run_id = runs.start(1, QUESTION, __import__("uuid").uuid4(), "test", 60)
+    with pytest.raises(NotResumable):
+        asking.review(run_id, 1, "approve", None, None)
+    with pytest.raises(NotResumable):
+        asking.review(999, 1, "approve", None, None)
+    assert model.requests == []
+    assert stored(runs, run_id).status == "running"
+
+
+def test_a_new_pipeline_on_the_same_saver_resumes_a_held_run(
+    runs: FakeRunStore,
+) -> None:
+    saver = InMemorySaver()
+    _, run_id = held(runs, saver)
+    fresh = build(runs, FakeChatModel(), saver)
+    assert fresh.review(run_id, 1, "approve", None, None) == "approved"
+
+
+def test_a_confident_ask_still_ends_answered_without_pausing(
+    runs: FakeRunStore,
+) -> None:
+    saver = InMemorySaver()
+    asking = build(runs, FakeChatModel(replies=[reply()]), saver, p_yes=1.0)
+    run_id = asking.ask(1, QUESTION)
+    assert stored(runs, run_id).status == "answered"
+    with pytest.raises(NotResumable):
+        asking.review(run_id, 1, "approve", None, None)
+
+
+@pytest.mark.parametrize("text", [None, "", "  \n"])
+def test_an_edit_with_blank_text_is_refused_before_resuming(
+    runs: FakeRunStore, text: Any
+) -> None:
+    asking, run_id = held(runs)
+    with pytest.raises(ValueError):
+        asking.review(run_id, 1, "edit", text, None)
+    assert stored(runs, run_id).status == "pending_review"
+    assert asking.review(run_id, 1, "approve", None, None) == "approved"

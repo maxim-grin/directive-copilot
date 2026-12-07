@@ -13,6 +13,7 @@ from fake_runs import FakeRunStore
 from fake_users import FakeUserStore
 from langchain_core.messages import BaseMessage
 from langchain_core.outputs import ChatResult
+from langgraph.checkpoint.memory import InMemorySaver
 from langsmith.utils import get_env_var, tracing_is_enabled
 from pydantic import Field
 
@@ -97,6 +98,7 @@ def pipeline(
         per_hour,
         judge or FakeJudge(),
         threshold,
+        InMemorySaver(),
     )
 
 

@@ -5,6 +5,7 @@ from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, Request
+from langgraph.checkpoint.memory import InMemorySaver
 from pydantic import BaseModel, ConfigDict
 
 from copilot.auth import read_token
@@ -118,6 +119,8 @@ def _build_pipeline(settings: Settings, runs: RunStore | None) -> Pipeline:
         settings.asks_per_hour,
         get_judge(settings, prices),
         settings.confidence_threshold,
+        # Replaced by the Postgres saver once the review API lands.
+        InMemorySaver(),
     )
 
 

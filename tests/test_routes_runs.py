@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 from fake_runs import FakeRunStore
 from fake_users import FakeUserStore
+from langgraph.checkpoint.memory import InMemorySaver
 from test_routes_auth import PASSWORD, Client, make_app
 
 from copilot import auth
@@ -87,6 +88,7 @@ def pipeline(
         per_hour,
         FakeJudge(),
         0.5,
+        InMemorySaver(),
     )
 
 
@@ -166,7 +168,15 @@ def test_a_non_english_question_is_422_with_an_apology_and_stores_nothing(
         raise AssertionError("retrieval ran for a refused question")
 
     refusing = Pipeline(
-        runs, retrieve, FakeChatModel(), PRICES, "test", 60, FakeJudge(), 0.5
+        runs,
+        retrieve,
+        FakeChatModel(),
+        PRICES,
+        "test",
+        60,
+        FakeJudge(),
+        0.5,
+        InMemorySaver(),
     )
     response = ask(logged_in(make_app(users, runs, refusing), "alice"), SPANISH)
     assert response.status_code == 422
@@ -457,7 +467,7 @@ def test_a_pending_review_run_shows_no_answer_to_its_owner(
 ) -> None:
     held = Pipeline(
         runs, lambda q: [PASSAGE], FakeChatModel(), PRICES, "test", 60,
-        FakeJudge(0.0), 0.5,
+        FakeJudge(0.0), 0.5, InMemorySaver(),
     )  # fmt: skip
     alice = logged_in(make_app(users, runs, held), "alice")
     response = ask(alice)
