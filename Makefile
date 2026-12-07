@@ -28,9 +28,16 @@ lint: ## Lint + typecheck Python (no changes)
 	uv run ruff check .
 	uv run mypy
 
+# One variable, not an extra flag: -q and -v cancel each other out.
+PYTEST_ARGS ?= -q
+
 .PHONY: test
 test: ## Unit tests: fake LLM + judge, no DB, no network (pytest's default markers)
-	uv run pytest -q
+	uv run pytest $(PYTEST_ARGS)
+
+.PHONY: test-slow
+test-slow: ## Tests that parse the real directive PDFs (about 90 s); no DB, no network
+	uv run pytest -m test_slow $(PYTEST_ARGS)
 
 .PHONY: test-integration
 test-integration: ## Integration tests; needs DATABASE_URL pointing at Postgres + pgvector
