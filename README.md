@@ -212,9 +212,10 @@ not official versions.
 
 ```bash
 make help              # list targets
-make lint test         # what the pre-push hook and CI run for Python
+make lint test         # what the pre-push hook runs; CI adds test-slow
 make check-web         # frontend checks + generated API types up to date
 make check-infra       # Terraform validation, no cloud access
+make test-slow         # parses the real directive PDFs, about 90 s; CI runs it too
 make test-integration  # needs DATABASE_URL (local Postgres + pgvector)
 make check-image       # build the image and smoke test it (Docker)
 make eval              # real models; costs money

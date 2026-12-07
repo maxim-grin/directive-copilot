@@ -356,6 +356,7 @@ def headings(directive: Directive) -> dict[str, str]:
     return {s.section: s.heading for s in directive.sections}
 
 
+@pytest.mark.test_slow
 def test_real_release_dates_are_read(
     venting: Directive, measurement: Directive
 ) -> None:
@@ -367,6 +368,7 @@ def test_real_release_dates_are_read(
     ("fixture", "numbered", "appendices"),
     [("venting", 114, 3), ("measurement", 386, 9)],
 )
+@pytest.mark.test_slow
 def test_real_files_yield_every_heading(
     request: pytest.FixtureRequest, fixture: str, numbered: int, appendices: int
 ) -> None:
@@ -375,6 +377,7 @@ def test_real_files_yield_every_heading(
     assert (found.count(False), found.count(True)) == (numbered, appendices)
 
 
+@pytest.mark.test_slow
 def test_real_heading_titles_are_whole(
     venting: Directive, measurement: Directive
 ) -> None:
@@ -392,6 +395,7 @@ def test_real_heading_titles_are_whole(
     assert headings(measurement)["10.5.2"] == "Weigh Scales"
 
 
+@pytest.mark.test_slow
 def test_real_smaller_titles_are_read(measurement: Directive) -> None:
     assert headings(measurement)["7.4.1.3"] == "Record Keeping"
     assert headings(measurement)["8.3.1.1"] == (
@@ -399,10 +403,12 @@ def test_real_smaller_titles_are_read(measurement: Directive) -> None:
     )
 
 
+@pytest.mark.test_slow
 def test_real_section_with_a_two_digit_part_has_text(venting: Directive) -> None:
     assert boxes(venting)["7.10"]
 
 
+@pytest.mark.test_slow
 def test_real_running_footers_are_in_no_box(
     venting: Directive, measurement: Directive
 ) -> None:
@@ -416,10 +422,12 @@ def test_real_running_footers_are_in_no_box(
     ]
 
 
+@pytest.mark.test_slow
 def test_real_powers_are_marked(venting: Directive) -> None:
     assert any("m^3/d" in box for box in boxes(venting)["3.2"])
 
 
+@pytest.mark.test_slow
 def test_real_table_rows_stay_together(venting: Directive) -> None:
     text = " ".join("\n".join(boxes(venting)["3.2"]).split())
     position = 0
@@ -440,6 +448,7 @@ def test_real_table_rows_stay_together(venting: Directive) -> None:
         position += len(cell)
 
 
+@pytest.mark.test_slow
 def test_real_values_in_one_box_keep_their_columns(measurement: Directive) -> None:
     # Upstream tap on the left, downstream on the right.
     text = " ".join(boxes(measurement)["4.3.6.2"])
@@ -447,6 +456,7 @@ def test_real_values_in_one_box_keep_their_columns(measurement: Directive) -> No
     assert "31.175 31.179" in text
 
 
+@pytest.mark.test_slow
 def test_real_list_numbers_come_before_their_items(measurement: Directive) -> None:
     [section] = [s for s in measurement.sections if s.section == "5.5.3.1"]
     text = "\n".join(section.boxes)
@@ -478,6 +488,7 @@ def images(item: object) -> Iterator[LTImage]:
             yield from images(child)
 
 
+@pytest.mark.test_slow
 def test_real_every_list_number_image_is_recovered(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

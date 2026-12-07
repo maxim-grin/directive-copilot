@@ -44,13 +44,14 @@ pythonpath = ["."]
 # `make eval` lifts it, because evals call real models.
 addopts = [
     "--strict-markers",
-    "-m", "not integration and not eval",
+    "-m", "not integration and not eval and not test_slow",
     "--allow-hosts=127.0.0.1,::1",
 ]
 # Unmarked tests are unit tests: fake LLM, fake judge, no DB.
 markers = [
     "integration: needs Postgres + pgvector (DATABASE_URL); runs in CI",
     "eval: runs the eval set against real models; costs money, run on demand",
+    "test_slow: parses the real directive PDFs (about 90 s); runs in CI as test-slow",
 ]
 
 [tool.ruff]
