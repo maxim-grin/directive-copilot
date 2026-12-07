@@ -71,11 +71,11 @@
 - Consumes: `RunStore.expire_unreviewed`, `expire_stale`.
 - Produces: `Settings.review_ttl_hours: PositiveInt = 72`; `expire_loop(runs: RunStore, database_url: str, review_ttl: timedelta, interval: float = 60.0) -> None`; `api.py`'s lifespan passes `timedelta(hours=settings.review_ttl_hours)`.
 
-- [ ] **Step 1: Write failing tests:** `test_the_loop_runs_both_sweeps_each_tick`; `test_a_failing_sweep_is_logged_without_the_password_and_the_other_still_runs`; `test_the_default_ttl_is_72_hours_and_zero_is_rejected`.
-- [ ] **Step 2: Run** `uv run pytest tests/test_cleaner.py tests/test_settings.py -q`. Expected: FAIL.
-- [ ] **Step 3: Implement.** Each sweep sits in its own `try`, so one failing does not skip the other; the log line stays `error_summary`. README: add `REVIEW_TTL_HOURS` next to the other settings.
-- [ ] **Step 4: Run** the tests and `make lint test`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: expire unreviewed runs on a timer`, then push.
+- [x] **Step 1: Write failing tests:** `test_the_loop_runs_both_sweeps_each_tick`; `test_a_failing_sweep_is_logged_without_the_password_and_the_other_still_runs`; `test_the_default_ttl_is_72_hours_and_zero_is_rejected`.
+- [x] **Step 2: Run** `uv run pytest tests/test_cleaner.py tests/test_settings.py -q`. Expected: FAIL.
+- [x] **Step 3: Implement.** Each sweep sits in its own `try`, so one failing does not skip the other; the log line stays `error_summary`. README: add `REVIEW_TTL_HOURS` next to the other settings.
+- [x] **Step 4: Run** the tests and `make lint test`. Expected: PASS.
+- [x] **Step 5: Commit** `feat: expire unreviewed runs on a timer`, then push.
 
 ### Task 3: Notice API
 
