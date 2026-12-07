@@ -87,11 +87,11 @@
 - Consumes: `RunStore.unseen`, `mark_seen`.
 - Produces: `GET /api/runs?unseen=true` (customer: own unseen outcomes newest first; admin: `[]`; reviewer: 403 as today); `POST /api/runs/{run_id}/seen` -> 204, owner only, 404 otherwise, idempotent; `RunSummary.unseen: bool` (`seen_at is None and status in OUTCOME_STATUSES`); `expired` in the schema and generated types.
 
-- [ ] **Step 1: Write failing tests:** the unseen list holds only the caller's four statuses; admin gets `[]`, reviewer 403; `seen` marks and repeats as 204; another user's run id is 404 and unchanged; an `answered` run never appears in the list; no customer response contains the reviewer's note (seed a review with a distinctive note); an expired run's detail releases no answer; `review()` on an expired run is 409 with its checkpoint still at `review`; `RunSummary.unseen` is true then false after `seen`.
-- [ ] **Step 2: Run** `uv run pytest tests/test_routes_runs.py -q`. Expected: FAIL.
-- [ ] **Step 3: Implement** the query parameter on `list_runs` and the new route with the existing `Reader` and `store_errors` pattern; the `seen` route is `def`. Run `make api-types` and commit the generated files.
-- [ ] **Step 4: Run** the tests, `make lint test`, and `make check-web`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: list and mark unseen review outcomes`, then push.
+- [x] **Step 1: Write failing tests:** the unseen list holds only the caller's four statuses; admin gets `[]`, reviewer 403; `seen` marks and repeats as 204; another user's run id is 404 and unchanged; an `answered` run never appears in the list; no customer response contains the reviewer's note (seed a review with a distinctive note); an expired run's detail releases no answer; `review()` on an expired run is 409 with its checkpoint still at `review`; `RunSummary.unseen` is true then false after `seen`.
+- [x] **Step 2: Run** `uv run pytest tests/test_routes_runs.py -q`. Expected: FAIL.
+- [x] **Step 3: Implement** the query parameter on `list_runs` and the new route with the existing `Reader` and `store_errors` pattern; the `seen` route is `def`. Run `make api-types` and commit the generated files.
+- [x] **Step 4: Run** the tests, `make lint test`, and `make check-web`. Expected: PASS.
+- [x] **Step 5: Commit** `feat: list and mark unseen review outcomes`, then push.
 
 ### Task 4: Banner, wording and run page
 
