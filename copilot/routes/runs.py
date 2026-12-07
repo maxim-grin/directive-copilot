@@ -6,14 +6,14 @@ from contextlib import contextmanager
 from datetime import datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from copilot import language
 from copilot.graph import AskFailed, Pipeline
 from copilot.routes.deps import Runs, get_pipeline, require_role
-from copilot.runs import RateLimited, Run, Status
+from copilot.runs import OUTCOME_STATUSES, RateLimited, Run, Status
 from copilot.users import User
 
 logger = logging.getLogger(__name__)
@@ -103,6 +103,8 @@ class RunSummary(BaseModel):
     created_at: datetime
     username: str
     cost_usd: float | None
+    # A review outcome the owner has not yet opened or dismissed.
+    unseen: bool
 
 
 class RunOut(RunSummary):
@@ -169,6 +171,7 @@ def _summary(run: Run) -> RunSummary:
         created_at=run.created_at,
         username=run.username,
         cost_usd=_usd(run),
+        unseen=run.seen_at is None and run.status in OUTCOME_STATUSES,
     )
 
 
@@ -252,10 +255,16 @@ def list_runs(
     caller: Reader,
     runs: Runs,
     user: Annotated[str | None, Query(max_length=256, pattern=NO_NUL)] = None,
+    unseen: bool = False,
 ) -> list[RunSummary]:
-    """Return runs newest first: a customer's own; for an admin all, or ``user``'s."""
+    """Return runs newest first: a customer's own; for an admin all, or ``user``'s.
+
+    With ``unseen``, only the customer's own unseen review outcomes; an admin has none.
+    """
     with store_errors():
-        if caller.role == "admin":
+        if unseen:
+            found = [] if caller.role == "admin" else runs.unseen(caller.id)
+        elif caller.role == "admin":
             found = runs.newest(username=user)
         else:
             found = runs.newest(user_id=caller.id)
@@ -273,3 +282,16 @@ def get_run(run_id: int, caller: Reader, runs: Runs) -> RunOut:
         if run is None or (caller.role != "admin" and run.user_id != caller.id):
             raise HTTPException(status_code=404, detail="Unknown run")
         return _detail(run)
+
+
+@router.post(
+    "/runs/{run_id}/seen",
+    status_code=204,
+    responses={404: {"model": ErrorOut, "description": "Unknown run"}, **UNAVAILABLE},
+)
+def mark_seen(run_id: int, caller: Reader, runs: Runs) -> Response:
+    """Mark the caller's own run seen; repeating it changes nothing."""
+    with store_errors():
+        if not runs.mark_seen(run_id, caller.id):
+            raise HTTPException(status_code=404, detail="Unknown run")
+    return Response(status_code=204)

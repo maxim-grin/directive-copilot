@@ -9,6 +9,7 @@ export const STATUS_WORDS: Record<Run["status"], string> = {
   approved: "Approved",
   edited: "Edited",
   rejected: "Rejected",
+  expired: "Couldn't verify",
 };
 
 /** Formats a cost for display; `null` means the price was unknown when the run was written. */

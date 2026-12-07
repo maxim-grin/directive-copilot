@@ -3,6 +3,7 @@
 import json
 import logging
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from typing import Any
 from uuid import uuid4
 
@@ -287,3 +288,40 @@ def test_a_database_error_on_review_is_a_bare_500_that_never_quotes_the_reply(
     assert (r.status_code, r.json()) == (500, {"detail": "Internal Server Error"})
     assert "SECRET REPLY" not in r.text + caplog.text
     assert "5432" not in caplog.text and "127.0.0.1" not in caplog.text
+
+
+def test_no_customer_response_contains_the_reviewers_note(
+    app: Any, runs: FakeRunStore
+) -> None:
+    alice = logged_in(app, "alice")
+    ask(alice)
+    note = "distinctive-reviewer-note-8841"
+    assert (
+        decide(logged_in(app, "revie"), decision="reject", note=note).status_code == 200
+    )
+    bodies = [
+        alice.get("/api/runs").text,
+        alice.get("/api/runs?unseen=true").text,
+        alice.get("/api/runs/1").text,
+        alice.post("/api/runs/1/seen").text,
+    ]
+    assert runs.reviews[1]["note"] == note
+    assert all(note not in body for body in bodies)
+
+
+def test_reviewing_an_expired_run_is_409_and_its_checkpoint_stays_at_review(
+    app: Any, runs: FakeRunStore, saver: InMemorySaver
+) -> None:
+    ask(logged_in(app, "alice"))
+    runs.now += timedelta(hours=100)
+    assert runs.expire_unreviewed(timedelta(hours=72)) == 1
+    response = decide(logged_in(app, "revie"), decision="approve")
+    assert (response.status_code, response.json()) == (
+        409,
+        {"detail": "This run cannot be reviewed"},
+    )
+    config: Any = {"configurable": {"thread_id": str(runs.thread_id(1))}}
+    # A fresh pipeline over the same saver sees where the checkpoint waits.
+    graph = holding(runs, saver)._graph  # noqa: SLF001
+    assert graph.get_state(config).next == ("review",)
+    assert runs.reviews == {}

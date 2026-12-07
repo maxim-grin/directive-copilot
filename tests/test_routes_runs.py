@@ -2,9 +2,10 @@
 
 import logging
 from collections.abc import Sequence
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from fake_runs import FakeRunStore
@@ -17,6 +18,7 @@ from copilot.graph import Pipeline
 from copilot.judges.fake import FakeJudge
 from copilot.llm import FakeChatModel, FakeEmbedder
 from copilot.routes.runs import HeldOut
+from copilot.runs import Status
 from copilot.search import Passage
 from copilot.usage import Price
 
@@ -130,6 +132,7 @@ def test_a_customer_gets_an_answer_with_citations_and_cost(
         "status": "answered",
         "username": "alice",
         "cost_usd": 0.000015,
+        "unseen": False,
         "answer": "A fake answer.",
         "answerable": True,
         "citations": [CITATION],
@@ -366,6 +369,7 @@ def test_a_customer_lists_only_their_own_runs_even_with_a_user_parameter(
         "created_at",
         "username",
         "cost_usd",
+        "unseen",
     }
 
 
@@ -499,3 +503,81 @@ def test_the_openapi_ask_response_lists_the_answer_and_the_held_shapes(
         for m in ok["content"]["application/json"]["schema"]["anyOf"]
     }
     assert refs == {"AskOut", "HeldOut"}
+
+
+def outcome(
+    runs: FakeRunStore, user_id: int, status: Status, question: str = QUESTION
+) -> int:
+    """Store a run that ended as ``status``, holding an answer to be withheld."""
+    run_id = runs.start(user_id, question, uuid4(), "test", 60)
+    runs.finish(run_id, status, {"answer": "d", "citations": []}, {"answer": "f"}, ())
+    runs.now += timedelta(minutes=1)
+    return run_id
+
+
+def test_the_unseen_list_holds_only_the_callers_outcomes_newest_first(
+    app: Any, runs: FakeRunStore
+) -> None:
+    ids = [
+        outcome(runs, 1, status)
+        for status in ("approved", "edited", "rejected", "expired")
+    ]
+    outcome(runs, 1, "answered")
+    outcome(runs, 1, "pending_review")
+    outcome(runs, 2, "approved")
+    response = logged_in(app, "alice").get("/api/runs?unseen=true")
+    assert response.status_code == 200
+    assert [r["id"] for r in response.json()] == ids[::-1]
+    assert all(r["unseen"] for r in response.json())
+
+
+def test_an_admin_gets_no_unseen_runs_and_a_reviewer_is_refused(
+    app: Any, runs: FakeRunStore
+) -> None:
+    outcome(runs, 1, "approved")
+    boss = logged_in(app, "boss").get("/api/runs?unseen=true")
+    assert (boss.status_code, boss.json()) == (200, [])
+    assert logged_in(app, "revie").get("/api/runs?unseen=true").status_code == 403
+    assert logged_in(app, "boss").get("/api/runs").json() != []
+
+
+def test_seen_marks_a_run_and_repeating_it_is_204(app: Any, runs: FakeRunStore) -> None:
+    run_id = outcome(runs, 1, "rejected")
+    alice = logged_in(app, "alice")
+    assert alice.get("/api/runs").json()[0]["unseen"] is True
+    for _ in range(2):
+        assert alice.post(f"/api/runs/{run_id}/seen").status_code == 204
+    assert alice.get("/api/runs?unseen=true").json() == []
+    assert alice.get("/api/runs").json()[0]["unseen"] is False
+    assert alice.get(f"/api/runs/{run_id}").json()["unseen"] is False
+
+
+def test_seen_on_another_users_or_an_unknown_run_is_404_and_changes_nothing(
+    app: Any, runs: FakeRunStore
+) -> None:
+    run_id = outcome(runs, 1, "approved")
+    for name in ("carol", "boss"):
+        r = logged_in(app, name).post(f"/api/runs/{run_id}/seen")
+        assert (r.status_code, r.json()) == (404, {"detail": "Unknown run"})
+    assert logged_in(app, "alice").post("/api/runs/99/seen").status_code == 404
+    run = runs.get(run_id)
+    assert run is not None and run.seen_at is None
+
+
+def test_seen_when_logged_out_is_401(app: Any) -> None:
+    assert Client(app).post("/api/runs/1/seen").status_code == 401
+
+
+def test_an_unseen_answered_run_is_not_flagged_unseen(
+    app: Any, runs: FakeRunStore
+) -> None:
+    outcome(runs, 1, "answered")
+    assert logged_in(app, "alice").get("/api/runs").json()[0]["unseen"] is False
+
+
+def test_an_expired_runs_detail_releases_no_answer(
+    app: Any, runs: FakeRunStore
+) -> None:
+    run_id = outcome(runs, 1, "expired")
+    body = logged_in(app, "alice").get(f"/api/runs/{run_id}").json()
+    assert (body["status"], body["answer"], body["citations"]) == ("expired", None, [])
