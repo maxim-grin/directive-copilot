@@ -98,7 +98,7 @@ measurement of risk.
   repo, and every entry carries a reason; the target fails on an entry with no
   reason. (Left to the builder: the file's format, and how `pip-audit` and
   `npm audit` take their ignore lists.)
-- `.github/workflows/audit.yml`: a job that calls `make audit`, on
+- `.github/workflows/audit.yml`, with `permissions: contents: read`: a job that calls `make audit`, on
   `pull_request` and a weekly `schedule`, separate from `ci.yml` so the weekly
   run does not repeat the test jobs. Whether it is a required check is the
   owner's setting in GitHub.
@@ -109,7 +109,8 @@ measurement of risk.
 ### PR B: inventory and policy (this repo)
 
 - `MODELS.md`, a table with one row per model: model, purpose, source,
-  version or digest, format, license, where it runs, how verified. Rows: the
+  version or digest, format, license, where it runs, where data goes (API models: OpenRouter, then the provider;
+  local models: stays in the homelab), how verified. Rows: the
   LiteLLM aliases `chat`, `judge`, `chat-dev`, `embed` and the provider model
   behind each (API models say "hosted API, not verified by us");
   `nomic-embed-text:v1.5` with its digest; fast-langdetect `lid.176.ftz`;
@@ -144,8 +145,8 @@ measurement of risk.
 ### PR C: embedding digest (homelab repo)
 
 - `pull-model.sh` takes `EXPECTED_DIGEST`. After `ollama show` or `pull`, it
-  reads the model's digest from the local Ollama API and exits non-zero on a
-  mismatch, so the init container fails and the server never starts. The
+  reads the model's digest from the local Ollama API, logs the expected and
+  actual digests on a mismatch and exits non-zero, so the init container fails and the server never starts. The
   deployment sets `EXPECTED_DIGEST` next to `MODEL`.
 - The value to pin is `sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f`,
   read from the prod cluster and equal to the registry's today.
