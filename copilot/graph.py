@@ -207,8 +207,10 @@ class Pipeline:
         if thread_id is None:
             raise NotResumable
         config: RunnableConfig = {"configurable": {"thread_id": str(thread_id)}}
-        # Resuming an empty thread would restart the graph and call the model.
-        if not self._graph.get_state(config).next:
+        # Anything but a pause at review (no checkpoint, a node that raised, a
+        # resolve that lost) would re-run a node without its tracker or restart
+        # the graph and call the model.
+        if self._graph.get_state(config).next != ("review",):
             raise NotResumable
         resume = {
             "reviewer_id": reviewer_id,

@@ -2,15 +2,26 @@
 
 import json
 from typing import Any
+from uuid import uuid4
 
 import pytest
 from fake_runs import FakeRunStore
 from fake_users import FakeUserStore
 from langgraph.checkpoint.memory import InMemorySaver
-from test_graph import PASSAGE, PRICES, QUESTION, RecordingModel, reply, stored
+from test_graph import (
+    PASSAGE,
+    PRICES,
+    QUESTION,
+    CountingJudge,
+    RecordingModel,
+    reply,
+    stored,
+)
 
-from copilot.graph import AlreadyResolved, NotResumable, Pipeline
+from copilot.graph import AlreadyResolved, AskFailed, NotResumable, Pipeline
+from copilot.judges.base import Judge
 from copilot.judges.fake import FakeJudge
+from copilot.judges.llm import LLMJudge
 from copilot.llm import FakeChatModel
 from copilot.runs import UsageRow
 
@@ -27,6 +38,7 @@ def build(
     model: FakeChatModel,
     saver: InMemorySaver,
     p_yes: float = 0.0,
+    judge: Judge | None = None,
 ) -> Pipeline:
     return Pipeline(
         runs,
@@ -35,7 +47,7 @@ def build(
         PRICES,
         "test",
         60,
-        FakeJudge(p_yes),
+        judge or FakeJudge(p_yes),
         0.5,
         saver,
     )
@@ -149,7 +161,7 @@ def test_a_resume_with_no_checkpoint_does_not_call_the_model_or_change_the_run(
 ) -> None:
     model = RecordingModel(replies=[reply()])
     asking = build(runs, model, InMemorySaver())
-    run_id = runs.start(1, QUESTION, __import__("uuid").uuid4(), "test", 60)
+    run_id = runs.start(1, QUESTION, uuid4(), "test", 60)
     with pytest.raises(NotResumable):
         asking.review(run_id, 1, "approve", None, None)
     with pytest.raises(NotResumable):
@@ -187,3 +199,60 @@ def test_an_edit_with_blank_text_is_refused_before_resuming(
         asking.review(run_id, 1, "edit", text, None)
     assert stored(runs, run_id).status == "pending_review"
     assert asking.review(run_id, 1, "approve", None, None) == "approved"
+
+
+def test_a_run_that_failed_in_the_model_cannot_be_reviewed(
+    runs: FakeRunStore,
+) -> None:
+    model = RecordingModel(error=RuntimeError("down"))
+    asking = build(runs, model, InMemorySaver())
+    with pytest.raises(AskFailed) as failure:
+        asking.ask(1, QUESTION)
+    seen = len(model.requests)
+    with pytest.raises(NotResumable):
+        asking.review(failure.value.run_id, 1, "approve", None, None)
+    assert len(model.requests) == seen
+    assert stored(runs, failure.value.run_id).status == "failed"
+
+
+def test_a_run_that_failed_in_the_judge_cannot_be_reviewed(
+    runs: FakeRunStore,
+) -> None:
+    judge = CountingJudge(fail_on=2)
+    model = RecordingModel(replies=[reply()])
+    asking = build(runs, model, InMemorySaver(), judge=judge)
+    with pytest.raises(AskFailed) as failure:
+        asking.ask(1, QUESTION)
+    calls, requests = judge.calls, len(model.requests)
+    with pytest.raises(NotResumable):
+        asking.review(failure.value.run_id, 1, "approve", None, None)
+    assert (judge.calls, len(model.requests)) == (calls, requests)
+    assert stored(runs, failure.value.run_id).status == "failed"
+
+
+def test_a_retry_after_losing_the_race_raises_not_resumable(
+    runs: FakeRunStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asking, run_id = held(runs)
+    monkeypatch.setattr(runs, "resolve", lambda *args, **kwargs: False)
+    with pytest.raises(AlreadyResolved):
+        asking.review(run_id, 1, "approve", None, None)
+    with pytest.raises(NotResumable):
+        asking.review(run_id, 1, "approve", None, None)
+
+
+def test_judge_usage_is_stored_once_with_the_hold_and_unchanged_by_review(
+    runs: FakeRunStore,
+) -> None:
+    judge = LLMJudge(FakeChatModel(replies=["no", "no"]), PRICES)
+    asking = build(runs, FakeChatModel(replies=[reply()]), InMemorySaver(), judge=judge)
+    run_id = asking.ask(1, QUESTION)
+    before = stored(runs, run_id)
+    assert before.status == "pending_review"
+    assert [(r.node, r.kind) for r in before.usage] == [
+        ("answer", "chat"),
+        ("judge", "judge"),
+        ("judge", "judge"),
+    ]
+    asking.review(run_id, 1, "approve", None, None)
+    assert stored(runs, run_id).usage == before.usage
