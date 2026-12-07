@@ -468,7 +468,7 @@ AZURE_RESOURCE_GROUP=...
 4. **Grading + HITL (2h):** deterministic citation checks, `Judge` interface + `LLMJudge`, interrupt, review queue page, resume.
 5. **Evals (2h):** write cases.yaml by hand, fact checks, runner (locally and as a Job), `/evals` page with human-label toggle.
 6. **Token tracking + homelab cost (2h):** `UsageTracker`, `llm_usage` table, prices.yaml, cost badge on answers, cost columns on evals, `infra.homelab.yaml` + costs CronJob, `/costs` page.
-7. **Decision judge + comparison (2h):** `services/decision/` (GLiNER2.5-Decide wrapper, its own small image) deployed as a CPU Deployment; `DecisionJudge`; run evals with both judges, label ~20 results, judge comparison by case tag on `/evals`. Also try a relevance pre-check that declines off-topic questions before the answer call: log the top retrieval score for every run and see whether it separates the eval set's off-topic cases; if not, ask the decision model "is this about AER directives?". Keep it only if it refuses no honest question on the eval set.
+7. **Decision judge + comparison (2h):** `services/decision/` (GLiNER2.5-Decide wrapper, its own small image) deployed as a CPU Deployment; `DecisionJudge`; run evals with both judges, label ~20 results, judge comparison by case tag on `/evals`. Also try a relevance pre-check that declines off-topic questions before the answer call: log the top retrieval score for every run and see whether it separates the eval set's off-topic cases; if not, ask the decision model "is this about AER directives?". Keep it only if it refuses no honest question on the eval set. GLiNER intake rules: pin the Hugging Face commit hash, not a branch; safetensors only; never `trust_remote_code`; pin the `gliner2` version; download the weights at image build and set `HF_HUB_OFFLINE=1` at runtime; record file hashes and the license in `MODELS.md`.
 
 **Stage 2: Azure**
 
@@ -513,3 +513,12 @@ AZURE_RESOURCE_GROUP=...
 - Swap the hand-rolled search for Azure AI Search to show the enterprise path.
 - Trace every run with LangSmith, Langfuse or OpenTelemetry and link to it from the run detail.
 - Stream answer tokens to the Ask page over SSE (`/api/ask/stream`).
+
+## Later (supply chain)
+
+Direction only; none of it exists yet. Reasoning in ADR 0015.
+
+- `HOMELAB.md`; base images and Actions pinned by digest or SHA; Renovate.
+- One supply-chain PR (about 1 hour, all free): Trivy scans the app image in CI and fails on high or critical, with a reason for each ignore; the same tool writes a CycloneDX or SPDX SBOM attached to the release; cosign keyless signing in GitHub Actions (OIDC identity, no stored keys) signs the image by digest and attaches the SBOM as an attestation; optionally GitHub's build provenance attestation.
+- Homelab, separate task (about 1 to 2 hours): Kyverno `verifyImages`, so only digest-pinned images signed by this repo's workflow are admitted.
+- Goal: build, SBOM, scan, sign in CI; verified at deploy.
