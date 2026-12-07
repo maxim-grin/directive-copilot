@@ -82,8 +82,8 @@ extension=$(docker exec "$db" psql -U copilot -d copilot -tAc \
 [ "$extension" = "vector" ] || fail "vector extension is missing"
 ok "vector extension exists"
 
-# The fake provider: the real one would need a model gateway.
-fake=("${locked[@]}" -e LLM_PROVIDER=fake -e EMBED_MODEL_NAME=fake)
+# The fake provider and judge: the real ones would need a model gateway.
+fake=("${locked[@]}" -e LLM_PROVIDER=fake -e JUDGE=fake -e EMBED_MODEL_NAME=fake)
 for run in first second; do
   log=$(docker run --rm "${fake[@]}" "$image" python -m copilot.ingest 2>&1) \
     || { echo "$log" >&2; fail "$run ingest"; }
