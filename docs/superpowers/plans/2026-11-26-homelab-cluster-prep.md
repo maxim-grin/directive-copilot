@@ -20,7 +20,7 @@
 - Pods meet `restricted`: `runAsNonRoot`, `seccompProfile: RuntimeDefault`, `allowPrivilegeEscalation: false`, drop `ALL`.
 - Images, tag and digest in the manifest:
   - `pgvector/pgvector:0.8.7-pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f`
-  - `ollama/ollama:0.40.18@sha256:1cabd20e1762a7a8444bf4a7110b346d923cd77ab6c97c984434140638c913ec`
+  - `ollama/ollama:0.40.19@sha256:7e8c7ba387b11b09dcce1eff1118b1ab433564ed263434a7730c209f2ee346f4`
   - `ghcr.io/berriai/litellm:v1.111.0@sha256:ce00096d012719d58c52cecfa373f7c6256dd1b0ff08f6fa607e10e9628f1f46`
 - Embedding model `nomic-embed-text:v1.5` (768-dim, 274 MB).
 - Namespace `directive-copilot`; Services `postgres:5432`, `ollama:11434`, `litellm:4000`; every PVC names `nfs-prod`.
