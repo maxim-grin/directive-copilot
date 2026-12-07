@@ -7,9 +7,10 @@ Date: 2026-12-07
 
 Read from the repos and registries on 2026-12-07:
 
-- `uv.lock` had 108 packages, 107 with sha256 hashes (the 108th is this
-  project). The Dockerfile installed with `uv sync --frozen`, which does not
-  fail on a stale lock, and CI ran `uv sync` without `--locked`.
+- Before this change, every package in `uv.lock` except this project had
+  sha256 hashes (107 of 108 on 2026-12-07). The Dockerfile installed with
+  `uv sync --frozen`, which does not fail on a stale lock, and CI ran
+  `uv sync` without `--locked`.
 - The web package already installed with `npm ci`; no vulnerability audit ran
   anywhere. By hand, `npm audit --omit=dev` and `uv audit` found nothing.
 - fast-langdetect's `lid.176.ftz` (938 KB) ships inside the wheel.
