@@ -1,14 +1,18 @@
 """Request dependencies: the stores, the pipeline, the user and role checks."""
 
 import logging
+import threading
 from collections.abc import Callable
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import Depends, HTTPException, Request
-from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.checkpoint.postgres import PostgresSaver
+from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, ConfigDict
 
 from copilot.auth import read_token
+from copilot.checkpoint import checkpoint_url
 from copilot.graph import Pipeline
 from copilot.llm import get_chat_model, get_embedder, get_judge
 from copilot.runs import RunStore, SqlRunStore
@@ -18,6 +22,8 @@ from copilot.usage import load_prices
 from copilot.users import Role, SqlUserStore, User, UserStore
 
 logger = logging.getLogger(__name__)
+# One pool per app: two first asks must not each open one and leak the loser's.
+_build_lock = threading.Lock()
 
 COOKIE = "session"
 
@@ -76,26 +82,27 @@ def get_pipeline(request: Request) -> Pipeline:
 
     Raises 503, logging which variable, while a setting it needs is missing.
     """
-    if request.app.state.pipeline is None:
-        settings = request_settings(request)
-        try:
-            # Two first asks at once may each build one; either serves.
-            request.app.state.pipeline = _build_pipeline(
-                settings, request.app.state.runs
-            )
-        except ValueError as exc:
-            logger.error("asking is not configured: %s", exc)
-            raise HTTPException(
-                status_code=503, detail="Asking is not configured"
-            ) from None
+    with _build_lock:
+        if request.app.state.pipeline is None:
+            settings = request_settings(request)
+            try:
+                request.app.state.pipeline = _build_pipeline(
+                    settings, request.app.state.runs, request.app.state
+                )
+            except ValueError as exc:
+                logger.error("asking is not configured: %s", exc)
+                raise HTTPException(
+                    status_code=503, detail="Asking is not configured"
+                ) from None
     pipeline: Pipeline = request.app.state.pipeline
     return pipeline
 
 
-def _build_pipeline(settings: Settings, runs: RunStore | None) -> Pipeline:
+def _build_pipeline(settings: Settings, runs: RunStore | None, state: Any) -> Pipeline:
     """Build the pipeline ``settings`` describe; ``ValueError`` names a missing one.
 
-    ``runs`` of ``None`` means runs go to the database.
+    ``runs`` of ``None`` means runs go to the database. The checkpoint pool is
+    kept on ``state.pool`` for the app's shutdown to close.
     """
     url, model_name = settings.database_url, settings.embed_model_name
     if not url:
@@ -110,17 +117,29 @@ def _build_pipeline(settings: Settings, runs: RunStore | None) -> Pipeline:
         return hybrid(url, question, vector, model_name)
 
     prices = load_prices()
+    # Both may raise ValueError for a missing setting: before the pool opens, so
+    # a retry does not leak one each time.
+    model, judge = get_chat_model(settings), get_judge(settings, prices)
+    # open() starts connecting in the background and does not wait, so a database
+    # that is down fails a review later, not the first ask. prepare_threshold=0
+    # and autocommit are what PostgresSaver requires of its connections.
+    pool: ConnectionPool[Any] = ConnectionPool(
+        checkpoint_url(url),
+        kwargs={"autocommit": True, "prepare_threshold": 0, "row_factory": dict_row},
+        open=False,
+    )
+    pool.open()
+    state.pool = pool
     return Pipeline(
         SqlRunStore(url) if runs is None else runs,
         retrieve,
-        get_chat_model(settings),
+        model,
         prices,
         settings.profile,
         settings.asks_per_hour,
-        get_judge(settings, prices),
+        judge,
         settings.confidence_threshold,
-        # Replaced by the Postgres saver once the review API lands.
-        InMemorySaver(),
+        PostgresSaver(pool),
     )
 
 

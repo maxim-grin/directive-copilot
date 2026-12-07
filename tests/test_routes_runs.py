@@ -315,12 +315,17 @@ def test_the_built_pipeline_searches_with_the_prefixed_embedding_and_is_kept(
         return [PASSAGE]
 
     monkeypatch.setattr("copilot.routes.deps.hybrid", hybrid)
+    # No database here: the real saver would time out on its first checkpoint.
+    monkeypatch.setattr(
+        "copilot.routes.deps.PostgresSaver", lambda pool: InMemorySaver()
+    )
     app = make_app(users, runs, embed_query_prefix="query: ", **CONFIGURED)
     alice = logged_in(app, "alice")
     assert ask(alice).status_code == 200
     built = app.state.pipeline
     assert ask(alice).status_code == 200
     assert app.state.pipeline is built
+    app.state.pool.close()
     [expected] = FakeEmbedder(768).embed([f"query: {QUESTION}"])
     assert searches[0] == (URL, QUESTION, expected, "fake-embed")
 

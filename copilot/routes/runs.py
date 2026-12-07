@@ -106,7 +106,7 @@ class RunSummary(BaseModel):
 
 
 class RunOut(RunSummary):
-    """A run in full; the answer fields are empty unless the status is ``answered``."""
+    """A run in full; the answer fields are empty unless an answer was released."""
 
     answer: str | None
     answerable: bool | None
@@ -175,7 +175,8 @@ def _summary(run: Run) -> RunSummary:
 def _detail(run: Run) -> RunOut:
     """Return the full view of ``run``."""
     # Any other status may hold an answer nobody has cleared for the asker.
-    answer = (run.final_answer if run.status == "answered" else None) or {}
+    released = run.status in ("answered", "approved", "edited")
+    answer = (run.final_answer if released else None) or {}
     return RunOut(
         **_summary(run).model_dump(),
         answer=answer.get("answer"),
