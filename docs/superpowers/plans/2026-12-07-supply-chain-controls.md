@@ -21,7 +21,7 @@ PR A lands on this branch, `feat/supply-chain-controls` (PR 27, retitle it when 
 - uv is `0.13.10` everywhere it is pinned (Dockerfile and every `setup-uv` step).
 - `audit.yml` has `permissions: contents: read`.
 - Python audit findings block regardless of severity; npm blocks on `high` and `critical`.
-- An audit ignore needs a non-blank reason, or the target fails.
+- An audit ignore needs a non-blank reason and an unexpired ISO `expires` date, or the target fails.
 - `MODELS.md` columns: model, purpose, source, version or digest, format, license, where it runs, where data goes, how verified. Data goes: API models "OpenRouter, then the provider"; local models "stays in the homelab".
 - The embedding digest is `sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f`.
 - Prod runs Ollama `0.40.19`.
@@ -31,7 +31,7 @@ PR A lands on this branch, `feat/supply-chain-controls` (PR 27, retitle it when 
 ## Review Focus
 
 - A stale `uv.lock` really fails `uv sync --locked` and `uv run` under `UV_LOCKED=1`; check by hand and report the output.
-- An ignore entry with a blank, missing or whitespace-only reason fails the check; a malformed or empty ignore file does not silently pass.
+- An ignore entry with a blank, missing or whitespace-only reason, or a missing or past `expires`, fails the check; a malformed or empty ignore file does not silently pass.
 - `npm audit` JSON with a high or critical finding blocks, a moderate one does not, an ignored advisory does not.
 - The audit job fails closed: a network error from pip-audit or npm is a failure, not a pass.
 - `MODELS.md` rows state nothing untrue today: GLiNER is marked planned, API models say "hosted API, not verified by us".
@@ -50,9 +50,9 @@ PR A lands on this branch, `feat/supply-chain-controls` (PR 27, retitle it when 
 
 **Interfaces:** none.
 
-- [ ] **Step 1: Implement.** Add `env: UV_LOCKED: "1"` at workflow level in `ci.yml`. Add `version: "0.13.10"` under `with:` of every `astral-sh/setup-uv@v7` step. Change `uv sync --frozen --no-dev` to `uv sync --locked --no-dev` in the Dockerfile.
-- [ ] **Step 2: Verify by hand.** Make a throwaway copy of the repo in the scratchpad, append a line to `pyproject.toml` dependencies without re-locking, and run `UV_LOCKED=1 uv sync --group dev` and `UV_LOCKED=1 uv run true`: both must exit non-zero. Report both outputs. Then in the real tree run `make lint test` and `make check-image`; both pass.
-- [ ] **Step 3: Commit** `ci: fail on a stale lock and pin uv` (use `test`/`fix`/`chore` if the hook rejects `ci`), then push.
+- [x] **Step 1: Implement.** Add `env: UV_LOCKED: "1"` at workflow level in `ci.yml`. Add `version: "0.13.10"` under `with:` of every `astral-sh/setup-uv@v7` step. Change `uv sync --frozen --no-dev` to `uv sync --locked --no-dev` in the Dockerfile.
+- [x] **Step 2: Verify by hand.** Make a throwaway copy of the repo in the scratchpad, append a line to `pyproject.toml` dependencies without re-locking, and run `UV_LOCKED=1 uv sync --group dev` and `UV_LOCKED=1 uv run true`: both must exit non-zero. Report both outputs. Then in the real tree run `make lint test` and `make check-image`; both pass.
+- [x] **Step 3: Commit** `ci: fail on a stale lock and pin uv` (use `test`/`fix`/`chore` if the hook rejects `ci`), then push.
 
 ### Task 2: Audit script
 
@@ -61,14 +61,15 @@ PR A lands on this branch, `feat/supply-chain-controls` (PR 27, retitle it when 
 
 **Interfaces:**
 - Produces:
-  - `load_ignores(path: Path) -> dict[str, list[str]]`: reads `audit-ignores.yaml` shaped `python: [{id, reason}]`, `npm: [{id, reason}]`; returns ids per ecosystem; raises `ValueError` naming the entry when a reason is missing or blank, and for a malformed file.
+  - `load_ignores(path: Path) -> dict[str, list[str]]`: reads `audit-ignores.yaml` shaped `python: [{id, reason}]`, `npm: [{id, reason}]`; returns ids per ecosystem; raises `ValueError` naming the entry when a reason is missing or blank, when `expires` is missing, not an ISO date, or in the past (today counts as valid), and for a malformed file. Accept an optional `today: date | None = None` parameter so tests pin the date.
   - `npm_blocking(report: dict[str, Any], ignored: set[str]) -> list[str]`: from `npm audit --json` output, the names of packages whose severity is `high` or `critical` and whose advisories (`via` entries that are objects, identified by their GHSA id from `url`) are not all ignored.
-  - `main() -> int`: runs the two audits (below), prints findings, returns 0 only if both pass.
-- `audit-ignores.yaml` starts with both lists empty.
+  - `npm_report_failed(report: dict[str, Any]) -> bool`: True when the report has an `error` key, or lacks `vulnerabilities` or `metadata` (`npm audit --json` returns valid JSON with an `error` object on network or registry failures, so valid JSON is not proof of a scan).
+- `main() -> int`: runs the two audits (below), prints findings, returns 0 only if both pass.
+- `audit-ignores.yaml` starts with both lists empty. Entries are `{id, reason, expires}`; `expires` is a required ISO date (`YYYY-MM-DD`).
 
-- [ ] **Step 1: Write failing tests** in `tests/test_audit.py`, no network and no subprocesses: `test_an_ignore_with_a_blank_reason_is_rejected`, `test_an_ignore_with_no_reason_is_rejected`, `test_a_malformed_ignore_file_is_rejected`, `test_ignore_ids_are_returned_per_ecosystem`, `test_a_high_npm_finding_blocks`, `test_a_critical_npm_finding_blocks`, `test_a_moderate_npm_finding_does_not_block`, `test_an_ignored_npm_advisory_does_not_block`. Build the npm report dicts inline in the shape of `npm audit --json` (`vulnerabilities` keyed by package, with `severity` and `via`).
+- [ ] **Step 1: Write failing tests** in `tests/test_audit.py`, no network and no subprocesses: `test_an_ignore_with_a_blank_reason_is_rejected`, `test_an_ignore_with_no_reason_is_rejected`, `test_a_malformed_ignore_file_is_rejected`, `test_ignore_ids_are_returned_per_ecosystem`, `test_an_expired_ignore_is_rejected`, `test_an_ignore_without_an_expiry_is_rejected`, `test_an_npm_error_report_fails_closed`, `test_an_npm_report_without_metadata_fails_closed`, `test_a_high_npm_finding_blocks`, `test_a_critical_npm_finding_blocks`, `test_a_moderate_npm_finding_does_not_block`, `test_an_ignored_npm_advisory_does_not_block`. Build the npm report dicts inline in the shape of `npm audit --json` (`vulnerabilities` keyed by package, with `severity` and `via`).
 - [ ] **Step 2: Run** `uv run pytest tests/test_audit.py -q`. Expected: FAIL.
-- [ ] **Step 3: Implement** `tools/audit.py`. `main` loads the ignores first, then: (a) pipes `uv export --locked --no-emit-project` into `pip-audit -r - --no-deps --disable-pip` with one `--ignore-vuln <id>` per Python ignore; any non-zero exit fails, including a network error; (b) runs `npm audit --omit=dev --json` in `web/` and feeds the parsed output to `npm_blocking`. Treat unparseable npm output or a non-JSON failure as a failure, not a pass. Use `subprocess.run` with argument lists, no shell.
+- [ ] **Step 3: Implement** `tools/audit.py`. `main` loads the ignores first, then: (a) pipes `uv export --locked --no-emit-project` into `pip-audit -r - --no-deps --disable-pip` with one `--ignore-vuln <id>` per Python ignore; any non-zero exit fails, including a network error; (b) runs `npm audit --omit=dev --json` in `web/` and feeds the parsed output to `npm_blocking`. Treat unparseable npm output, a non-JSON failure, or `npm_report_failed` as a failure, not a pass. Use `subprocess.run` with argument lists, no shell.
 - [ ] **Step 4: Run** the tests and `make lint test`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat: add a dependency audit script`, then push.
 
