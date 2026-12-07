@@ -129,8 +129,8 @@
   - `_detail` and the run list release `final_answer` for `answered`, `approved`, `edited`.
   - A real `PostgresSaver` built in `_build_pipeline` from `checkpoint_url(DATABASE_URL)` on a connection pool kept on app state and closed in the lifespan; the pool opens lazily, so a database that is down does not stop startup.
 
-- [ ] **Step 1: Write failing tests:** the five Review Focus cases at route level; `test_a_customer_an_admin_and_a_logged_out_caller_are_refused_on_both_review_routes` (403, 403, 401); `test_the_queue_lists_oldest_first_with_each_citations_validity`; `test_the_owner_sees_an_approved_and_an_edited_answer_but_not_a_rejected_one`; `test_an_unknown_run_is_404`. Extend the existing every-route auth matrix test if it enumerates routes.
-- [ ] **Step 2: Run** `uv run pytest tests/test_routes_reviews.py tests/test_routes_runs.py -q`. Expected: FAIL.
-- [ ] **Step 3: Implement** the router (`require_role("reviewer")`), the release rule in `copilot/routes/runs.py`, the saver wiring, and in `RunPage.tsx` show the answer for the same three statuses. Run `make api-types` and commit the generated files. No new customer wording.
-- [ ] **Step 4: Run** the covering tests, `make lint test`, and the web checks (`typecheck`, `lint`, `build` from `web/package.json`). Expected: PASS.
-- [ ] **Step 5: Commit** `feat: add the review queue API`, then push; mark PR 24 ready only after the whole-branch review.
+- [x] **Step 1: Write failing tests:** the five Review Focus cases at route level; `test_a_customer_an_admin_and_a_logged_out_caller_are_refused_on_both_review_routes` (403, 403, 401); `test_the_queue_lists_oldest_first_with_each_citations_validity`; `test_the_owner_sees_an_approved_and_an_edited_answer_but_not_a_rejected_one`; `test_an_unknown_run_is_404`. Extend the existing every-route auth matrix test if it enumerates routes.
+- [x] **Step 2: Run** `uv run pytest tests/test_routes_reviews.py tests/test_routes_runs.py -q`. Expected: FAIL.
+- [x] **Step 3: Implement** the router (`require_role("reviewer")`), the release rule in `copilot/routes/runs.py`, the saver wiring, and in `RunPage.tsx` show the answer for the same three statuses. Run `make api-types` and commit the generated files. No new customer wording.
+- [x] **Step 4: Run** the covering tests, `make lint test`, and the web checks (`typecheck`, `lint`, `build` from `web/package.json`). Expected: PASS.
+- [x] **Step 5: Commit** `feat: add the review queue API`, then push; mark PR 24 ready only after the whole-branch review.
