@@ -23,8 +23,8 @@ measurement of risk.
   `--locked`; `uv run` in the Makefile can re-lock silently. `setup-uv@v7` has
   no `version:`, so CI's uv differs from the Dockerfile's `0.13.10`. Every
   Action is pinned by major tag.
-- No audit exists. Run by hand today: `uv audit` finds nothing in 107
-  packages; `npm audit --omit=dev` finds nothing.
+- No audit exists. Run by hand today: `uv audit` (experimental, so not
+  adopted) finds nothing in 107 packages; `npm audit --omit=dev` finds nothing.
 - `copilot/language.py` uses fast-langdetect's `lite` model: `lid.176.ftz`
   (938 KB) ships inside the wheel; the library's download path is for the
   large model only.
@@ -70,9 +70,11 @@ measurement of risk.
   invariant and cannot see Ollama. (b) A lock file here: rejected, duplicates
   the pin. (c) **Chosen:** the homelab init container that pulls the model,
   with the expected digest beside the model name.
-- **Audit tool.** (a) `osv-scanner`: both lockfiles in one tool but a binary
-  to install. (b) pip-audit: needs an export step. (c) **Chosen:** `uv audit`
-  plus `npm audit`; no new tool, but `uv audit` is experimental, so CI pins uv.
+- **Audit tool.** (a) `uv audit`: no new tool, but experimental; rejected.
+  (b) `osv-scanner`: both lockfiles in one tool, but a binary downloaded in
+  CI, which undercuts a supply-chain change. (c) **Chosen:** pip-audit as a
+  dev dependency (hash-locked in `uv.lock`) on `uv export`, plus `npm audit`.
+  pip-audit has no severity filter, so any Python finding blocks.
 - **HF intake.** (a) A scanning step. (b) **Chosen:** policy that removes the
   risk: pinned commit, safetensors only, no remote code, downloaded at build,
   offline at runtime.
@@ -86,11 +88,12 @@ measurement of risk.
   `--locked`.
 - Every `astral-sh/setup-uv` step gets `version: "0.13.10"`, the Dockerfile's
   version, so the two cannot drift silently.
-- `make audit` runs `uv audit` and `npm audit --omit=dev --audit-level=high`
-  in `web/`. It exits non-zero on any Python finding and on a high or critical
-  npm finding. A finding is waived only by an entry in an ignore file in the
+- `pip-audit` joins the `dev` dependency group. `make audit` runs
+  `uv export --locked --no-emit-project` into `pip-audit -r - --no-deps
+  --disable-pip`, and `npm audit --omit=dev --audit-level=high` in `web/`. It
+  exits non-zero on any Python finding and on a high or critical npm finding. A finding is waived only by an entry in an ignore file in the
   repo, and every entry carries a reason; the target fails on an entry with no
-  reason. (Left to the builder: the file's format, and how `uv audit` and
+  reason. (Left to the builder: the file's format, and how `pip-audit` and
   `npm audit` take their ignore lists.)
 - `.github/workflows/audit.yml`: a job that calls `make audit`, on
   `pull_request` and a weekly `schedule`, separate from `ci.yml` so the weekly
