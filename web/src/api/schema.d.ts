@@ -188,6 +188,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Reviews
+         * @description Return runs held for review, oldest first.
+         */
+        get: operations["list_reviews_api_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reviews/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review
+         * @description Resume the held run with the reviewer's decision.
+         */
+        post: operations["review_api_reviews__run_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -316,6 +356,21 @@ export interface components {
             password: string;
         };
         /**
+         * DecisionIn
+         * @description A reviewer's decision. An edit needs text; the others forbid it.
+         */
+        DecisionIn: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "edit" | "reject";
+            /** Edited Answer */
+            edited_answer?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /**
          * Empty
          * @description Body of a state-changing route with no fields.
          *
@@ -407,8 +462,67 @@ export interface components {
             status: "ready" | "unavailable";
         };
         /**
+         * ReviewCitationOut
+         * @description A drafted citation; ``valid`` is whether its quote is in a retrieved chunk.
+         */
+        ReviewCitationOut: {
+            /** Chunk Id */
+            chunk_id: number;
+            /** Quote */
+            quote: string;
+            /** Valid */
+            valid: boolean;
+        };
+        /**
+         * ReviewGradeOut
+         * @description The judge's grade; ``supported`` and ``on_topic`` are ``None`` if unasked.
+         */
+        ReviewGradeOut: {
+            /** Confidence */
+            confidence: number;
+            /** Supported */
+            supported: boolean | null;
+            /** On Topic */
+            on_topic: boolean | null;
+            /** Checks Ok */
+            checks_ok: boolean;
+        };
+        /**
+         * ReviewItemOut
+         * @description A held run as the queue shows it.
+         */
+        ReviewItemOut: {
+            /** Run Id */
+            run_id: number;
+            /** Question */
+            question: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Answer */
+            answer: string;
+            /** Citations */
+            citations: components["schemas"]["ReviewCitationOut"][];
+            grade: components["schemas"]["ReviewGradeOut"];
+        };
+        /**
+         * ReviewResultOut
+         * @description What became of the run.
+         */
+        ReviewResultOut: {
+            /** Run Id */
+            run_id: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "answered" | "failed" | "pending_review" | "approved" | "edited" | "rejected";
+        };
+        /**
          * RunOut
-         * @description A run in full; the answer fields are empty unless the status is ``answered``.
+         * @description A run in full; the answer fields are empty unless an answer was released.
          */
         RunOut: {
             /** Id */
@@ -888,6 +1002,97 @@ export interface operations {
             };
             /** @description Unknown run */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    list_reviews_api_reviews_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewItemOut"][];
+                };
+            };
+            /** @description Not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    review_api_reviews__run_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewResultOut"];
+                };
+            };
+            /** @description Unknown run */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not waiting for a review */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -5,6 +5,9 @@ import AnswerCard from "../AnswerCard";
 import { STATUS_WORDS } from "../runStatus";
 
 // Tagged with the id it was fetched for, so a previous route's result is never shown.
+// Statuses whose answer the asker may see.
+const RELEASED: Run["status"][] = ["answered", "approved", "edited"];
+
 type Loaded = { id: string; run?: Run; error?: string };
 
 export default function RunPage() {
@@ -37,7 +40,7 @@ export default function RunPage() {
   return (
     <main>
       <h1>{run.question}</h1>
-      {run.status === "answered" && run.answer !== null ? (
+      {RELEASED.includes(run.status) && run.answer !== null ? (
         <AnswerCard
           answer={run.answer}
           answerable={run.answerable ?? false}
