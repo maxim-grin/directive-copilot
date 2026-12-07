@@ -176,3 +176,90 @@ def test_newest_filters_by_user_id_and_username_and_orders_newest_first(
     assert store.newest(user_id=user_id, username="bob") == []
     assert store.newest(username="nobody") == []
     assert [len(run.usage) for run in store.newest()] == [0, 0, 1]
+
+
+def hold(store: SqlRunStore, user_id: int) -> int:
+    run_id = start(store, user_id)
+    store.finish(run_id, "pending_review", {"answer": "draft"}, None, [])
+    return run_id
+
+
+def test_resolve_stores_the_review_and_the_outcome_together(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    run_id = hold(store, user_id)
+    final = {"answer": "edited"}
+    assert store.resolve(run_id, user_id, "edit", "edited", "typo", "edited", final)
+    run = store.get(run_id)
+    assert run is not None
+    assert (run.status, run.final_answer) == ("edited", final)
+    with get_engine(database).connect() as connection:
+        row = connection.execute(
+            text(
+                "SELECT decision, edited_answer, note, reviewer_id, r.resolved_at"
+                " FROM reviews v JOIN runs r ON r.id = v.run_id"
+            )
+        ).one()
+    assert tuple(row)[:4] == ("edit", "edited", "typo", user_id)
+    assert row.resolved_at is not None
+
+
+def test_resolve_on_a_run_that_is_not_pending_returns_false_and_writes_nothing(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    run_id = start(store, user_id)
+    assert not store.resolve(run_id, user_id, "approve", None, None, "approved", {})
+    run = store.get(run_id)
+    assert run is not None
+    assert (run.status, run.final_answer) == ("running", None)
+    assert count(database, "reviews") == 0
+
+
+def test_two_resolves_of_one_run_leave_one_review_and_one_winner(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    run_id = hold(store, user_id)
+    barrier = threading.Barrier(2)
+
+    def attempt(decision: str) -> bool:
+        barrier.wait()
+        approve = decision == "approve"
+        return store.resolve(
+            run_id,
+            user_id,
+            "approve" if approve else "reject",
+            None,
+            None,
+            "approved" if approve else "rejected",
+            None,
+        )
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(attempt, ["approve", "reject"]))
+    assert sorted(results) == [False, True]
+    assert count(database, "reviews") == 1
+    run = store.get(run_id)
+    assert run is not None
+    with get_engine(database).connect() as connection:
+        decision = connection.scalar(text("SELECT decision FROM reviews"))
+    assert run.status == {"approve": "approved", "reject": "rejected"}[decision]
+
+
+def test_pending_lists_only_pending_review_runs_oldest_first(
+    store: SqlRunStore, user_id: int
+) -> None:
+    first = hold(store, user_id)
+    start(store, user_id)
+    second = hold(store, user_id)
+    done = hold(store, user_id)
+    store.resolve(done, user_id, "approve", None, None, "approved", {})
+    assert [run.id for run in store.pending()] == [first, second]
+
+
+def test_thread_id_returns_the_stored_id_or_none(
+    store: SqlRunStore, user_id: int
+) -> None:
+    thread = uuid4()
+    run_id = store.start(user_id, "q", thread, "default", 100)
+    assert store.thread_id(run_id) == thread
+    assert store.thread_id(run_id + 1) is None
