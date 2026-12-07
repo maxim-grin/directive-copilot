@@ -109,8 +109,8 @@ PR A lands on this branch, `feat/supply-chain-controls` (PR 27, retitle it when 
 
 **Interfaces:** none.
 
-- [ ] **Step 1: Write ADR 0015** from `docs/decisions/template.md`: status Accepted, today's date. Context carries the evidence from the spec. Decision: lock enforcement, audit, the inventory and test, the HF intake rules, the digest check in the homelab. Consequences: scanning is deferred because safetensors-only and no remote code leave nothing for ModelScan; the direction is build, SBOM, scan, sign in CI, verified at deploy, with Trivy, cosign and Kyverno named, not committed.
-- [ ] **Step 2: README.** Add the section "Model and dependency supply chain": hashes in `uv.lock` and `--locked`; `npm ci`; `make audit` and its schedule; link to `MODELS.md`; one line on what is not covered. Say nothing about the homelab digest check unless PR C is merged.
-- [ ] **Step 3: PLAN.md.** In milestone 7, the GLiNER rules from the spec. Add a "Later" list with every item from the spec's PR B bullet. In the cluster-prep plan, change Ollama `0.40.18` to `0.40.19`.
-- [ ] **Step 4: Run** `make lint test`. Expected: PASS.
-- [ ] **Step 5: Commit** `docs: add the supply-chain decision and policy`, then push. Open PR B as a draft.
+- [x] **Step 1: Write ADR 0015** from `docs/decisions/template.md`: status Accepted, today's date. Context carries the evidence from the spec. Decision: lock enforcement, audit, the inventory and test, the HF intake rules, the digest check in the homelab. Consequences: scanning is deferred because safetensors-only and no remote code leave nothing for ModelScan; the direction is build, SBOM, scan, sign in CI, verified at deploy, with Trivy, cosign and Kyverno named, not committed.
+- [x] **Step 2: README.** Add the section "Model and dependency supply chain": hashes in `uv.lock` and `--locked`; `npm ci`; `make audit` and its schedule; link to `MODELS.md`; one line on what is not covered. Say nothing about the homelab digest check unless PR C is merged.
+- [x] **Step 3: PLAN.md.** In milestone 7, the GLiNER rules from the spec. Add a "Later" list with every item from the spec's PR B bullet. In the cluster-prep plan, change Ollama `0.40.18` to `0.40.19`.
+- [x] **Step 4: Run** `make lint test`. Expected: PASS.
+- [x] **Step 5: Commit** `docs: add the supply-chain decision and policy`, then push. Open PR B as a draft.
