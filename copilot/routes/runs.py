@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from copilot import language
 from copilot.graph import AskFailed, Pipeline
+from copilot.parse import source_url
 from copilot.routes.deps import Runs, get_pipeline, require_role
 from copilot.runs import OUTCOME_STATUSES, RateLimited, Run, Status
 from copilot.users import User
@@ -56,6 +57,7 @@ class CitationOut(BaseModel):
     directive: str | None
     edition: str | None
     section: str | None
+    source_url: str | None
 
 
 class CostOut(BaseModel):
@@ -175,6 +177,23 @@ def _summary(run: Run) -> RunSummary:
     )
 
 
+def link(directive: object) -> str | None:
+    """Return the AER PDF link for a directive, or ``None`` without a valid one."""
+    if not isinstance(directive, str):
+        return None
+    try:
+        return source_url(directive)
+    except ValueError:
+        return None
+
+
+def _linked(citations: list[dict[str, Any]]) -> list[CitationOut]:
+    """Return stored citations with a ``source_url`` added to each."""
+    return [
+        CitationOut(**{**c, "source_url": link(c.get("directive"))}) for c in citations
+    ]
+
+
 def _detail(run: Run) -> RunOut:
     """Return the full view of ``run``."""
     # Any other status may hold an answer nobody has cleared for the asker.
@@ -184,7 +203,7 @@ def _detail(run: Run) -> RunOut:
         **_summary(run).model_dump(),
         answer=answer.get("answer"),
         answerable=answer.get("answerable"),
-        citations=answer.get("citations", []),
+        citations=_linked(answer.get("citations", [])),
         cost=_cost(run),
         usage=[
             UsageOut(
@@ -237,7 +256,10 @@ def ask(
                 run_id=run.id,
                 status=run.status,
                 cost=_cost(run),
-                **run.final_answer,
+                **{
+                    **run.final_answer,
+                    "citations": _linked(run.final_answer.get("citations", [])),
+                },
             )
     except RateLimited as limit:
         raise HTTPException(

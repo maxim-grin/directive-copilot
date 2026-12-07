@@ -80,6 +80,10 @@ class AlreadyResolved(Exception):
     """Another review resolved the run first."""
 
 
+class NoValidCitation(Exception):
+    """The held draft has no valid citation, so it cannot be released."""
+
+
 class State(TypedDict):
     """What the graph's nodes pass on; ``draft`` is ``None`` without a valid one."""
 
@@ -202,7 +206,8 @@ class Pipeline:
         """Resume the held run with a review and return its stored status.
 
         Raises ``ValueError`` for an edit without text, ``NotResumable`` when no
-        graph waits for this run, and ``AlreadyResolved`` when another review won.
+        graph waits for this run, ``AlreadyResolved`` when another review won, and
+        ``NoValidCitation`` for an approve or edit of a draft with no valid citation.
         A database error propagates unchanged: its text can quote the reply.
         """
         if decision == "edit" and not (edited_answer or "").strip():
@@ -220,6 +225,10 @@ class Pipeline:
         # without its tracker or restart the graph and call the model.
         if waiting not in ((REVIEW,), (RESPOND_REVIEW,)):
             raise NotResumable
+        cited = (run.draft or {}).get("citations", [])
+        # Checked before resuming: a released answer must rest on a retrieved quote.
+        if decision != "reject" and not any(c.get("valid") for c in cited):
+            raise NoValidCitation
         resume = {
             "reviewer_id": reviewer_id,
             "decision": decision,

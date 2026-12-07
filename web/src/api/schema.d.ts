@@ -345,6 +345,8 @@ export interface components {
             edition: string | null;
             /** Section */
             section: string | null;
+            /** Source Url */
+            source_url: string | null;
         };
         /**
          * CostOut
@@ -494,6 +496,18 @@ export interface components {
             quote: string;
             /** Valid */
             valid: boolean;
+            /** Directive */
+            directive: string | null;
+            /** Edition */
+            edition: string | null;
+            /** Section */
+            section: string | null;
+            /** Heading */
+            heading: string | null;
+            /** Chunk Text */
+            chunk_text: string | null;
+            /** Source Url */
+            source_url: string | null;
         };
         /**
          * ReviewGradeOut
@@ -1174,13 +1188,13 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description Validation Error */
+            /** @description No valid citation to release */
             422: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Not configured */

@@ -18,7 +18,13 @@ from test_graph import (
     stored,
 )
 
-from copilot.graph import AlreadyResolved, AskFailed, NotResumable, Pipeline
+from copilot.graph import (
+    AlreadyResolved,
+    AskFailed,
+    NotResumable,
+    NoValidCitation,
+    Pipeline,
+)
 from copilot.judges.base import Judge
 from copilot.judges.fake import FakeJudge
 from copilot.judges.llm import LLMJudge
@@ -311,6 +317,20 @@ def test_judge_usage_is_stored_once_with_the_hold_and_unchanged_by_review(
     ]
     asking.review(run_id, 1, "approve", None, None)
     assert stored(runs, run_id).usage == before.usage
+
+
+def test_the_review_guard_checks_validity_before_resuming(
+    runs: FakeRunStore,
+) -> None:
+    model = FakeChatModel(replies=[reply(chunk_id=999)])
+    asking = build(runs, model, InMemorySaver())
+    run_id = asking.ask(1, QUESTION)
+    for decision, text in (("approve", None), ("edit", "x")):
+        with pytest.raises(NoValidCitation):
+            asking.review(run_id, 1, decision, text, None)  # type: ignore[arg-type]
+    assert stored(runs, run_id).status == "pending_review"
+    assert runs.reviews == {}
+    assert asking.review(run_id, 1, "reject", None, None) == "rejected"
 
 
 def test_a_held_draft_stores_each_citations_validity(runs: FakeRunStore) -> None:
