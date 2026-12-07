@@ -9,6 +9,7 @@ import logging
 import os
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
+from datetime import timedelta
 from pathlib import Path
 from typing import Literal
 
@@ -111,7 +112,11 @@ def create_app(
         url = current.database_url or ""
         store = SqlRunStore(url) if runs is None and url else runs
         cleaner = (
-            None if store is None else asyncio.create_task(expire_loop(store, url))
+            None
+            if store is None
+            else asyncio.create_task(
+                expire_loop(store, url, timedelta(hours=current.review_ttl_hours))
+            )
         )
         try:
             yield

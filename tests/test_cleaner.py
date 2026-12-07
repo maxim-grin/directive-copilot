@@ -4,6 +4,7 @@ import asyncio
 import logging
 import threading
 from collections.abc import Callable
+from datetime import timedelta
 from typing import Any
 
 import pytest
@@ -16,6 +17,7 @@ from copilot.cleaner import expire_loop
 from copilot.runs import SqlRunStore
 
 PASSWORD = "0ddba11cafe"
+TTL = timedelta(hours=72)
 URL = f"postgresql+psycopg://copilot:{PASSWORD}@127.0.0.1:1/copilot"
 
 
@@ -32,11 +34,19 @@ class CountingRunStore(FakeRunStore):
         super().__init__(FakeUserStore())
         self.errors = list(errors)
         self.threads: list[int] = []
+        self.ttls: list[timedelta] = []
+        self.unreviewed_error: Exception | None = None
 
     def expire_stale(self) -> int:
         self.threads.append(threading.get_ident())
         if self.errors:
             raise self.errors.pop(0)
+        return 0
+
+    def expire_unreviewed(self, ttl: timedelta) -> int:
+        self.ttls.append(ttl)
+        if self.unreviewed_error:
+            raise self.unreviewed_error
         return 0
 
 
@@ -48,7 +58,7 @@ async def until(done: Callable[[], bool]) -> None:
 
 def run_loop(runs: CountingRunStore, interval: float, calls: int) -> None:
     async def main() -> None:
-        task = asyncio.create_task(expire_loop(runs, URL, interval))
+        task = asyncio.create_task(expire_loop(runs, URL, TTL, interval))
         await until(lambda: len(runs.threads) >= calls)
         assert not task.done()
         task.cancel()
@@ -83,6 +93,29 @@ def test_the_loop_survives_an_error_without_logging_the_database_url(
     assert PASSWORD not in caplog.text
 
 
+def test_the_loop_runs_both_sweeps_each_tick() -> None:
+    runs = CountingRunStore()
+    run_loop(runs, 0.01, 2)
+    assert len(runs.ttls) >= 1
+    assert set(runs.ttls) == {TTL}
+
+
+def test_a_failing_sweep_is_logged_without_the_password_and_the_other_still_runs(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.DEBUG)
+    stale_fails = CountingRunStore(ValueError(f"cannot parse {URL}"))
+    run_loop(stale_fails, 0.01, 1)
+    assert stale_fails.ttls
+    unreviewed_fails = CountingRunStore()
+    unreviewed_fails.unreviewed_error = ValueError(f"cannot parse {URL}")
+    run_loop(unreviewed_fails, 0.01, 2)
+    # The failing second sweep must not stop the first from running again.
+    assert len(unreviewed_fails.threads) >= 2
+    assert "ValueError" in caplog.text
+    assert PASSWORD not in caplog.text
+
+
 def lifespan(app: Any, inside: Callable[[], bool]) -> None:
     async def main() -> None:
         async with app.router.lifespan_context(app):
@@ -98,7 +131,7 @@ def started(monkeypatch: pytest.MonkeyPatch) -> list[list[Any]]:
     """Stand in for the loop; each start is ``[runs, url, how it ended]``."""
     starts: list[list[Any]] = []
 
-    async def loop(runs: Any, url: str) -> None:
+    async def loop(runs: Any, url: str, review_ttl: timedelta) -> None:
         start = [runs, url, "running"]
         starts.append(start)
         try:
