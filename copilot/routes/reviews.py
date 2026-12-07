@@ -126,7 +126,19 @@ def list_reviews(_: Reviewer, runs: Runs) -> list[ReviewItemOut]:
     responses={
         404: {"model": ErrorOut, "description": "Unknown run"},
         409: {"model": ErrorOut, "description": "Not waiting for a review"},
-        422: {"model": ErrorOut, "description": "No valid citation to release"},
+        422: {
+            "description": "No valid citation to release, or an invalid body",
+            "content": {
+                "application/json": {
+                    "schema": {
+                        "anyOf": [
+                            {"$ref": "#/components/schemas/ErrorOut"},
+                            {"$ref": "#/components/schemas/HTTPValidationError"},
+                        ]
+                    }
+                }
+            },
+        },
         **UNAVAILABLE,
     },
 )

@@ -419,3 +419,14 @@ def test_a_checkpoint_failure_after_the_hold_fails_the_run_without_duplicating_u
     ]
     assert run.draft is not None and run.draft["answer"] == "038 does."
     assert run.grade is not None
+
+
+def test_approving_a_resolved_invalid_only_run_raises_not_resumable(
+    runs: FakeRunStore,
+) -> None:
+    model = FakeChatModel(replies=[reply(chunk_id=999)])
+    asking = build(runs, model, InMemorySaver())
+    run_id = asking.ask(1, QUESTION)
+    asking.review(run_id, 1, "reject", None, None)
+    with pytest.raises(NotResumable):
+        asking.review(run_id, 1, "approve", None, None)

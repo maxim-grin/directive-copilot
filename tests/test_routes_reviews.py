@@ -395,3 +395,45 @@ def test_a_refused_approval_leaves_the_run_pending_review(
     run = runs.get(1)
     assert run is not None and run.status == "pending_review"
     assert run.final_answer is None and runs.reviews == {}
+
+
+def test_approving_a_resolved_invalid_only_run_is_409_not_422(
+    users: FakeUserStore, runs: FakeRunStore, saver: InMemorySaver
+) -> None:
+    app = make_app(users, runs, holding(runs, saver, 999))
+    ask(logged_in(app, "alice"))
+    revie = logged_in(app, "revie")
+    assert decide(revie, decision="reject").status_code == 200
+    assert decide(revie, decision="approve").status_code == 409
+
+
+def test_approving_a_legacy_draft_with_no_valid_key_is_422(
+    app: Any, runs: FakeRunStore
+) -> None:
+    ask(logged_in(app, "alice"))  # a real checkpoint, then an old-shaped draft
+    old = {"answer": "a", "citations": [{"chunk_id": 3, "quote": "q"}]}
+    runs.finish(1, "pending_review", old, None, ())
+    r = decide(logged_in(app, "revie"), decision="approve")
+    assert (r.status_code, r.json()) == (422, REFUSED)
+
+
+def test_a_422_for_a_bad_body_keeps_the_list_shaped_detail(app: Any) -> None:
+    ask(logged_in(app, "alice"))
+    r = decide(logged_in(app, "revie"), decision="edit")
+    assert r.status_code == 422 and isinstance(r.json()["detail"], list)
+
+
+@pytest.mark.parametrize(
+    "body", [{"decision": "approve"}, {"decision": "edit", "edited_answer": "ok"}]
+)
+def test_chunk_text_never_reaches_a_customer_for_a_held_or_resolved_run(
+    app: Any, runs: FakeRunStore, body: Any
+) -> None:
+    alice = logged_in(app, "alice")
+    held_body = ask(alice).text
+    run = runs.get(1)
+    assert run is not None and run.draft is not None
+    assert PASSAGE.text in json.dumps(run.draft)
+    assert decide(logged_in(app, "revie"), **body).status_code == 200
+    seen = [held_body, alice.get("/api/runs/1").text, alice.get("/api/runs").text]
+    assert not any("chunk_text" in t or PASSAGE.text in t for t in seen)
