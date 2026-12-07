@@ -7,6 +7,7 @@ from uuid import uuid4
 
 import pytest
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 
 from copilot.db import get_engine
 from copilot.migrate import migrate
@@ -263,3 +264,34 @@ def test_thread_id_returns_the_stored_id_or_none(
     run_id = store.start(user_id, "q", thread, "default", 100)
     assert store.thread_id(run_id) == thread
     assert store.thread_id(run_id + 1) is None
+
+
+def test_resolve_on_a_run_that_already_has_a_review_returns_false_and_changes_nothing(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    run_id = hold(store, user_id)
+    with get_engine(database).begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO reviews (run_id, decision, reviewer_id)"
+                " VALUES (:run_id, 'approve', :user_id)"
+            ),
+            {"run_id": run_id, "user_id": user_id},
+        )
+    assert not store.resolve(run_id, user_id, "reject", None, "no", "rejected", None)
+    run = store.get(run_id)
+    assert run is not None
+    assert (run.status, run.final_answer) == ("pending_review", None)
+    assert count(database, "reviews") == 1
+
+
+def test_resolve_with_an_unknown_reviewer_raises_and_leaves_the_run_pending(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    run_id = hold(store, user_id)
+    with pytest.raises(IntegrityError):
+        store.resolve(run_id, user_id + 999, "approve", None, None, "approved", {})
+    run = store.get(run_id)
+    assert run is not None
+    assert run.status == "pending_review"
+    assert count(database, "reviews") == 0

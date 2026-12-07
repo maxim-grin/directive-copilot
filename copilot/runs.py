@@ -311,8 +311,9 @@ class SqlRunStore:
                     },
                 )
         except IntegrityError as error:
-            # Only the duplicate review is a lost race; a bad reviewer is a bug.
-            if "reviews_run_id_key" not in str(error):
+            # SQLSTATE, not message text: the text carries bound parameters (the
+            # reviewer's note), and a bad reviewer_id (23503) must still raise.
+            if getattr(error.orig, "sqlstate", None) != "23505":
                 raise
             return False
         return True
