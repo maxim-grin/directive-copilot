@@ -92,8 +92,9 @@ measurement of risk.
 - Every `astral-sh/setup-uv` step gets `version: "0.13.10"`, the Dockerfile's
   version, so the two cannot drift silently.
 - `pip-audit` joins the `dev` dependency group. `make audit` runs
-  `uv export --locked --no-emit-project` into `pip-audit -r - --no-deps
-  --disable-pip`, and `npm audit --omit=dev --audit-level=high` in `web/`. It
+  `uv export --locked --no-emit-project --no-hashes` to a temporary file, then
+  `pip-audit -r <file> --no-deps --disable-pip` (pip-audit 2.10.1 rejects
+  stdin), and `npm audit --omit=dev --audit-level=high` in `web/`. It
   exits non-zero on any Python finding and on a high or critical npm finding. A finding is waived only by an entry in an ignore file in the
   repo, and every entry carries a reason; the target fails on an entry with no
   reason. (Left to the builder: the file's format, and how `pip-audit` and
