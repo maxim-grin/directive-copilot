@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { listReviews, type ReviewSummary } from "../api/client";
 
@@ -19,10 +19,17 @@ export default function ReviewListPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // Bumped by the first-load effect and its cleanup so a load-more response
+  // from before a retry or unmount is dropped.
+  const generation = useRef(0);
+  // Set synchronously: a fast double click fires twice before React re-renders
+  // and would append the same cursor's page twice.
+  const inFlight = useRef(false);
 
   useEffect(() => {
     // StrictMode runs effects twice in development; ignore the stale result.
     let current = true;
+    generation.current++;
     listReviews()
       .then((page) => {
         if (!current) return;
@@ -38,6 +45,7 @@ export default function ReviewListPage() {
       });
     return () => {
       current = false;
+      generation.current++;
     };
   }, [attempt]);
 
@@ -49,26 +57,40 @@ export default function ReviewListPage() {
 
   // The button is disabled while loading, so one load-more is in flight at a time.
   function loadMore() {
-    if (next === null) return;
+    if (next === null || inFlight.current) return;
+    inFlight.current = true;
+    const mine = generation.current;
     setError(null);
     setLoading(true);
     listReviews(next)
       .then((page) => {
-        setItems((prev) => [...(prev ?? []), ...page.items]);
+        if (mine !== generation.current) return;
+        // Dedupe: an item can't appear twice, so keys stay unique.
+        setItems((prev) => {
+          const seen = new Set((prev ?? []).map((r) => r.run_id));
+          return [
+            ...(prev ?? []),
+            ...page.items.filter((r) => !seen.has(r.run_id)),
+          ];
+        });
         setTotal(page.total);
         setNext(page.next_cursor);
         setLoading(false);
       })
       .catch(() => {
+        if (mine !== generation.current) return;
         setError("Request failed");
         setLoading(false);
+      })
+      .finally(() => {
+        inFlight.current = false;
       });
   }
 
   return (
     <main>
       <h1>Review queue</h1>
-      {items !== null && <p>{total} waiting</p>}
+      {items !== null && <p role="status">{total} waiting</p>}
       {items === null && error && (
         <>
           <p role="alert">{error}</p>
