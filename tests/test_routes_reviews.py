@@ -2,9 +2,11 @@
 
 import json
 import logging
+from base64 import urlsafe_b64encode
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from typing import Any
+from urllib.parse import quote
 from uuid import uuid4
 
 import pytest
@@ -106,7 +108,11 @@ def test_a_customer_an_admin_and_a_logged_out_caller_are_refused_on_both_review_
     app: Any, runs: FakeRunStore
 ) -> None:
     ask(logged_in(app, "alice"))
-    calls = [("GET", "/api/reviews"), ("POST", "/api/reviews/1")]
+    calls = [
+        ("GET", "/api/reviews"),
+        ("GET", "/api/reviews/1"),
+        ("POST", "/api/reviews/1"),
+    ]
     for method, path in calls:
         kw = {"json": {"decision": "approve"}} if method == "POST" else {}
         assert Client(app).request(method, path, **kw).status_code == 401
@@ -118,34 +124,159 @@ def test_a_customer_an_admin_and_a_logged_out_caller_are_refused_on_both_review_
     assert run is not None and run.status == "pending_review"
 
 
-def test_the_queue_lists_oldest_first_with_each_citations_validity(
+def queue(client: Client, query: str = "") -> Any:
+    return client.get(f"/api/reviews{query}")
+
+
+def hold(runs: FakeRunStore, count: int) -> list[int]:
+    """Park ``count`` draft-only runs in the queue and return their ids."""
+    ids = []
+    for n in range(count):
+        run_id = runs.start(1, f"Question {n}?", uuid4(), "test", 60)
+        draft = {"answer": "a" * 300, "citations": [{"chunk_id": 3, "quote": "q"}]}
+        runs.finish(run_id, "pending_review", draft, None, ())
+        ids.append(run_id)
+    return ids
+
+
+def test_the_queue_pages_oldest_first_with_a_total_and_a_next_cursor(
+    app: Any, runs: FakeRunStore
+) -> None:
+    ids = hold(runs, 5)
+    revie = logged_in(app, "revie")
+    seen: list[int] = []
+    cursor = None
+    pages = 0
+    while True:
+        query = "?limit=2" + (f"&cursor={cursor}" if cursor else "")
+        page = queue(revie, query).json()
+        assert page["total"] == 5
+        assert len(page["items"]) <= 2
+        seen += [i["run_id"] for i in page["items"]]
+        pages += 1
+        cursor = page["next_cursor"]
+        if cursor is None:
+            break
+    assert (seen, pages) == (ids, 3)
+
+
+def test_a_run_resolved_between_pages_is_not_skipped_or_repeated(
+    app: Any, runs: FakeRunStore
+) -> None:
+    ids = hold(runs, 5)
+    revie = logged_in(app, "revie")
+    first = queue(revie, "?limit=2").json()
+    assert [i["run_id"] for i in first["items"]] == ids[:2]
+    runs.resolve(ids[1], 3, "reject", None, None, "rejected", {})
+    runs.resolve(ids[2], 3, "reject", None, None, "rejected", {})
+    second = queue(revie, f"?limit=2&cursor={first['next_cursor']}").json()
+    assert [i["run_id"] for i in second["items"]] == ids[3:]
+    assert (second["total"], second["next_cursor"]) == (3, None)
+
+
+def test_the_last_page_has_no_next_cursor(app: Any, runs: FakeRunStore) -> None:
+    hold(runs, 2)
+    page = queue(logged_in(app, "revie"), "?limit=2").json()
+    assert (len(page["items"]), page["next_cursor"]) == (2, None)
+
+
+def test_the_default_limit_is_twenty(app: Any, runs: FakeRunStore) -> None:
+    hold(runs, 21)
+    page = queue(logged_in(app, "revie")).json()
+    assert (len(page["items"]), page["total"]) == (20, 21)
+    assert page["next_cursor"] is not None
+
+
+def forged(raw: str) -> str:
+    """Return ``raw`` as a url-safe base64 cursor."""
+    return urlsafe_b64encode(raw.encode()).decode()
+
+
+GOOD_STAMP = "2026-01-01T00:00:00+00:00"
+
+
+@pytest.mark.parametrize(
+    "cursor",
+    [
+        "x",
+        "!!!",
+        "MQ",
+        "",
+        forged("not-a-date|5"),
+        forged(f"{GOOD_STAMP}|five"),
+        forged(f"{GOOD_STAMP}|5|6"),
+        forged("2026-01-01T00:00:00|5"),
+        forged(f"{GOOD_STAMP}|{2**63}"),
+        forged(f"{GOOD_STAMP}| 5 "),
+        forged(f"{GOOD_STAMP}|+5"),
+        forged(f"{GOOD_STAMP}|\u0665"),
+        forged(f"{GOOD_STAMP}|5") + "!",
+        "!" + forged(f"{GOOD_STAMP}|5"),
+    ],
+)
+def test_a_malformed_cursor_is_refused_with_422(app: Any, cursor: str) -> None:
+    r = queue(logged_in(app, "revie"), f"?cursor={quote(cursor)}")
+    assert (r.status_code, r.json()) == (422, {"detail": "Invalid cursor"})
+
+
+def test_a_well_formed_cursor_is_accepted(app: Any) -> None:
+    cursor = forged(f"{GOOD_STAMP}|{2**63 - 1}")
+    assert queue(logged_in(app, "revie"), f"?cursor={cursor}").status_code == 200
+
+
+@pytest.mark.parametrize("limit", [0, -1, 51, "x"])
+def test_a_limit_outside_one_to_fifty_is_refused_with_422(app: Any, limit: Any) -> None:
+    assert queue(logged_in(app, "revie"), f"?limit={limit}").status_code == 422
+
+
+def test_a_limit_of_fifty_is_accepted(app: Any) -> None:
+    assert queue(logged_in(app, "revie"), "?limit=50").status_code == 200
+
+
+def test_a_list_item_is_a_summary_with_no_chunk_text(
     users: FakeUserStore, runs: FakeRunStore, saver: InMemorySaver
 ) -> None:
     app = make_app(users, runs, holding(runs, saver, 7, 999))
-    alice = logged_in(app, "alice")
-    # One model reply only: the second ask is a separate pipeline over the same runs.
-    ask(alice)
-    app2 = make_app(users, runs, holding(runs, saver, 7))
-    ask(logged_in(app2, "carol"), "What else limits noise?")
-    items = logged_in(app, "revie").get("/api/reviews").json()
-    assert [i["run_id"] for i in items] == [1, 2]
-    first = items[0]
-    assert first["question"] == QUESTION
-    assert first["answer"] == "038 does."
-    assert first["citations"] == [
-        {**SOURCED, "chunk_id": 7, "quote": QUOTE, "valid": True},
-        {**UNSOURCED, "chunk_id": 999, "quote": QUOTE, "valid": False},
-    ]
-    assert set(first["grade"]) == {"confidence", "supported", "on_topic", "checks_ok"}
-    assert first["grade"]["confidence"] == 0.0
-    assert first["created_at"]
+    ask(logged_in(app, "alice"))
+    page = queue(logged_in(app, "revie")).json()
+    assert set(page) == {"items", "total", "next_cursor"}
+    (item,) = page["items"]
+    assert set(item) == {
+        "run_id",
+        "question",
+        "created_at",
+        "grade",
+        "citation_count",
+        "excerpt",
+    }
+    assert (item["run_id"], item["question"]) == (1, QUESTION)
+    assert (item["citation_count"], item["excerpt"]) == (2, "038 does.")
+    assert set(item["grade"]) == {"confidence", "supported", "on_topic", "checks_ok"}
+    assert "chunk_text" not in json.dumps(page) and PASSAGE.text not in json.dumps(page)
+
+
+def test_a_list_excerpt_is_the_first_200_characters_of_the_draft(
+    app: Any, runs: FakeRunStore
+) -> None:
+    hold(runs, 1)
+    (item,) = queue(logged_in(app, "revie")).json()["items"]
+    assert item["excerpt"] == "a" * 200
+
+
+def test_an_empty_queue_returns_no_items_and_a_zero_total(app: Any) -> None:
+    page = queue(logged_in(app, "revie")).json()
+    assert page == {"items": [], "total": 0, "next_cursor": None}
+
+
+def test_an_admin_cannot_list_the_queue(app: Any) -> None:
+    assert queue(logged_in(app, "boss")).status_code == 403
 
 
 def test_resolved_runs_leave_the_queue(app: Any) -> None:
     ask(logged_in(app, "alice"))
     revie = logged_in(app, "revie")
     assert decide(revie, decision="reject").status_code == 200
-    assert revie.get("/api/reviews").json() == []
+    assert queue(revie).json()["items"] == []
 
 
 def test_the_owner_sees_an_approved_and_an_edited_answer_but_not_a_rejected_one(
@@ -277,6 +408,7 @@ def test_an_unknown_run_is_404(app: Any) -> None:
 def test_review_routes_without_configuration_are_503(users: FakeUserStore) -> None:
     revie = logged_in(make_app(users), "revie")
     assert revie.get("/api/reviews").status_code == 503
+    assert revie.get("/api/reviews/1").status_code == 503
     assert decide(revie, decision="approve").status_code == 503
 
 
@@ -339,24 +471,107 @@ def test_reviewing_an_expired_run_is_409_and_its_checkpoint_stays_at_review(
     assert expired is not None and expired.status == "expired"
 
 
-def test_the_queue_shows_each_citations_source_chunk_text_and_link(app: Any) -> None:
+def test_the_detail_shows_each_citations_index_source_and_chunk_text(
+    users: FakeUserStore, runs: FakeRunStore, saver: InMemorySaver
+) -> None:
+    app = make_app(users, runs, holding(runs, saver, 7, 999))
     ask(logged_in(app, "alice"))
-    (item,) = logged_in(app, "revie").get("/api/reviews").json()
+    item = logged_in(app, "revie").get("/api/reviews/1").json()
+    assert item["run_id"] == 1 and item["question"] == QUESTION
+    assert item["answer"] == "038 does."
     assert item["citations"] == [
-        {**SOURCED, "chunk_id": 7, "quote": QUOTE, "valid": True}
+        {**SOURCED, "index": 0, "chunk_id": 7, "quote": QUOTE, "valid": True},
+        {**UNSOURCED, "index": 1, "chunk_id": 999, "quote": QUOTE, "valid": False},
     ]
+    assert set(item["grade"]) == {"confidence", "supported", "on_topic", "checks_ok"}
+    assert item["created_at"]
 
 
-def test_a_held_draft_without_source_keys_still_lists(
+def test_the_detail_of_an_unknown_run_is_404(app: Any) -> None:
+    assert logged_in(app, "revie").get("/api/reviews/99").status_code == 404
+
+
+def test_the_detail_of_a_resolved_run_is_409(app: Any) -> None:
+    ask(logged_in(app, "alice"))
+    revie = logged_in(app, "revie")
+    assert decide(revie, decision="reject").status_code == 200
+    r = revie.get("/api/reviews/1")
+    assert (r.status_code, r.json()) == (409, {"detail": "This run cannot be reviewed"})
+
+
+def test_an_admin_cannot_open_a_detail(app: Any) -> None:
+    ask(logged_in(app, "alice"))
+    assert logged_in(app, "boss").get("/api/reviews/1").status_code == 403
+
+
+def test_a_held_draft_without_source_keys_still_opens(
     app: Any, runs: FakeRunStore
 ) -> None:
     run_id = runs.start(1, QUESTION, uuid4(), "test", 60)
     old = {"answer": "a", "citations": [{"chunk_id": 3, "quote": "q", "valid": True}]}
     runs.finish(run_id, "pending_review", old, None, ())
-    (item,) = logged_in(app, "revie").get("/api/reviews").json()
+    item = logged_in(app, "revie").get(f"/api/reviews/{run_id}").json()
     assert item["citations"] == [
-        {**UNSOURCED, "chunk_id": 3, "quote": "q", "valid": True}
+        {**UNSOURCED, "index": 0, "chunk_id": 3, "quote": "q", "valid": True}
     ]
+
+
+KEEP_REFUSED = {"detail": "Keep at least one valid citation from the draft"}
+
+
+@pytest.mark.parametrize("decision", ["approve", "reject"])
+def test_keep_with_an_approve_or_reject_is_refused_with_422(
+    app: Any, runs: FakeRunStore, decision: str
+) -> None:
+    ask(logged_in(app, "alice"))
+    r = decide(logged_in(app, "revie"), decision=decision, keep=[0])
+    assert r.status_code == 422
+    run = runs.get(1)
+    assert run is not None and run.status == "pending_review"
+
+
+def test_an_edit_with_keep_releases_exactly_those_citations(
+    users: FakeUserStore, runs: FakeRunStore, saver: InMemorySaver
+) -> None:
+    app = make_app(users, runs, holding(runs, saver, 7, 999, 7))
+    alice = logged_in(app, "alice")
+    ask(alice)
+    r = decide(logged_in(app, "revie"), decision="edit", edited_answer="Ok.", keep=[2])
+    assert (r.status_code, r.json()["status"]) == (200, "edited")
+    assert len(alice.get("/api/runs/1").json()["citations"]) == 1
+
+
+@pytest.mark.parametrize("keep", [[], [0, 0], [5], [-1], [1]])
+def test_an_edit_with_an_invalid_keep_is_refused_with_422_and_stays_pending(
+    users: FakeUserStore, runs: FakeRunStore, saver: InMemorySaver, keep: list[int]
+) -> None:
+    app = make_app(users, runs, holding(runs, saver, 7, 999))
+    ask(logged_in(app, "alice"))
+    r = decide(logged_in(app, "revie"), decision="edit", edited_answer="Ok.", keep=keep)
+    assert (r.status_code, r.json()) == (422, KEEP_REFUSED)
+    run = runs.get(1)
+    assert run is not None and run.status == "pending_review"
+
+
+@pytest.mark.parametrize("keep", [[True], ["1"], [1.0]])
+def test_a_keep_that_is_not_a_json_integer_is_refused_with_422(
+    users: FakeUserStore, runs: FakeRunStore, saver: InMemorySaver, keep: list[Any]
+) -> None:
+    app = make_app(users, runs, holding(runs, saver, 7, 7))
+    ask(logged_in(app, "alice"))
+    r = decide(logged_in(app, "revie"), decision="edit", edited_answer="Ok.", keep=keep)
+    assert r.status_code == 422
+    run = runs.get(1)
+    assert run is not None and run.status == "pending_review"
+
+
+def test_a_refused_keep_writes_no_review_row(
+    users: FakeUserStore, runs: FakeRunStore, saver: InMemorySaver
+) -> None:
+    app = make_app(users, runs, holding(runs, saver, 7, 999))
+    ask(logged_in(app, "alice"))
+    decide(logged_in(app, "revie"), decision="edit", edited_answer="Ok.", keep=[1])
+    assert runs.reviews == {}
 
 
 def test_approving_a_draft_with_no_valid_citation_is_refused_with_422(

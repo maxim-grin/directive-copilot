@@ -54,7 +54,9 @@ def test_a_held_run_resumes_through_the_postgres_saver_in_a_rebuilt_app(
     assert revie.login("revie").status_code == 200
     try:
         queue = revie.get("/api/reviews").json()
-        assert [i["run_id"] for i in queue] == [1]
+        assert [i["run_id"] for i in queue["items"]] == [1]
+        assert queue["total"] == 1
+        assert queue["next_cursor"] is None
         done = revie.post("/api/reviews/1", json={"decision": "approve"})
         assert (done.status_code, done.json()) == (
             200,

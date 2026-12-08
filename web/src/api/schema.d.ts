@@ -219,7 +219,7 @@ export interface paths {
         };
         /**
          * List Reviews
-         * @description Return runs held for review, oldest first.
+         * @description Return one page of runs held for review, oldest first, with the total.
          */
         get: operations["list_reviews_api_reviews_get"];
         put?: never;
@@ -237,7 +237,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Review Detail
+         * @description Return a held run with its citations and chunk text.
+         */
+        get: operations["review_detail_api_reviews__run_id__get"];
         put?: never;
         /**
          * Review
@@ -393,6 +397,8 @@ export interface components {
             edited_answer?: string | null;
             /** Note */
             note?: string | null;
+            /** Keep */
+            keep?: number[] | null;
         };
         /**
          * Empty
@@ -490,6 +496,8 @@ export interface components {
          * @description A drafted citation; ``valid`` is whether its quote is in a retrieved chunk.
          */
         ReviewCitationOut: {
+            /** Index */
+            index: number;
             /** Chunk Id */
             chunk_id: number;
             /** Quote */
@@ -544,6 +552,18 @@ export interface components {
             grade: components["schemas"]["ReviewGradeOut"];
         };
         /**
+         * ReviewPageOut
+         * @description One page of the queue; ``next_cursor`` is ``None`` on the last page.
+         */
+        ReviewPageOut: {
+            /** Items */
+            items: components["schemas"]["ReviewSummaryOut"][];
+            /** Total */
+            total: number;
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
          * ReviewResultOut
          * @description What became of the run.
          */
@@ -555,6 +575,26 @@ export interface components {
              * @enum {string}
              */
             status: "running" | "answered" | "failed" | "pending_review" | "approved" | "edited" | "rejected" | "expired";
+        };
+        /**
+         * ReviewSummaryOut
+         * @description A held run as a queue row: no chunk text, a short excerpt of the draft.
+         */
+        ReviewSummaryOut: {
+            /** Run Id */
+            run_id: number;
+            /** Question */
+            question: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            grade: components["schemas"]["ReviewGradeOut"];
+            /** Citation Count */
+            citation_count: number;
+            /** Excerpt */
+            excerpt: string;
         };
         /**
          * RunOut
@@ -1119,7 +1159,10 @@ export interface operations {
     };
     list_reviews_api_reviews_get: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1132,7 +1175,74 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReviewItemOut"][];
+                    "application/json": components["schemas"]["ReviewPageOut"];
+                };
+            };
+            /** @description A malformed cursor or an out-of-range limit */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"] | components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Not configured */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    review_detail_api_reviews__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewItemOut"];
+                };
+            };
+            /** @description Unknown run */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not waiting for a review */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Not configured */
@@ -1188,7 +1298,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description No valid citation to release, or an invalid body */
+            /** @description No valid citation or keep, or an invalid body */
             422: {
                 headers: {
                     [name: string]: unknown;
