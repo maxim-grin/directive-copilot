@@ -89,11 +89,11 @@
 - Consumes: Task 1 `Pin`.
 - Produces: `sha256_of(path: Path) -> str` (`sha256:<hex>`, streamed); `report_blocking(report: object, ignored: set[str]) -> list[str]` returning the unwaived `rule_code`s; `report_unusable(report: object) -> bool` true when the report is not a dict, lacks an `issues` list, or has `has_errors` or `incomplete_coverage` true; `parse_homelab_digest(text: str) -> str | None` (the digest after `EXPECTED_WEIGHTS_DIGEST`, `None` if absent or not `sha256:` plus 64 hex); `drift(pin: Pin, homelab_text: str) -> str | None` returning an error sentence naming both values, or `None` when equal.
 
-- [ ] **Step 1: Write failing tests:** `test_sha256_of_a_file_matches_the_known_digest`, `test_a_critical_issue_blocks`, `test_a_warning_issue_blocks`, `test_an_info_or_debug_issue_does_not_block`, `test_success_true_does_not_hide_a_finding`, `test_a_waived_rule_code_does_not_block`, `test_an_unknown_severity_blocks`, `test_a_report_without_an_issues_list_is_unusable`, `test_a_report_with_errors_or_incomplete_coverage_is_unusable`, `test_the_homelab_digest_is_read_from_the_deployment_text`, `test_a_missing_or_malformed_homelab_digest_is_none`, `test_drift_is_none_when_the_digests_match`, `test_drift_names_both_values_when_they_differ`. Build reports inline in the shape above.
-- [ ] **Step 2: Run** the file. Expected: FAIL.
-- [ ] **Step 3: Implement** the five functions; a short comment on why `success` is not read.
-- [ ] **Step 4: Run** the tests and `make lint test`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: add the model scan checks`, push.
+- [x] **Step 1: Write failing tests:** `test_sha256_of_a_file_matches_the_known_digest`, `test_a_critical_issue_blocks`, `test_a_warning_issue_blocks`, `test_an_info_or_debug_issue_does_not_block`, `test_success_true_does_not_hide_a_finding`, `test_a_waived_rule_code_does_not_block`, `test_an_unknown_severity_blocks`, `test_a_report_without_an_issues_list_is_unusable`, `test_a_report_with_errors_or_incomplete_coverage_is_unusable`, `test_the_homelab_digest_is_read_from_the_deployment_text`, `test_a_missing_or_malformed_homelab_digest_is_none`, `test_drift_is_none_when_the_digests_match`, `test_drift_names_both_values_when_they_differ`. Build reports inline in the shape above.
+- [x] **Step 2: Run** the file. Expected: FAIL.
+- [x] **Step 3: Implement** the five functions; a short comment on why `success` is not read.
+- [x] **Step 4: Run** the tests and `make lint test`. Expected: PASS.
+- [x] **Step 5: Commit** `feat: add the model scan checks`, push.
 
 ### Task 4: The job: download, scan, drift, CI
 
