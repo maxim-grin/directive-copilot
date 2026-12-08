@@ -376,7 +376,7 @@ config/
 web/              # Vite + React + TS
   src/
     api/          # generated OpenAPI types + fetch wrappers
-    pages/        # AskPage.tsx, ReviewPage.tsx, EvalsPage.tsx, CostsPage.tsx, RunPage.tsx
+    pages/        # AskPage.tsx, ReviewListPage.tsx, ReviewDetailPage.tsx, EvalsPage.tsx, CostsPage.tsx, RunPage.tsx
     components/   # AnswerCard, CitationList, ReviewItem, EvalTable, CompareTable, CostBadge, CostChart
   vite.config.ts  # dev proxy: /api -> http://localhost:8000
 deploy/             # Azure only; homelab manifests live in the homelab repo

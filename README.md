@@ -35,8 +35,9 @@ sure and hand the question to a person instead of guessing.
 > answers in English only. Merged on `main` but not yet released: quotes
 > checked against the source, the judge, holding doubtful answers for review
 > (API only), expiry with a notice to the customer, and citations linked to the
-> AER PDF. The judge has not yet been run against the real gateway. Not built
-> yet: the review queue page (in progress), the eval set, and the cost totals.
+> AER PDF. The judge has not yet been run against the real gateway. The review queue page is built on
+> this branch but not yet released. Not built yet: the eval set and the cost
+> totals.
 > The features below are the design.
 > [PLAN.md](PLAN.md#milestones-about-25-days-7-and-the-cost-management-part-of-9-can-be-cut)
 > tracks progress.
@@ -203,6 +204,17 @@ minute, so a run whose process was lost ends up there.
 
 Citations not yet checked: the quotes are not yet compared with their chunks,
 so a citation can name the wrong text until that check lands.
+
+## Reviewing
+
+A reviewer's home is the paged queue of held answers at `/review`, oldest
+first, with a "Load more" button. Each opens at `/review/:id`, showing the
+draft, the judge's grade, and each citation with its source text and PDF link.
+A reviewer approves, edits or rejects, with an optional internal note that
+customers never see. An edit may drop citations but never add one, and the
+edited text is not re-checked. `GET /api/reviews` returns
+`{items, total, next_cursor}` and `GET /api/reviews/{run_id}` returns one held
+run with chunk text; both are reviewer-only.
 
 ## Source documents
 
