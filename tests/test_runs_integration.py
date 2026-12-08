@@ -434,6 +434,7 @@ def test_mark_seen_on_a_held_run_is_a_true_no_op_until_it_has_an_outcome(
 
 
 def set_created(database: str, run_id: int, created_at: str) -> None:
+    """Set a run's ``created_at`` to the given timestamp string."""
     with get_engine(database).begin() as connection:
         connection.execute(
             text("UPDATE runs SET created_at = :at WHERE id = :id"),
@@ -492,3 +493,17 @@ def test_pending_count_counts_only_pending_review_runs(
     hold(store, user_id)
     start(store, user_id)
     assert store.pending_count() == 2
+
+
+def test_pending_page_follows_created_at_order_when_it_differs_from_id_order(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    a, b, c = (hold(store, user_id) for _ in range(3))
+    for days, run_id in zip((3, 1, 2), (a, b, c), strict=True):
+        set_created(database, run_id, f"2026-01-0{days}")
+    key = store.pending_page(None, 1)[0]
+    assert key.id == b
+    assert [run.id for run in store.pending_page((key.created_at, key.id), 10)] == [
+        c,
+        a,
+    ]

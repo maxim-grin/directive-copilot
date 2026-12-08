@@ -440,7 +440,10 @@ class SqlRunStore:
         order: str = "r.created_at DESC, r.id DESC",
         tail: str = "",
     ) -> list[Run]:
-        """Return the runs matching every condition, with usage; newest first."""
+        """Return the runs matching every condition, with usage, in ``order``.
+
+        ``tail`` is appended after ORDER BY (a LIMIT); newest first by default.
+        """
         where = f" WHERE {' AND '.join(conditions)}" if conditions else ""
         with get_engine(self._url).connect() as connection:
             runs = (
