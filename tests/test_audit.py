@@ -1,9 +1,11 @@
+import subprocess
 from datetime import date
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+from tools import audit
 from tools.audit import load_ignores, npm_blocking, npm_report_failed
 
 TODAY = date(2026, 12, 7)
@@ -150,3 +152,19 @@ def test_a_python_ignore_error_still_names_the_entry(tmp_path: Path) -> None:
     path = write(tmp_path, "python:\n  - {id: PYSEC-1, expires: 2027-01-01}\n")
     with pytest.raises(ValueError, match="PYSEC-1"):
         load_ignores(path, today=TODAY)
+
+
+def test_the_python_audit_exports_every_dependency_group(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The export includes non-default groups so the scan group is audited."""
+    seen: list[list[str]] = []
+
+    def fake_run(cmd: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        """Record the command and fail the export so nothing else runs."""
+        seen.append(cmd)
+        return subprocess.CompletedProcess(cmd, 1, "", "stop")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    assert audit._audit_python([]) is False
+    assert "--all-groups" in seen[0]

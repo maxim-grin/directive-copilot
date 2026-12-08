@@ -94,7 +94,14 @@ def npm_blocking(report: dict[str, Any], ignored: set[str]) -> list[str]:
 def _audit_python(ignored: list[str]) -> bool:
     """Run pip-audit over the exported lock; True when clean."""
     export = subprocess.run(
-        ["uv", "export", "--locked", "--no-emit-project", "--no-hashes"],
+        [
+            "uv",
+            "export",
+            "--locked",
+            "--no-emit-project",
+            "--no-hashes",
+            "--all-groups",
+        ],
         capture_output=True,
         text=True,
         check=False,
