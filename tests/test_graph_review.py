@@ -18,7 +18,13 @@ from test_graph import (
     stored,
 )
 
-from copilot.graph import AlreadyResolved, AskFailed, NotResumable, Pipeline
+from copilot.graph import (
+    AlreadyResolved,
+    AskFailed,
+    NotResumable,
+    NoValidCitation,
+    Pipeline,
+)
 from copilot.judges.base import Judge
 from copilot.judges.fake import FakeJudge
 from copilot.judges.llm import LLMJudge
@@ -313,19 +319,70 @@ def test_judge_usage_is_stored_once_with_the_hold_and_unchanged_by_review(
     assert stored(runs, run_id).usage == before.usage
 
 
+def test_the_review_guard_checks_validity_before_resuming(
+    runs: FakeRunStore,
+) -> None:
+    model = FakeChatModel(replies=[reply(chunk_id=999)])
+    asking = build(runs, model, InMemorySaver())
+    run_id = asking.ask(1, QUESTION)
+    for decision, text in (("approve", None), ("edit", "x")):
+        with pytest.raises(NoValidCitation):
+            asking.review(run_id, 1, decision, text, None)  # type: ignore[arg-type]
+    assert stored(runs, run_id).status == "pending_review"
+    assert runs.reviews == {}
+    assert asking.review(run_id, 1, "reject", None, None) == "rejected"
+
+
 def test_a_held_draft_stores_each_citations_validity(runs: FakeRunStore) -> None:
     model = FakeChatModel(replies=[reply(chunk_id=999)])
     run_id = build(runs, model, InMemorySaver()).ask(1, QUESTION)
     draft = stored(runs, run_id).draft
     assert draft is not None
-    assert draft["citations"] == [
-        {"chunk_id": 999, "quote": "Noise limits", "valid": False}
-    ]
+    assert [(c["chunk_id"], c["valid"]) for c in draft["citations"]] == [(999, False)]
     _, ok_id = held(runs)
     ok = stored(runs, ok_id).draft
     assert ok is not None
     assert [c["valid"] for c in ok["citations"]] == [True]
     assert ok["answer"] == "038 does."
+
+
+def test_a_held_draft_stores_each_citations_source_and_chunk_text(
+    runs: FakeRunStore,
+) -> None:
+    _, run_id = held(runs)
+    draft = stored(runs, run_id).draft
+    assert draft is not None
+    assert draft["citations"] == [
+        {
+            "chunk_id": 7,
+            "quote": "Noise limits",
+            "valid": True,
+            "directive": "060",
+            "edition": "2025-03-04",
+            "section": "7.10",
+            "heading": "Noise",
+            "chunk_text": "Noise limits are set by Directive 038.",
+        }
+    ]
+
+
+def test_a_held_draft_citing_an_unretrieved_chunk_stores_none_for_its_source(
+    runs: FakeRunStore,
+) -> None:
+    model = FakeChatModel(replies=[reply(chunk_id=999)])
+    run_id = build(runs, model, InMemorySaver()).ask(1, QUESTION)
+    draft = stored(runs, run_id).draft
+    assert draft is not None
+    assert draft["citations"][0] == {
+        "chunk_id": 999,
+        "quote": "Noise limits",
+        "valid": False,
+        "directive": None,
+        "edition": None,
+        "section": None,
+        "heading": None,
+        "chunk_text": None,
+    }
 
 
 class FailingPut(InMemorySaver):
@@ -362,3 +419,14 @@ def test_a_checkpoint_failure_after_the_hold_fails_the_run_without_duplicating_u
     ]
     assert run.draft is not None and run.draft["answer"] == "038 does."
     assert run.grade is not None
+
+
+def test_approving_a_resolved_invalid_only_run_raises_not_resumable(
+    runs: FakeRunStore,
+) -> None:
+    model = FakeChatModel(replies=[reply(chunk_id=999)])
+    asking = build(runs, model, InMemorySaver())
+    run_id = asking.ask(1, QUESTION)
+    asking.review(run_id, 1, "reject", None, None)
+    with pytest.raises(NotResumable):
+        asking.review(run_id, 1, "approve", None, None)

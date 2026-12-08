@@ -38,6 +38,7 @@ CITATION = {
     "directive": "060",
     "edition": "2025-03-04",
     "section": "7.10",
+    "source_url": "https://static.aer.ca/prd/documents/directives/Directive060.pdf",
 }
 DB_PASSWORD = "0ddba11cafe"
 # Port 1 refuses connections; nothing here should get as far as connecting.
@@ -594,3 +595,31 @@ def test_seen_on_a_held_run_is_204_and_keeps_its_later_outcome_unseen(
     assert held is not None and held.seen_at is None
     runs.resolve(run_id, 2, "approve", None, None, "approved", {})
     assert [run.id for run in runs.unseen(1)] == [run_id]
+
+
+def test_a_run_detail_citation_carries_the_directive_link(app: Any) -> None:
+    ask(logged_in(app, "alice"))
+    (citation,) = logged_in(app, "alice").get("/api/runs/1").json()["citations"]
+    assert citation["source_url"].endswith("/Directive060.pdf")
+
+
+def test_no_customer_or_admin_response_contains_chunk_text(app: Any) -> None:
+    alice = logged_in(app, "alice")
+    bodies = [
+        ask(alice).text,
+        alice.get("/api/runs/1").text,
+        alice.get("/api/runs").text,
+    ]
+    bodies.append(logged_in(app, "boss").get("/api/runs/1").text)
+    assert all("chunk_text" not in b for b in bodies)
+
+
+@pytest.mark.parametrize("directive", [None, "", "  ", "０６０"])
+def test_a_citation_without_a_directive_has_no_link(
+    app: Any, runs: FakeRunStore, directive: str | None
+) -> None:
+    run_id = runs.start(1, QUESTION, uuid4(), "test", 60)
+    cited = {"quote": "q", "directive": directive, "edition": None, "section": None}
+    runs.finish(run_id, "answered", None, {"answer": "a", "citations": [cited]}, ())
+    detail = logged_in(app, "alice").get(f"/api/runs/{run_id}").json()
+    assert detail["citations"][0]["source_url"] is None

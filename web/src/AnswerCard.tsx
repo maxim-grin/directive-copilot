@@ -32,7 +32,6 @@ export default function AnswerCard({
       {citations.length > 0 && (
         <>
           <h3>Citations</h3>
-          <p>citations not yet checked</p>
           <ul>
             {citations.map((c, i) => (
               <li key={i}>
@@ -44,6 +43,21 @@ export default function AnswerCard({
                     ? "Source not among the retrieved text"
                     : `Directive ${c.directive}, section ${c.section ?? "unknown"}, edition ${c.edition ?? "unknown"}`}
                 </p>
+                {c.directive !== null &&
+                  c.source_url?.startsWith("https://") && (
+                    <p>
+                      <a
+                        href={c.source_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Open Directive {c.directive} (PDF)
+                      </a>
+                    </p>
+                  )}
+                {c.directive !== null && c.section && (
+                  <p>In the PDF, search for section {c.section}</p>
+                )}
               </li>
             ))}
           </ul>

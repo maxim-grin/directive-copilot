@@ -27,6 +27,16 @@ from copilot.judges.fake import FakeJudge
 from copilot.llm import FakeChatModel
 
 QUOTE = "Noise limits"
+SOURCED = {
+    "directive": "060",
+    "edition": "2025-03-04",
+    "section": "7.10",
+    "heading": "Noise",
+    "chunk_text": PASSAGE.text,
+    "source_url": "https://static.aer.ca/prd/documents/directives/Directive060.pdf",
+}
+UNSOURCED = dict.fromkeys(SOURCED)
+REFUSED = {"detail": "A valid citation is required to release an answer"}
 
 
 @pytest.fixture(autouse=True)
@@ -123,8 +133,8 @@ def test_the_queue_lists_oldest_first_with_each_citations_validity(
     assert first["question"] == QUESTION
     assert first["answer"] == "038 does."
     assert first["citations"] == [
-        {"chunk_id": 7, "quote": QUOTE, "valid": True},
-        {"chunk_id": 999, "quote": QUOTE, "valid": False},
+        {**SOURCED, "chunk_id": 7, "quote": QUOTE, "valid": True},
+        {**UNSOURCED, "chunk_id": 999, "quote": QUOTE, "valid": False},
     ]
     assert set(first["grade"]) == {"confidence", "supported", "on_topic", "checks_ok"}
     assert first["grade"]["confidence"] == 0.0
@@ -327,3 +337,103 @@ def test_reviewing_an_expired_run_is_409_and_its_checkpoint_stays_at_review(
     assert runs.reviews == {}
     expired = runs.get(1)
     assert expired is not None and expired.status == "expired"
+
+
+def test_the_queue_shows_each_citations_source_chunk_text_and_link(app: Any) -> None:
+    ask(logged_in(app, "alice"))
+    (item,) = logged_in(app, "revie").get("/api/reviews").json()
+    assert item["citations"] == [
+        {**SOURCED, "chunk_id": 7, "quote": QUOTE, "valid": True}
+    ]
+
+
+def test_a_held_draft_without_source_keys_still_lists(
+    app: Any, runs: FakeRunStore
+) -> None:
+    run_id = runs.start(1, QUESTION, uuid4(), "test", 60)
+    old = {"answer": "a", "citations": [{"chunk_id": 3, "quote": "q", "valid": True}]}
+    runs.finish(run_id, "pending_review", old, None, ())
+    (item,) = logged_in(app, "revie").get("/api/reviews").json()
+    assert item["citations"] == [
+        {**UNSOURCED, "chunk_id": 3, "quote": "q", "valid": True}
+    ]
+
+
+def test_approving_a_draft_with_no_valid_citation_is_refused_with_422(
+    users: FakeUserStore, runs: FakeRunStore, saver: InMemorySaver
+) -> None:
+    app = make_app(users, runs, holding(runs, saver, 999))
+    ask(logged_in(app, "alice"))
+    r = decide(logged_in(app, "revie"), decision="approve")
+    assert (r.status_code, r.json()) == (422, REFUSED)
+
+
+def test_editing_a_draft_with_no_valid_citation_is_refused_with_422(
+    users: FakeUserStore, runs: FakeRunStore, saver: InMemorySaver
+) -> None:
+    app = make_app(users, runs, holding(runs, saver, 999))
+    ask(logged_in(app, "alice"))
+    r = decide(logged_in(app, "revie"), decision="edit", edited_answer="x")
+    assert (r.status_code, r.json()) == (422, REFUSED)
+
+
+def test_rejecting_a_draft_with_no_valid_citation_succeeds(
+    users: FakeUserStore, runs: FakeRunStore, saver: InMemorySaver
+) -> None:
+    app = make_app(users, runs, holding(runs, saver, 999))
+    ask(logged_in(app, "alice"))
+    r = decide(logged_in(app, "revie"), decision="reject")
+    assert (r.status_code, r.json()["status"]) == (200, "rejected")
+
+
+def test_a_refused_approval_leaves_the_run_pending_review(
+    users: FakeUserStore, runs: FakeRunStore, saver: InMemorySaver
+) -> None:
+    app = make_app(users, runs, holding(runs, saver, 999))
+    ask(logged_in(app, "alice"))
+    assert decide(logged_in(app, "revie"), decision="approve").status_code == 422
+    run = runs.get(1)
+    assert run is not None and run.status == "pending_review"
+    assert run.final_answer is None and runs.reviews == {}
+
+
+def test_approving_a_resolved_invalid_only_run_is_409_not_422(
+    users: FakeUserStore, runs: FakeRunStore, saver: InMemorySaver
+) -> None:
+    app = make_app(users, runs, holding(runs, saver, 999))
+    ask(logged_in(app, "alice"))
+    revie = logged_in(app, "revie")
+    assert decide(revie, decision="reject").status_code == 200
+    assert decide(revie, decision="approve").status_code == 409
+
+
+def test_approving_a_legacy_draft_with_no_valid_key_is_422(
+    app: Any, runs: FakeRunStore
+) -> None:
+    ask(logged_in(app, "alice"))  # a real checkpoint, then an old-shaped draft
+    old = {"answer": "a", "citations": [{"chunk_id": 3, "quote": "q"}]}
+    runs.finish(1, "pending_review", old, None, ())
+    r = decide(logged_in(app, "revie"), decision="approve")
+    assert (r.status_code, r.json()) == (422, REFUSED)
+
+
+def test_a_422_for_a_bad_body_keeps_the_list_shaped_detail(app: Any) -> None:
+    ask(logged_in(app, "alice"))
+    r = decide(logged_in(app, "revie"), decision="edit")
+    assert r.status_code == 422 and isinstance(r.json()["detail"], list)
+
+
+@pytest.mark.parametrize(
+    "body", [{"decision": "approve"}, {"decision": "edit", "edited_answer": "ok"}]
+)
+def test_chunk_text_never_reaches_a_customer_for_a_held_or_resolved_run(
+    app: Any, runs: FakeRunStore, body: Any
+) -> None:
+    alice = logged_in(app, "alice")
+    held_body = ask(alice).text
+    run = runs.get(1)
+    assert run is not None and run.draft is not None
+    assert PASSAGE.text in json.dumps(run.draft)
+    assert decide(logged_in(app, "revie"), **body).status_code == 200
+    seen = [held_body, alice.get("/api/runs/1").text, alice.get("/api/runs").text]
+    assert not any("chunk_text" in t or PASSAGE.text in t for t in seen)

@@ -6,9 +6,9 @@ from typing import Annotated, Literal, Self
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 
-from copilot.graph import AlreadyResolved, NotResumable, Pipeline
+from copilot.graph import AlreadyResolved, NotResumable, NoValidCitation, Pipeline
 from copilot.routes.deps import Runs, get_pipeline, require_role
-from copilot.routes.runs import NO_NUL, UNAVAILABLE, ErrorOut, store_errors
+from copilot.routes.runs import NO_NUL, UNAVAILABLE, ErrorOut, link, store_errors
 from copilot.runs import Run, Status
 from copilot.users import User
 
@@ -18,6 +18,7 @@ Reviewer = Annotated[User, Depends(require_role("reviewer"))]
 MAX_TEXT = 4000
 # Fixed: the exception text can quote the reply.
 CANNOT_REVIEW = "This run cannot be reviewed"
+NEEDS_CITATION = "A valid citation is required to release an answer"
 Text = Annotated[str, StringConstraints(max_length=MAX_TEXT, pattern=NO_NUL)]
 
 
@@ -27,6 +28,12 @@ class ReviewCitationOut(BaseModel):
     chunk_id: int
     quote: str
     valid: bool
+    directive: str | None
+    edition: str | None
+    section: str | None
+    heading: str | None
+    chunk_text: str | None
+    source_url: str | None
 
 
 class ReviewGradeOut(BaseModel):
@@ -86,7 +93,15 @@ def _item(run: Run) -> ReviewItemOut:
         answer=draft.get("answer", ""),
         citations=[
             ReviewCitationOut(
-                chunk_id=c["chunk_id"], quote=c["quote"], valid=c.get("valid", False)
+                chunk_id=c["chunk_id"],
+                quote=c["quote"],
+                valid=c.get("valid", False),
+                directive=c.get("directive"),
+                edition=c.get("edition"),
+                section=c.get("section"),
+                heading=c.get("heading"),
+                chunk_text=c.get("chunk_text"),
+                source_url=link(c.get("directive")),
             )
             for c in draft.get("citations", [])
         ],
@@ -111,6 +126,19 @@ def list_reviews(_: Reviewer, runs: Runs) -> list[ReviewItemOut]:
     responses={
         404: {"model": ErrorOut, "description": "Unknown run"},
         409: {"model": ErrorOut, "description": "Not waiting for a review"},
+        422: {
+            "description": "No valid citation to release, or an invalid body",
+            "content": {
+                "application/json": {
+                    "schema": {
+                        "anyOf": [
+                            {"$ref": "#/components/schemas/ErrorOut"},
+                            {"$ref": "#/components/schemas/HTTPValidationError"},
+                        ]
+                    }
+                }
+            },
+        },
         **UNAVAILABLE,
     },
 )
@@ -132,4 +160,6 @@ def review(
             )
         except (NotResumable, AlreadyResolved):
             raise HTTPException(status_code=409, detail=CANNOT_REVIEW) from None
+        except NoValidCitation:
+            raise HTTPException(status_code=422, detail=NEEDS_CITATION) from None
         return ReviewResultOut(run_id=run_id, status=status)
