@@ -144,7 +144,7 @@ namespace: directive-copilot (Talos prod cluster)
   2. Judge decisions (see below): `supported` = P(the answer is fully supported by the cited text) and `on_topic` = P(the answer addresses the question). With the `decision` judge these are asked as one joint decision, so the two answers can't contradict each other.
   3. `confidence = min(supported, on_topic)`. `answerable: false` skips the judge and returns the refusal with confidence 1 (refusing is the correct behaviour).
   We don't ask the model to rate its own confidence: self-reported scores are poorly calibrated.
-- **human_review(state)**: calls `interrupt()` and persists the run. The review UI resumes the graph with `{decision, edited_answer?, note?}`.
+- **human_review(state)**: calls `interrupt()` and persists the run. The review UI resumes the graph with `{decision, edited_answer?, note?, keep?}`.
 
 ## Judge
 
@@ -223,7 +223,7 @@ infra_costs  (id, env, period_start date, period_end date, resource, service,
 | GET | `/api/runs/{id}` | run detail: question, status, cost, usage per model call with its node, and answer and citations once `answered`; owner or admin, else 404 |
 | GET | `/api/reviews` | reviewer: pending review queue, keyset-paged: `limit` (default 20, max 50), opaque `cursor` → `{items, total, next_cursor}`; items carry no chunk text |
 | GET | `/api/reviews/{run_id}` | reviewer: one held run with its chunk text; 409 once no longer `pending_review` |
-| POST | `/api/reviews/{run_id}` | `{decision, edited_answer?, keep?}` → resumes graph; `keep` lists the citation indices to keep on edit (a subset of the valid ones, non-empty, no duplicates; else 422) |
+| POST | `/api/reviews/{run_id}` | `{decision, edited_answer?, note?, keep?}` → resumes graph; `keep` lists the citation indices to keep on edit (a subset of the valid ones, non-empty, no duplicates; else 422) |
 | POST | `/api/evals/run` | `{judge?: "llm" \| "decision"}` → runs the eval set, returns summary |
 | GET | `/api/evals/latest` | latest eval summary per judge and profile |
 | GET | `/api/evals/compare?by=judge\|profile` | comparison (agreement with human labels, correctness, cost, latency) |
