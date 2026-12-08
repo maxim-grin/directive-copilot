@@ -58,11 +58,11 @@
 **Interfaces:**
 - Produces: `@dataclass(frozen=True) class Pin` with `name`, `tag`, `registry_repo`, `manifest_digest`, `weights_digest`; `load_pin(name: str, path: Path = PINS_PATH) -> Pin` raising `ValueError` naming the field for a missing key, a non-string, or a digest not matching `sha256:[0-9a-f]{64}`; `blob_url(pin: Pin) -> str` per Global Constraints.
 
-- [ ] **Step 1: Write failing tests** (`tests/test_scan_models.py`): `test_the_embed_pin_loads_with_both_digests`, `test_a_pin_with_a_malformed_digest_is_rejected`, `test_a_pin_missing_a_field_is_rejected`, `test_the_blob_url_is_built_from_the_repo_and_weights_digest`. In `tests/test_models_doc.py` replace the `DIGEST` constant: `test_the_embedding_model_and_its_digest_appear_in_the_model_inventory` reads both digests from `load_pin("embed")` and asserts the `embed` row contains the tag and both.
-- [ ] **Step 2: Run** `uv run pytest tests/test_scan_models.py tests/test_models_doc.py -q`. Expected: FAIL.
-- [ ] **Step 3: Implement** the file, the dataclass and the two functions; the `embed` row of `MODELS.md` must already contain the weights digest (it holds the manifest digest and the `970aa74c…` text today: add the full weights digest to the "version or digest" cell).
-- [ ] **Step 4: Run** the tests and `make lint test`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: pin the embedding weights in one file`, push.
+- [x] **Step 1: Write failing tests** (`tests/test_scan_models.py`): `test_the_embed_pin_loads_with_both_digests`, `test_a_pin_with_a_malformed_digest_is_rejected`, `test_a_pin_missing_a_field_is_rejected`, `test_the_blob_url_is_built_from_the_repo_and_weights_digest`. In `tests/test_models_doc.py` replace the `DIGEST` constant: `test_the_embedding_model_and_its_digest_appear_in_the_model_inventory` reads both digests from `load_pin("embed")` and asserts the `embed` row contains the tag and both.
+- [x] **Step 2: Run** `uv run pytest tests/test_scan_models.py tests/test_models_doc.py -q`. Expected: FAIL.
+- [x] **Step 3: Implement** the file, the dataclass and the two functions; the `embed` row of `MODELS.md` must already contain the weights digest (it holds the manifest digest and the `970aa74c…` text today: add the full weights digest to the "version or digest" cell).
+- [x] **Step 4: Run** the tests and `make lint test`. Expected: PASS.
+- [x] **Step 5: Commit** `feat: pin the embedding weights in one file`, push.
 
 ### Task 2: Waivers for models
 
