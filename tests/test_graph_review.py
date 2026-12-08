@@ -434,12 +434,12 @@ def test_approving_a_resolved_invalid_only_run_raises_not_resumable(
 
 
 def held_three(runs: FakeRunStore) -> tuple[Pipeline, int]:
-    """Hold a draft citing two valid quotes (0, 1) and one forged chunk (2)."""
+    """Hold a draft citing a forged chunk (0) then two valid quotes (1, 2)."""
     draft = json.loads(reply())
     draft["citations"] = [
+        {"chunk_id": 999, "quote": "Noise limits"},
         {"chunk_id": 7, "quote": "Noise limits"},
         {"chunk_id": 7, "quote": "Directive 038"},
-        {"chunk_id": 999, "quote": "Noise limits"},
     ]
     asking = build(runs, FakeChatModel(replies=[json.dumps(draft)]), InMemorySaver())
     return asking, asking.ask(1, QUESTION)
@@ -455,7 +455,7 @@ def test_an_edit_with_keep_releases_only_the_kept_citations(
     runs: FakeRunStore,
 ) -> None:
     asking, run_id = held_three(runs)
-    assert asking.review(run_id, 1, "edit", "Better.", None, keep=[1]) == "edited"
+    assert asking.review(run_id, 1, "edit", "Better.", None, keep=[2]) == "edited"
     assert released_quotes(runs, run_id) == ["Directive 038"]
     assert "Noise limits" not in released_quotes(runs, run_id)
 
@@ -469,7 +469,7 @@ def test_an_edit_without_keep_releases_every_valid_citation(
 
 
 @pytest.mark.parametrize(
-    "keep", [[], [0, 0], [3], [-1], [2]], ids=["empty", "dup", "high", "neg", "invalid"]
+    "keep", [[], [1, 1], [3], [-1], [0]], ids=["empty", "dup", "high", "neg", "invalid"]
 )
 def test_a_refused_keep_leaves_the_run_pending_review(
     runs: FakeRunStore, keep: list[int]
@@ -479,7 +479,7 @@ def test_a_refused_keep_leaves_the_run_pending_review(
         asking.review(run_id, 1, "edit", "Better.", None, keep=keep)
     assert stored(runs, run_id).status == "pending_review"
     assert runs.reviews == {}
-    assert asking.review(run_id, 1, "edit", "Better.", None, keep=[0]) == "edited"
+    assert asking.review(run_id, 1, "edit", "Better.", None, keep=[1]) == "edited"
 
 
 def test_an_edit_with_an_empty_keep_is_refused_before_resuming(
@@ -493,7 +493,7 @@ def test_an_edit_with_an_empty_keep_is_refused_before_resuming(
 def test_an_edit_with_a_duplicate_keep_index_is_refused(runs: FakeRunStore) -> None:
     asking, run_id = held_three(runs)
     with pytest.raises(InvalidKeep):
-        asking.review(run_id, 1, "edit", "Better.", None, keep=[1, 1])
+        asking.review(run_id, 1, "edit", "Better.", None, keep=[2, 2])
 
 
 @pytest.mark.parametrize("index", [3, -1])
@@ -502,13 +502,42 @@ def test_an_edit_with_an_out_of_range_or_negative_keep_index_is_refused(
 ) -> None:
     asking, run_id = held_three(runs)
     with pytest.raises(InvalidKeep):
-        asking.review(run_id, 1, "edit", "Better.", None, keep=[0, index])
+        asking.review(run_id, 1, "edit", "Better.", None, keep=[1, index])
 
 
 def test_an_edit_keeping_an_invalid_citation_is_refused(runs: FakeRunStore) -> None:
     asking, run_id = held_three(runs)
     with pytest.raises(InvalidKeep):
-        asking.review(run_id, 1, "edit", "Better.", None, keep=[2])
+        asking.review(run_id, 1, "edit", "Better.", None, keep=[0])
+
+
+@pytest.mark.parametrize("bad", [True, "a", 1.0])
+def test_an_edit_with_a_non_integer_keep_index_is_refused(
+    runs: FakeRunStore, bad: Any
+) -> None:
+    asking, run_id = held_three(runs)
+    with pytest.raises(InvalidKeep):
+        asking.review(run_id, 1, "edit", "Better.", None, keep=[bad])
+
+
+def test_a_retried_edit_after_a_failed_resolve_still_honours_keep(
+    runs: FakeRunStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asking, run_id = held_three(runs)
+    resolve = runs.resolve
+    failed: list[int] = []
+
+    def flaky(*args: Any) -> bool:
+        if not failed:
+            failed.append(1)
+            raise ConnectionError("x")
+        return resolve(*args)
+
+    monkeypatch.setattr(runs, "resolve", flaky)
+    with pytest.raises(ConnectionError):
+        asking.review(run_id, 1, "edit", "Better.", None, keep=[1])
+    assert asking.review(run_id, 1, "edit", "Better.", None, keep=[2]) == "edited"
+    assert released_quotes(runs, run_id) == ["Directive 038"]
 
 
 def test_keep_is_ignored_for_an_approve(runs: FakeRunStore) -> None:

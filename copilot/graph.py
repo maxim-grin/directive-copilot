@@ -243,7 +243,10 @@ class Pipeline:
             and (
                 not keep
                 or len(set(keep)) != len(keep)
-                or not all(0 <= i < len(cited) and cited[i].get("valid") for i in keep)
+                or not all(
+                    type(i) is int and 0 <= i < len(cited) and cited[i].get("valid")
+                    for i in keep
+                )
             )
         ):
             raise InvalidKeep
