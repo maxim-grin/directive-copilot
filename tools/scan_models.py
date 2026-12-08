@@ -14,6 +14,9 @@ HOMELAB_DIGEST_RE = re.compile(
     r"[ \t]*value:[ \t]*(sha256:[0-9a-f]{64})[ \t]*$",
     re.MULTILINE,
 )
+HOMELAB_NAME_RE = re.compile(
+    r"^[ \t]*-[ \t]*name:[ \t]*EXPECTED_WEIGHTS_DIGEST\b", re.MULTILINE
+)
 NO_RULE_CODE = "<no rule code>"
 REPO_RE = re.compile(r"[a-z0-9._-]+(/[a-z0-9._-]+)*")
 
@@ -96,11 +99,18 @@ def report_unusable(report: object) -> bool:
     issues = report.get("issues")
     if not isinstance(issues, list) or not all(isinstance(i, dict) for i in issues):
         return True
-    return bool(report.get("has_errors") or report.get("incomplete_coverage"))
+    # A renamed or dropped flag must fail loudly, so only an exact False passes.
+    return any(
+        report.get(k) is not False for k in ("has_errors", "incomplete_coverage")
+    )
 
 
 def parse_homelab_digest(text: str) -> str | None:
-    """Return the EXPECTED_WEIGHTS_DIGEST value, or None if absent or malformed."""
+    """Return the single EXPECTED_WEIGHTS_DIGEST value, or None if not exactly one."""
+    # Kubernetes applies the last duplicate env var, so any duplicate name line
+    # (even a malformed one) refuses the file instead of letting first-wins pass.
+    if len(HOMELAB_NAME_RE.findall(text)) != 1:
+        return None
     match = HOMELAB_DIGEST_RE.search(text)
     return match.group(1) if match else None
 

@@ -1,3 +1,4 @@
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -305,3 +306,104 @@ def test_drift_says_so_when_the_homelab_value_is_missing() -> None:
     assert msg is not None
     assert WEIGHTS in msg
     assert "missing or malformed" in msg
+
+
+@pytest.mark.parametrize("flag", ["has_errors", "incomplete_coverage"])
+@pytest.mark.parametrize("value", ["absent", None, 0, 1, "false", "yes", True])
+def test_a_flag_that_is_not_exactly_false_makes_the_report_unusable(
+    flag: str, value: object
+) -> None:
+    """Absent, null, truthy or non-bool flags fail closed, so a renamed flag is loud."""
+    report = _report()
+    if value == "absent":
+        del report[flag]
+    else:
+        report[flag] = value
+    assert report_unusable(report) is True
+
+
+@pytest.mark.parametrize("report", [None, [], "x", 3])
+def test_a_non_dict_report_blocks_with_the_placeholder(report: object) -> None:
+    """A report that is not a dict yields the unwaivable placeholder."""
+    assert report_blocking(report, {"S201"}) == ["<no rule code>"]
+
+
+def test_a_report_with_non_list_issues_blocks_with_the_placeholder() -> None:
+    """Issues that are not a list yield the unwaivable placeholder."""
+    assert report_blocking({"issues": None}, set()) == ["<no rule code>"]
+    assert report_blocking({"issues": {}}, set()) == ["<no rule code>"]
+
+
+@pytest.mark.parametrize("rule", [["S201"], 201, {"a": 1}])
+def test_a_non_string_rule_code_blocks_and_cannot_be_waived(rule: object) -> None:
+    """A list, int or dict rule code neither raises nor matches a waiver."""
+    got = report_blocking(_report(_issue("critical", rule)), {"S201", "201"})
+    assert got == ["<no rule code>"]
+
+
+def test_a_list_severity_blocks_instead_of_raising() -> None:
+    """An unhashable severity is still an unknown severity."""
+    assert report_blocking(_report(_issue(["info"], "S9")), set()) == ["S9"]
+
+
+def test_sha256_of_an_empty_file_is_the_empty_digest(tmp_path: Path) -> None:
+    """An empty file hashes to the well-known empty-input digest."""
+    path = tmp_path / "empty"
+    path.write_bytes(b"")
+    assert sha256_of(path) == (
+        "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    )
+
+
+def test_sha256_of_a_file_over_one_mebibyte_matches_hashlib(tmp_path: Path) -> None:
+    """Chunked reading gives the same digest as hashing all bytes at once."""
+    data = bytes(range(256)) * (5 * 1024 * 1024 // 256 + 3)
+    path = tmp_path / "big"
+    path.write_bytes(data)
+    assert sha256_of(path) == "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+def test_sha256_of_a_missing_path_raises(tmp_path: Path) -> None:
+    """A missing file raises FileNotFoundError rather than hashing nothing."""
+    with pytest.raises(FileNotFoundError):
+        sha256_of(tmp_path / "nope")
+
+
+_ENTRY = f"- name: EXPECTED_WEIGHTS_DIGEST\n  value: {WEIGHTS}\n"
+_OTHER = "sha256:" + "b" * 64
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        _ENTRY + _ENTRY,
+        _ENTRY + f"- name: EXPECTED_WEIGHTS_DIGEST\n  value: {_OTHER}\n",
+        f"- name: EXPECTED_WEIGHTS_DIGEST\n  value: {_OTHER}\n" + _ENTRY,
+        _ENTRY + "- name: EXPECTED_WEIGHTS_DIGEST\n  value: nope\n",
+        "- name: EXPECTED_WEIGHTS_DIGEST\n  value: nope\n" + _ENTRY,
+        _ENTRY + "- name: EXPECTED_WEIGHTS_DIGEST\n",
+    ],
+)
+def test_a_duplicated_digest_entry_is_none(text: str) -> None:
+    """Kubernetes applies the last duplicate, so any duplicate is refused."""
+    assert parse_homelab_digest(text) is None
+
+
+def test_exactly_one_digest_entry_still_parses() -> None:
+    """A single valid entry among other variables parses."""
+    assert (
+        parse_homelab_digest("env:\n  " + _ENTRY.replace("\n  ", "\n    ")) == WEIGHTS
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        _ENTRY.replace("\n", "\r\n"),
+        f'- name: EXPECTED_WEIGHTS_DIGEST\n  value: "{WEIGHTS}"\n',
+        f"- name: EXPECTED_WEIGHTS_DIGEST\n  value: '{WEIGHTS}'\n",
+    ],
+)
+def test_crlf_or_quoted_homelab_values_are_none(text: str) -> None:
+    """Forms the parser does not read fail closed."""
+    assert parse_homelab_digest(text) is None
