@@ -109,9 +109,9 @@
 - Consumes: Task 3's regenerated types: client functions `listReviews(cursor?: string)`, `getReview(id: number)`, and `decide(id: number, body)` returning the result type; type aliases `ReviewPage`, `ReviewSummary`, `ReviewItem` in `client.ts` next to the existing ones.
 - Produces: route `/review` (reviewer only) and the reviewer's `Home` renders the queue; a header link "Review" for reviewers; `/review/:id` routes to Task 5's page (stub it with a component Task 5 replaces, or add the route in Task 5).
 
-- [ ] **Step 1: Implement.** The list shows, per item, the question, age, the confidence and the held-reason flags (`supported`, `on_topic`, `checks_ok`), citation count, the excerpt, and a link to `/review/:id`. Above the list: "N waiting" from the latest response's `total`. "Load more" appends the next page while `next_cursor` is set; an empty queue says "Nothing to review yet". A failed load shows "Request failed" with a retry; stale responses are dropped as `RunPage` does. Everything is rendered as text.
-- [ ] **Step 2: Verify** with `make check-web`; say there is no web test runner.
-- [ ] **Step 3: Commit** `feat: add the reviewer queue page`, then push.
+- [x] **Step 1: Implement.** The list shows, per item, the question, age, the confidence and the held-reason flags (`supported`, `on_topic`, `checks_ok`), citation count, the excerpt, and a link to `/review/:id`. Above the list: "N waiting" from the latest response's `total`. "Load more" appends the next page while `next_cursor` is set; an empty queue says "Nothing to review yet". A failed load shows "Request failed" with a retry; stale responses are dropped as `RunPage` does. Everything is rendered as text.
+- [x] **Step 2: Verify** with `make check-web`; say there is no web test runner.
+- [x] **Step 3: Commit** `feat: add the reviewer queue page`, then push.
 
 ### Task 5: The review page
 
