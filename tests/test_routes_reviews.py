@@ -2,9 +2,11 @@
 
 import json
 import logging
+from base64 import urlsafe_b64encode
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from typing import Any
+from urllib.parse import quote
 from uuid import uuid4
 
 import pytest
@@ -185,9 +187,41 @@ def test_the_default_limit_is_twenty(app: Any, runs: FakeRunStore) -> None:
     assert page["next_cursor"] is not None
 
 
-@pytest.mark.parametrize("cursor", ["x", "!!!", "MQ", ""])
+def forged(raw: str) -> str:
+    """Return ``raw`` as a url-safe base64 cursor."""
+    return urlsafe_b64encode(raw.encode()).decode()
+
+
+GOOD_STAMP = "2026-01-01T00:00:00+00:00"
+
+
+@pytest.mark.parametrize(
+    "cursor",
+    [
+        "x",
+        "!!!",
+        "MQ",
+        "",
+        forged("not-a-date|5"),
+        forged(f"{GOOD_STAMP}|five"),
+        forged(f"{GOOD_STAMP}|5|6"),
+        forged("2026-01-01T00:00:00|5"),
+        forged(f"{GOOD_STAMP}|{2**63}"),
+        forged(f"{GOOD_STAMP}| 5 "),
+        forged(f"{GOOD_STAMP}|+5"),
+        forged(f"{GOOD_STAMP}|\u0665"),
+        forged(f"{GOOD_STAMP}|5") + "!",
+        "!" + forged(f"{GOOD_STAMP}|5"),
+    ],
+)
 def test_a_malformed_cursor_is_refused_with_422(app: Any, cursor: str) -> None:
-    assert queue(logged_in(app, "revie"), f"?cursor={cursor}").status_code == 422
+    r = queue(logged_in(app, "revie"), f"?cursor={quote(cursor)}")
+    assert (r.status_code, r.json()) == (422, {"detail": "Invalid cursor"})
+
+
+def test_a_well_formed_cursor_is_accepted(app: Any) -> None:
+    cursor = forged(f"{GOOD_STAMP}|{2**63 - 1}")
+    assert queue(logged_in(app, "revie"), f"?cursor={cursor}").status_code == 200
 
 
 @pytest.mark.parametrize("limit", [0, -1, 51, "x"])
@@ -515,6 +549,18 @@ def test_an_edit_with_an_invalid_keep_is_refused_with_422_and_stays_pending(
     ask(logged_in(app, "alice"))
     r = decide(logged_in(app, "revie"), decision="edit", edited_answer="Ok.", keep=keep)
     assert (r.status_code, r.json()) == (422, KEEP_REFUSED)
+    run = runs.get(1)
+    assert run is not None and run.status == "pending_review"
+
+
+@pytest.mark.parametrize("keep", [[True], ["1"], [1.0]])
+def test_a_keep_that_is_not_a_json_integer_is_refused_with_422(
+    users: FakeUserStore, runs: FakeRunStore, saver: InMemorySaver, keep: list[Any]
+) -> None:
+    app = make_app(users, runs, holding(runs, saver, 7, 7))
+    ask(logged_in(app, "alice"))
+    r = decide(logged_in(app, "revie"), decision="edit", edited_answer="Ok.", keep=keep)
+    assert r.status_code == 422
     run = runs.get(1)
     assert run is not None and run.status == "pending_review"
 

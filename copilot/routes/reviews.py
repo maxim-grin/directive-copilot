@@ -1,11 +1,17 @@
 """The review queue: list held runs and resolve them."""
 
-from base64 import urlsafe_b64decode, urlsafe_b64encode
+from base64 import b64decode, urlsafe_b64encode
 from datetime import datetime
 from typing import Annotated, Literal, Self
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    StrictInt,
+    StringConstraints,
+    model_validator,
+)
 
 from copilot.graph import (
     AlreadyResolved,
@@ -29,6 +35,7 @@ NEEDS_CITATION = "A valid citation is required to release an answer"
 NEEDS_KEEP = "Keep at least one valid citation from the draft"
 BAD_CURSOR = "Invalid cursor"
 EXCERPT = 200
+MAX_ID = 2**63 - 1  # the runs id column is a bigint
 INVALID_422 = {
     "anyOf": [
         {"$ref": "#/components/schemas/ErrorOut"},
@@ -100,7 +107,7 @@ class DecisionIn(BaseModel):
     decision: Literal["approve", "edit", "reject"]
     edited_answer: Text | None = None
     note: Text | None = None
-    keep: list[int] | None = None
+    keep: list[StrictInt] | None = None
 
     @model_validator(mode="after")
     def _text_matches_decision(self) -> Self:
@@ -130,9 +137,18 @@ def _encode(run: Run) -> str:
 def _decode(cursor: str) -> tuple[datetime, int]:
     """Return the ``(created_at, id)`` key in a cursor; 422 if it is not ours."""
     try:
-        stamp, run_id = urlsafe_b64decode(cursor.encode()).decode().split("|")
-        return datetime.fromisoformat(stamp), int(run_id)
-    except ValueError:
+        # validate=True: the default silently drops characters outside the alphabet.
+        raw = b64decode(cursor, altchars=b"-_", validate=True).decode()
+        stamp, run_id = raw.split("|")
+        when = datetime.fromisoformat(stamp)
+        # A naive time would be read in the database's zone; int() takes " 5 ", "+5".
+        if when.tzinfo is None or not (run_id.isascii() and run_id.isdecimal()):
+            raise ValueError
+        if (key := int(run_id)) > MAX_ID:
+            raise ValueError
+        return when, key
+    except (ValueError, OverflowError):
+        # UnicodeDecodeError is a ValueError; nothing from the cursor is echoed.
         raise HTTPException(status_code=422, detail=BAD_CURSOR) from None
 
 
