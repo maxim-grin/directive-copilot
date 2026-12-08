@@ -68,4 +68,4 @@ is sent, and the pin is 0.2.59.
   `audit-ignores.yaml` as the valve.
 - The drift check reads the homelab repo's main over the network.
 - Revisit if the scanner's rule set changes the result on the same bytes; the
-  weekly run will show it.
+  a ModelAudit pin bump will show it.

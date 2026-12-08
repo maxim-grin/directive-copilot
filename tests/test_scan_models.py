@@ -142,6 +142,7 @@ def _report(*issues: object, **over: object) -> dict[str, object]:
         "has_errors": False,
         "incomplete_coverage": False,
         "success": True,
+        "files_scanned": 1,
         **over,
     }
 
@@ -234,8 +235,8 @@ def test_repeated_rule_codes_are_listed_once() -> None:
         [],
         "x",
         {},
-        {"issues": None, "has_errors": False, "incomplete_coverage": False},
-        {"issues": {}, "has_errors": False, "incomplete_coverage": False},
+        {**_report(), "issues": None},
+        {**_report(), "issues": {}},
         _report("oops"),
     ],
 )
@@ -250,6 +251,17 @@ def test_a_report_with_errors_or_incomplete_coverage_is_unusable(
 ) -> None:
     """Either flag alone makes the report unusable."""
     assert report_unusable(_report(**over)) is True
+
+
+@pytest.mark.parametrize("value", ["absent", 0, None, True, "1", 1.0, -1])
+def test_a_report_that_scanned_no_files_is_unusable(value: object) -> None:
+    """files_scanned must be an int of at least 1; anything else scanned nothing."""
+    report = _report()
+    if value == "absent":
+        del report["files_scanned"]
+    else:
+        report["files_scanned"] = value
+    assert report_unusable(report) is True
 
 
 def test_a_clean_report_is_usable() -> None:
@@ -803,3 +815,33 @@ def test_open_builds_its_opener_with_the_https_only_redirect_handler(
     monkeypatch.setattr(urllib.request, "build_opener", fake_build)
     assert scan_models.fetch_text("https://h/x") == "hi"
     assert len(handlers) == 1 and scan_models._HttpsOnlyRedirect in handlers[0]
+
+
+@pytest.mark.parametrize("value", ["absent", 0, None, True, "1", 1.0])
+def test_a_scan_that_scanned_nothing_fails_through_main(
+    env: Env, value: object
+) -> None:
+    """Exit 0 with no issues but no files scanned fails."""
+    report = dict(CLEAN)
+    if value == "absent":
+        del report["files_scanned"]
+    else:
+        report["files_scanned"] = value
+    env.report = report
+    assert scan_models.main() == 1
+
+
+def test_exit_code_0_with_a_critical_finding_fails(env: Env) -> None:
+    """The report decides, not the exit code: a finding fails on exit 0."""
+    env.report = {**CLEAN, "issues": [CRITICAL]}
+    assert scan_models.main() == 1
+
+
+def test_exit_code_0_with_a_waived_finding_passes(env: Env) -> None:
+    """A waived finding passes on exit 0."""
+    env.report = {**CLEAN, "issues": [CRITICAL]}
+    env.ignores.write_text(
+        "python: []\nnpm: []\nmodels:\n  - id: S201\n"
+        "    reason: test\n    expires: 2999-01-01\n"
+    )
+    assert scan_models.main() == 0

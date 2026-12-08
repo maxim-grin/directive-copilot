@@ -117,6 +117,10 @@ def report_unusable(report: object) -> bool:
     issues = report.get("issues")
     if not isinstance(issues, list) or not all(isinstance(i, dict) for i in issues):
         return True
+    scanned = report.get("files_scanned")
+    # A scan that read nothing is not clean; bool is an int, so exclude it.
+    if isinstance(scanned, bool) or not isinstance(scanned, int) or scanned < 1:
+        return True
     # A renamed or dropped flag must fail loudly, so only an exact False passes.
     return any(
         report.get(k) is not False for k in ("has_errors", "incomplete_coverage")
