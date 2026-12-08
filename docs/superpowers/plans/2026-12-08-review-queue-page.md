@@ -56,11 +56,11 @@
   - `pending_count() -> int`: the number of `pending_review` runs.
 - `pending()` stays only if something else still calls it; otherwise remove it from all three (grep first).
 
-- [ ] **Step 1: Write failing tests** (integration, real SQL): `test_pending_page_returns_the_oldest_runs_first_up_to_the_limit`, `test_pending_page_after_a_key_returns_only_later_runs`, `test_pending_page_breaks_a_created_at_tie_by_id`, `test_a_run_resolved_between_pages_is_neither_skipped_nor_repeated`, `test_pending_count_counts_only_pending_review_runs`.
-- [ ] **Step 2: Run** the integration file with `DATABASE_URL` set as the Makefile target does (`make test-integration` if it exists; read the Makefile). Expected: FAIL.
-- [ ] **Step 3: Implement** with `_select` and the row-value comparison `(r.created_at, r.id) > (:after_created_at, :after_id)`; `pending_count` is one `SELECT count(*)`. Mirror both in `FakeRunStore` over its in-memory runs with the same ordering and tie-break.
-- [ ] **Step 4: Run** the new tests and `make lint test`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: page the pending review runs`, then push.
+- [x] **Step 1: Write failing tests** (integration, real SQL): `test_pending_page_returns_the_oldest_runs_first_up_to_the_limit`, `test_pending_page_after_a_key_returns_only_later_runs`, `test_pending_page_breaks_a_created_at_tie_by_id`, `test_a_run_resolved_between_pages_is_neither_skipped_nor_repeated`, `test_pending_count_counts_only_pending_review_runs`.
+- [x] **Step 2: Run** the integration file with `DATABASE_URL` set as the Makefile target does (`make test-integration` if it exists; read the Makefile). Expected: FAIL.
+- [x] **Step 3: Implement** with `_select` and the row-value comparison `(r.created_at, r.id) > (:after_created_at, :after_id)`; `pending_count` is one `SELECT count(*)`. Mirror both in `FakeRunStore` over its in-memory runs with the same ordering and tie-break.
+- [x] **Step 4: Run** the new tests and `make lint test`. Expected: PASS.
+- [x] **Step 5: Commit** `feat: page the pending review runs`, then push.
 
 ### Task 2: Edit with `keep` in the graph
 
