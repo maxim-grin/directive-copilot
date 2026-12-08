@@ -1,8 +1,15 @@
 import hashlib
+import io
+import json
+import subprocess
+import urllib.error
+import urllib.request
 from pathlib import Path
+from typing import Any
 
 import pytest
 
+from tools import scan_models
 from tools.scan_models import (
     Pin,
     blob_url,
@@ -407,3 +414,295 @@ def test_exactly_one_digest_entry_still_parses() -> None:
 def test_crlf_or_quoted_homelab_values_are_none(text: str) -> None:
     """Forms the parser does not read fail closed."""
     assert parse_homelab_digest(text) is None
+
+
+# --- main and its seams (no network, no real modelaudit) ----------------------
+
+HEX = WEIGHTS.removeprefix("sha256:")
+GOOD_HOMELAB = f"- name: EXPECTED_WEIGHTS_DIGEST\n  value: {WEIGHTS}\n"
+CLEAN = {
+    "issues": [],
+    "has_errors": False,
+    "incomplete_coverage": False,
+    "success": True,
+    "files_scanned": 1,
+    "bytes_scanned": 7,
+}
+CRITICAL = {
+    "message": "os.system call",
+    "severity": "critical",
+    "rule_code": "S201",
+}
+
+
+class Env:
+    """Patched seams for main: records calls, serves a canned report."""
+
+    def __init__(self, tmp_path: Path, mp: pytest.MonkeyPatch) -> None:
+        """Wire fakes into scan_models and point it at tmp_path."""
+        self.blob_dir = tmp_path / "blobs"
+        self.blob_dir.mkdir()
+        self.downloads: list[str] = []
+        self.runs: list[dict[str, Any]] = []
+        self.content = b"weights"
+        self.report: Any = CLEAN
+        self.exit_code = 0
+        self.homelab: str | Exception = GOOD_HOMELAB
+        self.ignores = tmp_path / "ignores.yaml"
+        self.ignores.write_text("python: []\nnpm: []\nmodels: []\n")
+        pins = tmp_path / "pins.yaml"
+        pins.write_text(
+            "embed:\n  tag: t:v1\n  registry_repo: library/t\n"
+            f"  manifest_digest: {MANIFEST}\n"
+            f"  weights_digest: sha256:{hashlib.sha256(b'weights').hexdigest()}\n"
+        )
+        mp.setenv("MODEL_BLOB_DIR", str(self.blob_dir))
+        mp.setenv("MODEL_PINS_PATH", str(pins))
+        mp.setattr(scan_models, "IGNORES_PATH", self.ignores)
+        mp.setattr(scan_models, "fetch_text", self._fetch)
+        mp.setattr(scan_models, "download_blob", self._download)
+        mp.setattr(scan_models, "modelaudit_version", lambda: "0.2.59")
+        mp.setattr(subprocess, "run", self._run)
+        self.digest = hashlib.sha256(b"weights").hexdigest()
+
+    def _fetch(self, url: str) -> str:
+        """Return the canned homelab text or raise its error."""
+        if isinstance(self.homelab, Exception):
+            raise self.homelab
+        return self.homelab.replace(WEIGHTS, f"sha256:{self.digest}")
+
+    def _download(self, url: str, dest: Path, cap: int) -> None:
+        """Record the download and write the canned content."""
+        self.downloads.append(url)
+        dest.write_bytes(self.content)
+
+    def _run(self, cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        """Record the scanner call and write the canned report."""
+        self.runs.append({"cmd": cmd, **kwargs})
+        if self.report is not None:
+            out = Path(cmd[cmd.index("--output") + 1])
+            out.write_text(
+                self.report if isinstance(self.report, str) else json.dumps(self.report)
+            )
+        return subprocess.CompletedProcess(cmd, self.exit_code, "", "")
+
+
+@pytest.fixture
+def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Env:
+    """Return the patched seams."""
+    return Env(tmp_path, monkeypatch)
+
+
+def test_a_clean_scan_passes_and_prints_one_summary(
+    env: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A clean report returns 0 and the summary names pin, digest and counts."""
+    assert scan_models.main() == 0
+    out = capsys.readouterr().out
+    assert "embed" in out and "t:v1" in out and env.digest in out
+    assert "files scanned: 1" in out and "bytes scanned: 7" in out
+
+
+def test_a_blob_with_the_wrong_digest_is_refused_before_scanning(
+    env: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A download whose hash differs fails with both digests and never scans."""
+    env.content = b"tampered"
+    assert scan_models.main() == 1
+    assert env.runs == []
+    out = capsys.readouterr()
+    assert env.digest in out.out + out.err
+    assert hashlib.sha256(b"tampered").hexdigest() in out.out + out.err
+
+
+def test_a_cached_blob_with_the_wrong_digest_fails_and_is_not_deleted(
+    env: Env,
+) -> None:
+    """A poisoned cache hit is rehashed, refused, and left in place."""
+    cached = env.blob_dir / f"sha256-{env.digest}"
+    cached.write_bytes(b"poisoned")
+    assert scan_models.main() == 1
+    assert env.runs == [] and env.downloads == []
+    assert cached.read_bytes() == b"poisoned"
+
+
+def test_a_good_cached_blob_is_rehashed_and_not_downloaded_again(
+    env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A cache hit skips the download but still computes the sha256."""
+    (env.blob_dir / f"sha256-{env.digest}").write_bytes(b"weights")
+    calls: list[Path] = []
+    real = scan_models.sha256_of
+
+    def spy(path: Path) -> str:
+        """Record the hashed path and delegate."""
+        calls.append(path)
+        return real(path)
+
+    monkeypatch.setattr(scan_models, "sha256_of", spy)
+    assert scan_models.main() == 0
+    assert env.downloads == [] and len(calls) == 1
+
+
+class _Resp(io.BytesIO):
+    """A urlopen response stand-in."""
+
+    def __init__(self, data: bytes, url: str, length: str | None) -> None:
+        """Hold the bytes, final url and optional Content-Length."""
+        super().__init__(data)
+        self.url = url
+        self.headers = {} if length is None else {"Content-Length": length}
+
+
+def test_a_download_over_the_size_cap_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A stream past the cap raises and leaves no partial file behind."""
+    monkeypatch.setattr(
+        scan_models, "_open", lambda url: _Resp(b"x" * 100, "https://h/x", None)
+    )
+    dest = tmp_path / "blob"
+    with pytest.raises(ValueError, match="cap"):
+        scan_models.download_blob("https://h/x", dest, 10)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_content_length_over_the_cap_is_refused_before_reading(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An honest oversize Content-Length fails without writing anything."""
+    monkeypatch.setattr(
+        scan_models, "_open", lambda url: _Resp(b"x", "https://h/x", "999")
+    )
+    with pytest.raises(ValueError, match="cap"):
+        scan_models.download_blob("https://h/x", tmp_path / "blob", 10)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_download_within_the_cap_is_renamed_into_place(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A finished stream appears at the destination only after completing."""
+    monkeypatch.setattr(
+        scan_models, "_open", lambda url: _Resp(b"abc", "https://h/x", "3")
+    )
+    dest = tmp_path / "blob"
+    scan_models.download_blob("https://h/x", dest, 10)
+    assert dest.read_bytes() == b"abc" and [p.name for p in tmp_path.iterdir()] == [
+        "blob"
+    ]
+
+
+def test_a_final_url_that_is_not_https_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A response served from a non-https URL fails and leaves no file."""
+    monkeypatch.setattr(
+        scan_models, "_open", lambda url: _Resp(b"abc", "http://h/x", None)
+    )
+    with pytest.raises(ValueError, match="https"):
+        scan_models.download_blob("https://h/x", tmp_path / "blob", 10)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_redirect_to_a_non_https_url_is_refused() -> None:
+    """The redirect handler rejects http targets and allows https ones."""
+    handler: Any = scan_models._HttpsOnlyRedirect()
+    req = urllib.request.Request("https://h/x")
+    body = io.BytesIO()
+    with pytest.raises(urllib.error.URLError):
+        handler.redirect_request(req, body, 302, "Found", {}, "http://evil/x")
+    assert handler.redirect_request(req, body, 302, "Found", {}, "https://cdn/x")
+
+
+def test_the_scan_runs_with_telemetry_disabled_in_its_environment(
+    env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The scanner env forces both opt-outs over whatever the parent holds."""
+    monkeypatch.setenv("PROMPTFOO_DISABLE_TELEMETRY", "0")
+    monkeypatch.setenv("NO_ANALYTICS", "0")
+    assert scan_models.main() == 0
+    run = env.runs[0]
+    assert run["env"]["PROMPTFOO_DISABLE_TELEMETRY"] == "1"
+    assert run["env"]["NO_ANALYTICS"] == "1"
+    assert not run.get("shell") and isinstance(run["cmd"], list)
+
+
+def test_the_summary_does_not_contain_the_environment(
+    env: Env, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A secret in the parent environment never reaches the output."""
+    monkeypatch.setenv("SECRET_TOKEN", "hunter2-token")
+    assert scan_models.main() == 0
+    out = capsys.readouterr()
+    assert "hunter2-token" not in out.out + out.err
+
+
+def test_exit_code_2_fails(env: Env) -> None:
+    """ModelAudit exit 2 fails even with a clean-looking report."""
+    env.exit_code = 2
+    assert scan_models.main() == 1
+
+
+def test_a_missing_report_file_fails(env: Env) -> None:
+    """No report written means failure."""
+    env.report = None
+    assert scan_models.main() == 1
+
+
+def test_an_unparsable_report_fails(env: Env) -> None:
+    """A truncated report fails."""
+    env.report = '{"issues": ['
+    assert scan_models.main() == 1
+
+
+def test_exit_code_1_with_a_finding_fails_and_names_the_rule(
+    env: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An unwaived critical issue returns 1 and prints its rule code."""
+    env.exit_code = 1
+    env.report = {**CLEAN, "issues": [CRITICAL]}
+    assert scan_models.main() == 1
+    assert "S201" in capsys.readouterr().out
+
+
+def test_the_same_finding_passes_when_waived(env: Env) -> None:
+    """An unexpired models waiver lets the finding through."""
+    env.exit_code = 1
+    env.report = {**CLEAN, "issues": [CRITICAL]}
+    env.ignores.write_text(
+        "python: []\nnpm: []\nmodels:\n  - id: S201\n"
+        "    reason: test\n    expires: 2999-01-01\n"
+    )
+    assert scan_models.main() == 0
+
+
+def test_an_unwaived_warning_fails(env: Env) -> None:
+    """A warning-severity issue blocks."""
+    env.exit_code = 1
+    env.report = {**CLEAN, "issues": [{**CRITICAL, "severity": "warning"}]}
+    assert scan_models.main() == 1
+
+
+def test_an_expired_waiver_fails_the_run(env: Env) -> None:
+    """A bad ignores file returns 1 before anything is fetched."""
+    env.ignores.write_text(
+        "python: []\nnpm: []\nmodels:\n  - id: S201\n"
+        "    reason: test\n    expires: 2000-01-01\n"
+    )
+    assert scan_models.main() == 1
+    assert env.downloads == [] and env.runs == []
+
+
+def test_a_drift_mismatch_fails_before_the_download(env: Env) -> None:
+    """A different homelab digest fails with nothing downloaded or scanned."""
+    env.homelab = GOOD_HOMELAB.replace("970a", "970b")
+    assert scan_models.main() == 1
+    assert env.downloads == [] and env.runs == []
+
+
+def test_a_homelab_fetch_error_fails(env: Env) -> None:
+    """A fetch failure fails closed before the download."""
+    env.homelab = urllib.error.URLError("down")
+    assert scan_models.main() == 1
+    assert env.downloads == [] and env.runs == []
