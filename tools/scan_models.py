@@ -1,6 +1,7 @@
 """Scan pinned model weights: the pin file and its loader."""
 
 import hashlib
+import http.client
 import importlib.metadata
 import json
 import os
@@ -251,13 +252,15 @@ def scan_blob(blob: Path, ignored: set[str]) -> tuple[int, str]:
             "The ModelAudit report is unusable (errors, partial coverage, no issues).",
         )
     blocking = report_blocking(report, ignored)
-    if blocking:
-        return 1, "Unwaived ModelAudit findings: " + ", ".join(blocking)
     waived = sum(
         1
         for i in report["issues"]
         if i.get("severity") not in ("debug", "info") and i.get("rule_code") in ignored
     )
+    if code == 1 and not blocking and not waived:
+        return 1, "ModelAudit exited 1 but its report shows no finding."
+    if blocking:
+        return 1, "Unwaived ModelAudit findings: " + ", ".join(blocking)
     version = modelaudit_version()
     return 0, (
         f"modelaudit {version}; files scanned: {report.get('files_scanned')}; "
@@ -268,18 +271,17 @@ def scan_blob(blob: Path, ignored: set[str]) -> tuple[int, str]:
 def main() -> int:
     """Check drift, fetch and hash the pinned weights, scan them; 0 only if clean.
 
-    Environment: MODEL_BLOB_DIR is the blob cache (default: a fresh temp dir);
-    MODEL_PINS_PATH overrides the pins file, for tests and failure drills.
+    Environment: MODEL_BLOB_DIR is the blob cache (default: a fresh temp dir).
     """
     try:
         ignored = set(load_ignores(IGNORES_PATH)["models"])
-        pin = load_pin("embed", Path(os.environ.get("MODEL_PINS_PATH", PINS_PATH)))
+        pin = load_pin("embed", PINS_PATH)
     except (ValueError, OSError, yaml.YAMLError) as exc:
         print(f"FAIL: {exc}")  # noqa: T201
         return 1
     try:
         homelab = fetch_text(HOMELAB_URL)
-    except (OSError, ValueError) as exc:
+    except (OSError, ValueError, http.client.HTTPException) as exc:
         print(f"FAIL: could not fetch the homelab file: {type(exc).__name__}")  # noqa: T201
         return 1
     error = drift(pin, homelab)
@@ -289,17 +291,21 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as scratch:
         blob_dir = Path(os.environ.get("MODEL_BLOB_DIR") or scratch)
         blob = blob_dir / f"sha256-{pin.weights_digest.removeprefix('sha256:')}"
-        if not blob.is_file():
+        actual = sha256_of(blob) if blob.is_file() else None
+        if actual != pin.weights_digest:
+            # A stale or poisoned cache copy is replaced once; only this local
+            # file is ever deleted, and a still-wrong download is removed too.
+            blob.unlink(missing_ok=True)
             try:
                 download_blob(blob_url(pin), blob, SIZE_CAP)
-            except (OSError, ValueError) as exc:
+            except (OSError, ValueError, http.client.HTTPException) as exc:
                 print(f"FAIL: download failed: {exc}")  # noqa: T201
                 return 1
-        # Always rehash: a cached file may be stale or poisoned.
-        actual = sha256_of(blob)
-        if actual != pin.weights_digest:
-            print(f"FAIL: blob digest {actual} != pinned {pin.weights_digest}.")  # noqa: T201
-            return 1
+            actual = sha256_of(blob)
+            if actual != pin.weights_digest:
+                blob.unlink(missing_ok=True)
+                print(f"FAIL: blob digest {actual} != pinned {pin.weights_digest}.")  # noqa: T201
+                return 1
         code, message = scan_blob(blob, ignored)
     if code:
         print(f"FAIL: {message}")  # noqa: T201

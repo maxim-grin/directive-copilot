@@ -49,6 +49,7 @@ jobs:
 
   scan-models:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       MODEL_BLOB_DIR: ${{ github.workspace }}/.model-blobs
     steps:

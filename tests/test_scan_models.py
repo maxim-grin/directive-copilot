@@ -1,4 +1,5 @@
 import hashlib
+import http.client
 import io
 import json
 import subprocess
@@ -457,7 +458,7 @@ class Env:
             f"  weights_digest: sha256:{hashlib.sha256(b'weights').hexdigest()}\n"
         )
         mp.setenv("MODEL_BLOB_DIR", str(self.blob_dir))
-        mp.setenv("MODEL_PINS_PATH", str(pins))
+        mp.setattr(scan_models, "PINS_PATH", pins)
         mp.setattr(scan_models, "IGNORES_PATH", self.ignores)
         mp.setattr(scan_models, "fetch_text", self._fetch)
         mp.setattr(scan_models, "download_blob", self._download)
@@ -515,15 +516,26 @@ def test_a_blob_with_the_wrong_digest_is_refused_before_scanning(
     assert hashlib.sha256(b"tampered").hexdigest() in out.out + out.err
 
 
-def test_a_cached_blob_with_the_wrong_digest_fails_and_is_not_deleted(
-    env: Env,
-) -> None:
-    """A poisoned cache hit is rehashed, refused, and left in place."""
+def test_a_corrupted_cached_blob_is_replaced_by_a_good_download(env: Env) -> None:
+    """A cache file failing its sha256 is unlinked, re-downloaded and scanned."""
     cached = env.blob_dir / f"sha256-{env.digest}"
     cached.write_bytes(b"poisoned")
+    assert scan_models.main() == 0
+    assert len(env.downloads) == 1 and len(env.runs) == 1
+    assert cached.read_bytes() == b"weights"
+
+
+def test_a_download_that_is_also_wrong_fails_and_leaves_no_blob(
+    env: Env, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A second bad hash fails naming both digests; the file is removed."""
+    cached = env.blob_dir / f"sha256-{env.digest}"
+    cached.write_bytes(b"poisoned")
+    env.content = b"tampered"
     assert scan_models.main() == 1
-    assert env.runs == [] and env.downloads == []
-    assert cached.read_bytes() == b"poisoned"
+    assert env.runs == [] and not cached.exists()
+    out = capsys.readouterr().out
+    assert env.digest in out and hashlib.sha256(b"tampered").hexdigest() in out
 
 
 def test_a_good_cached_blob_is_rehashed_and_not_downloaded_again(
@@ -706,3 +718,88 @@ def test_a_homelab_fetch_error_fails(env: Env) -> None:
     env.homelab = urllib.error.URLError("down")
     assert scan_models.main() == 1
     assert env.downloads == [] and env.runs == []
+
+
+def test_exit_code_1_without_any_finding_is_unusable(env: Env) -> None:
+    """Exit 1 with a report showing nothing blocking or waived fails."""
+    env.exit_code = 1
+    assert scan_models.main() == 1
+
+
+def test_exit_code_1_with_only_a_waived_finding_passes(env: Env) -> None:
+    """Exit 1 explained by a waived finding passes."""
+    env.exit_code = 1
+    env.report = {**CLEAN, "issues": [CRITICAL]}
+    env.ignores.write_text(
+        "python: []\nnpm: []\nmodels:\n  - id: S201\n"
+        "    reason: test\n    expires: 2999-01-01\n"
+    )
+    assert scan_models.main() == 0
+
+
+def test_the_download_gets_the_size_cap_and_the_scan_the_timeout(
+    env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The cap is 400 MB, the timeout is the constant, the report is off the cache."""
+    caps: list[int] = []
+    orig = env._download
+
+    def spy(url: str, dest: Path, cap: int) -> None:
+        """Record the cap and delegate."""
+        caps.append(cap)
+        orig(url, dest, cap)
+
+    monkeypatch.setattr(scan_models, "download_blob", spy)
+    assert scan_models.main() == 0
+    assert caps == [400 * 1024 * 1024]
+    run = env.runs[0]
+    assert run["timeout"] == scan_models.SCAN_TIMEOUT
+    report = Path(run["cmd"][run["cmd"].index("--output") + 1])
+    assert env.blob_dir not in report.parents
+
+
+def test_an_incomplete_read_prints_a_clean_failure(
+    env: Env, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """An http.client error while fetching or downloading fails cleanly."""
+    env.homelab = http.client.IncompleteRead(b"x")
+    assert scan_models.main() == 1
+    assert capsys.readouterr().out.startswith("FAIL:")
+
+    def boom(url: str, dest: Path, cap: int) -> None:
+        """Raise a mid-stream truncation."""
+        raise http.client.IncompleteRead(b"x")
+
+    env.homelab = GOOD_HOMELAB
+    monkeypatch.setattr(scan_models, "download_blob", boom)
+    assert scan_models.main() == 1
+    assert capsys.readouterr().out.startswith("FAIL:")
+
+
+def test_open_refuses_a_non_https_url() -> None:
+    """The opener helper rejects http before any connection."""
+    with pytest.raises(ValueError, match="https"):
+        scan_models._open("http://example.com/x")
+
+
+def test_open_builds_its_opener_with_the_https_only_redirect_handler(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Both the homelab fetch and the blob download go through that opener."""
+    handlers: list[tuple[Any, ...]] = []
+
+    class FakeOpener:
+        """Serve a canned response."""
+
+        def open(self, url: str, timeout: float) -> _Resp:
+            """Return a small https response."""
+            return _Resp(b"hi", url, "2")
+
+    def fake_build(*args: Any) -> FakeOpener:
+        """Record the handlers."""
+        handlers.append(args)
+        return FakeOpener()
+
+    monkeypatch.setattr(urllib.request, "build_opener", fake_build)
+    assert scan_models.fetch_text("https://h/x") == "hi"
+    assert len(handlers) == 1 and scan_models._HttpsOnlyRedirect in handlers[0]
