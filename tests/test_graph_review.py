@@ -21,6 +21,7 @@ from test_graph import (
 from copilot.graph import (
     AlreadyResolved,
     AskFailed,
+    InvalidKeep,
     NotResumable,
     NoValidCitation,
     Pipeline,
@@ -430,3 +431,87 @@ def test_approving_a_resolved_invalid_only_run_raises_not_resumable(
     asking.review(run_id, 1, "reject", None, None)
     with pytest.raises(NotResumable):
         asking.review(run_id, 1, "approve", None, None)
+
+
+def held_three(runs: FakeRunStore) -> tuple[Pipeline, int]:
+    """Hold a draft citing two valid quotes (0, 1) and one forged chunk (2)."""
+    draft = json.loads(reply())
+    draft["citations"] = [
+        {"chunk_id": 7, "quote": "Noise limits"},
+        {"chunk_id": 7, "quote": "Directive 038"},
+        {"chunk_id": 999, "quote": "Noise limits"},
+    ]
+    asking = build(runs, FakeChatModel(replies=[json.dumps(draft)]), InMemorySaver())
+    return asking, asking.ask(1, QUESTION)
+
+
+def released_quotes(runs: FakeRunStore, run_id: int) -> list[str]:
+    final = stored(runs, run_id).final_answer
+    assert final is not None
+    return [c["quote"] for c in final["citations"]]
+
+
+def test_an_edit_with_keep_releases_only_the_kept_citations(
+    runs: FakeRunStore,
+) -> None:
+    asking, run_id = held_three(runs)
+    assert asking.review(run_id, 1, "edit", "Better.", None, keep=[1]) == "edited"
+    assert released_quotes(runs, run_id) == ["Directive 038"]
+    assert "Noise limits" not in released_quotes(runs, run_id)
+
+
+def test_an_edit_without_keep_releases_every_valid_citation(
+    runs: FakeRunStore,
+) -> None:
+    asking, run_id = held_three(runs)
+    asking.review(run_id, 1, "edit", "Better.", None)
+    assert released_quotes(runs, run_id) == ["Noise limits", "Directive 038"]
+
+
+@pytest.mark.parametrize(
+    "keep", [[], [0, 0], [3], [-1], [2]], ids=["empty", "dup", "high", "neg", "invalid"]
+)
+def test_a_refused_keep_leaves_the_run_pending_review(
+    runs: FakeRunStore, keep: list[int]
+) -> None:
+    asking, run_id = held_three(runs)
+    with pytest.raises(InvalidKeep):
+        asking.review(run_id, 1, "edit", "Better.", None, keep=keep)
+    assert stored(runs, run_id).status == "pending_review"
+    assert runs.reviews == {}
+    assert asking.review(run_id, 1, "edit", "Better.", None, keep=[0]) == "edited"
+
+
+def test_an_edit_with_an_empty_keep_is_refused_before_resuming(
+    runs: FakeRunStore,
+) -> None:
+    asking, run_id = held_three(runs)
+    with pytest.raises(InvalidKeep):
+        asking.review(run_id, 1, "edit", "Better.", None, keep=[])
+
+
+def test_an_edit_with_a_duplicate_keep_index_is_refused(runs: FakeRunStore) -> None:
+    asking, run_id = held_three(runs)
+    with pytest.raises(InvalidKeep):
+        asking.review(run_id, 1, "edit", "Better.", None, keep=[1, 1])
+
+
+@pytest.mark.parametrize("index", [3, -1])
+def test_an_edit_with_an_out_of_range_or_negative_keep_index_is_refused(
+    runs: FakeRunStore, index: int
+) -> None:
+    asking, run_id = held_three(runs)
+    with pytest.raises(InvalidKeep):
+        asking.review(run_id, 1, "edit", "Better.", None, keep=[0, index])
+
+
+def test_an_edit_keeping_an_invalid_citation_is_refused(runs: FakeRunStore) -> None:
+    asking, run_id = held_three(runs)
+    with pytest.raises(InvalidKeep):
+        asking.review(run_id, 1, "edit", "Better.", None, keep=[2])
+
+
+def test_keep_is_ignored_for_an_approve(runs: FakeRunStore) -> None:
+    asking, run_id = held_three(runs)
+    asking.review(run_id, 1, "approve", None, None, keep=[9])
+    assert released_quotes(runs, run_id) == ["Noise limits", "Directive 038"]

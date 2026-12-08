@@ -84,6 +84,10 @@ class NoValidCitation(Exception):
     """The held draft has no valid citation, so it cannot be released."""
 
 
+class InvalidKeep(Exception):
+    """An edit's ``keep`` is empty, repeats, is out of range or is invalid."""
+
+
 class State(TypedDict):
     """What the graph's nodes pass on; ``draft`` is ``None`` without a valid one."""
 
@@ -202,12 +206,15 @@ class Pipeline:
         decision: Decision,
         edited_answer: str | None,
         note: str | None,
+        keep: list[int] | None = None,
     ) -> Status:
         """Resume the held run with a review and return its stored status.
 
         Raises ``ValueError`` for an edit without text, ``NotResumable`` when no
         graph waits for this run, ``AlreadyResolved`` when another review won, and
-        ``NoValidCitation`` for an approve or edit of a draft with no valid citation.
+        ``NoValidCitation`` for an approve or edit of a draft with no valid citation,
+        and ``InvalidKeep`` for an edit whose ``keep`` is not a non-empty, unique
+        list of indices of the draft's valid citations. ``keep`` is ignored otherwise.
         A database error propagates unchanged: its text can quote the reply.
         """
         if decision == "edit" and not (edited_answer or "").strip():
@@ -229,11 +236,23 @@ class Pipeline:
         # Checked before resuming: a released answer must rest on a retrieved quote.
         if decision != "reject" and not any(c.get("valid") for c in cited):
             raise NoValidCitation
+        # The held draft never changes, so these indices stay stable.
+        if (
+            decision == "edit"
+            and keep is not None
+            and (
+                not keep
+                or len(set(keep)) != len(keep)
+                or not all(0 <= i < len(cited) and cited[i].get("valid") for i in keep)
+            )
+        ):
+            raise InvalidKeep
         resume = {
             "reviewer_id": reviewer_id,
             "decision": decision,
             "edited_answer": edited_answer,
             "note": note,
+            "keep": keep if decision == "edit" else None,
         }
         with tracing_context(enabled=False):
             if waiting == (RESPOND_REVIEW,):
@@ -410,9 +429,11 @@ class Pipeline:
         final = None
         if decision != "reject":
             # A held draft may hold a forged citation; approving must not launder it.
-            valid = [
-                c for c in draft.citations if citation_is_valid(c, state["chunks"])
-            ]
+            keep = review.get("keep")
+            offered = (
+                draft.citations if keep is None else [draft.citations[i] for i in keep]
+            )
+            valid = [c for c in offered if citation_is_valid(c, state["chunks"])]
             released = draft.model_copy(update={"citations": valid})
             if decision == "edit":
                 released = released.model_copy(
