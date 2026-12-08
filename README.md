@@ -32,13 +32,13 @@ sure and hand the question to a person instead of guessing.
 > **Status:** in progress. Release 0.5.0 runs on the homelab cluster:
 > accounts, ingestion of both directives, and asking a question. An answer
 > comes with its quotes, token counts and cost, and the page greets the user and
-> answers in English only. Merged on `main` but not yet released: quotes
-> checked against the source, the judge, holding doubtful answers for review
-> (API only), expiry with a notice to the customer, and citations linked to the
-> AER PDF. The judge has not yet been run against the real gateway. The review queue page is built on
-> this branch but not yet released. Not built yet: the eval set and the cost
-> totals.
-> The features below are the design.
+> answers in English only. Tagged as v0.6.0, not yet confirmed running there:
+> quotes checked against the source, the judge, holding doubtful answers for
+> review with a reviewer queue page, expiry with a notice to the customer, and
+> citations linked to the AER PDF. The `judge` alias has been called on the
+> real gateway with six synthetic cases ([ADR 0018](docs/decisions/0018-the-live-judge-returns-a-verdict-not-a-probability.md));
+> nothing has measured it on real directives yet. Not built yet: the eval set
+> and the cost totals. The features below are the design.
 > [PLAN.md](PLAN.md#milestones-about-25-days-7-and-the-cost-management-part-of-9-can-be-cut)
 > tracks progress.
 
@@ -202,8 +202,9 @@ an unknown cost, and that run's total is shown as unknown.
 A run still `running` after 10 minutes is marked `failed`. The app checks every
 minute, so a run whose process was lost ends up there.
 
-Citations not yet checked: the quotes are not yet compared with their chunks,
-so a citation can name the wrong text until that check lands.
+Citations are checked before any judge runs: each quote must be an exact
+substring of the chunk it names. An answer with a citation that fails the check
+is held for review, and only citations that pass are released.
 
 ## Reviewing
 
