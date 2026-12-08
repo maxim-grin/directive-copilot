@@ -6,17 +6,14 @@ import AdminUsersPage from "./pages/AdminUsersPage";
 import AskPage from "./pages/AskPage";
 import LoginPage from "./pages/LoginPage";
 import QuestionsPage from "./pages/QuestionsPage";
+import ReviewListPage from "./pages/ReviewListPage";
 import RunPage from "./pages/RunPage";
 
 function Home() {
   const { user } = useAuth();
   if (user?.role === "admin") return <Navigate to="/questions" replace />;
   if (user?.role === "reviewer") {
-    return (
-      <main>
-        <p>Nothing to review yet</p>
-      </main>
-    );
+    return <ReviewListPage />;
   }
   return <AskPage />;
 }
@@ -48,6 +45,7 @@ function Header() {
     <header>
       <Link to="/">Home</Link>{" "}
       {user.role !== "reviewer" && <Link to="/questions">Questions</Link>}{" "}
+      {user.role === "reviewer" && <Link to="/review">Review</Link>}{" "}
       {user.role === "admin" && <Link to="/admin/users">Users</Link>}{" "}
       <span>
         {user.username} ({user.role})
@@ -92,6 +90,14 @@ export default function App() {
           element={
             <RequireRole roles={["customer", "admin"]}>
               <RunPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/review"
+          element={
+            <RequireRole roles={["reviewer"]}>
+              <ReviewListPage />
             </RequireRole>
           }
         />

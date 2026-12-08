@@ -10,6 +10,12 @@ export type AskResult =
 export type Run = components["schemas"]["RunOut"];
 export type RunSummary = components["schemas"]["RunSummary"];
 export type Citation = components["schemas"]["CitationOut"];
+export type ReviewPage = components["schemas"]["ReviewPageOut"];
+export type ReviewSummary = components["schemas"]["ReviewSummaryOut"];
+export type ReviewItem = components["schemas"]["ReviewItemOut"];
+export type ReviewCitation = components["schemas"]["ReviewCitationOut"];
+export type DecisionBody = components["schemas"]["DecisionIn"];
+export type ReviewResult = components["schemas"]["ReviewResultOut"];
 export type Cost = components["schemas"]["CostOut"];
 
 /**
@@ -92,3 +98,14 @@ export const listUnseen = () =>
   request<RunSummary[]>("GET", "/api/runs?unseen=true");
 export const markSeen = (id: number) =>
   request<void>("POST", `/api/runs/${id}/seen`, {});
+export const listReviews = (cursor?: string) =>
+  request<ReviewPage>(
+    "GET",
+    cursor === undefined
+      ? "/api/reviews"
+      : `/api/reviews?cursor=${encodeURIComponent(cursor)}`,
+  );
+export const getReview = (id: number) =>
+  request<ReviewItem>("GET", `/api/reviews/${id}`);
+export const decide = (id: number, body: DecisionBody) =>
+  request<ReviewResult>("POST", `/api/reviews/${id}`, body);
