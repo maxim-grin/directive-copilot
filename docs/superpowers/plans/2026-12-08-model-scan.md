@@ -73,11 +73,11 @@
 - Consumes: the existing `load_ignores`.
 - Produces: `load_ignores` returns `{"python": [...], "npm": [...], "models": [...]}` with the same reason and expiry rules for `models`; an absent `models` key is `[]`.
 
-- [ ] **Step 1: Write failing tests:** `test_model_ignore_ids_are_returned_under_models`, `test_a_models_ignore_without_a_reason_is_rejected`, `test_an_expired_models_ignore_is_rejected`, `test_a_file_without_a_models_key_has_no_model_ignores`; update `test_ignore_ids_are_returned_per_ecosystem` for the extra `models: []` key.
-- [ ] **Step 2: Run** `uv run pytest tests/test_audit.py -q`. Expected: FAIL.
-- [ ] **Step 3: Implement** by extending the ecosystem loop; add `models: []` to `audit-ignores.yaml` with a one-line header comment on what an id is (a ModelAudit `rule_code`).
-- [ ] **Step 4: Run** the tests and `make lint test`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: allow waiving a model scan finding`, push.
+- [x] **Step 1: Write failing tests:** `test_model_ignore_ids_are_returned_under_models`, `test_a_models_ignore_without_a_reason_is_rejected`, `test_an_expired_models_ignore_is_rejected`, `test_a_file_without_a_models_key_has_no_model_ignores`; update `test_ignore_ids_are_returned_per_ecosystem` for the extra `models: []` key.
+- [x] **Step 2: Run** `uv run pytest tests/test_audit.py -q`. Expected: FAIL.
+- [x] **Step 3: Implement** by extending the ecosystem loop; add `models: []` to `audit-ignores.yaml` with a one-line header comment on what an id is (a ModelAudit `rule_code`).
+- [x] **Step 4: Run** the tests and `make lint test`. Expected: PASS.
+- [x] **Step 5: Commit** `feat: allow waiving a model scan finding`, push.
 
 ### Task 3: The checks, as pure functions
 
