@@ -1,12 +1,25 @@
 """The review queue: list held runs and resolve them."""
 
+from base64 import b64decode, urlsafe_b64encode
 from datetime import datetime
 from typing import Annotated, Literal, Self
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    StrictInt,
+    StringConstraints,
+    model_validator,
+)
 
-from copilot.graph import AlreadyResolved, NotResumable, NoValidCitation, Pipeline
+from copilot.graph import (
+    AlreadyResolved,
+    InvalidKeep,
+    NotResumable,
+    NoValidCitation,
+    Pipeline,
+)
 from copilot.routes.deps import Runs, get_pipeline, require_role
 from copilot.routes.runs import NO_NUL, UNAVAILABLE, ErrorOut, link, store_errors
 from copilot.runs import Run, Status
@@ -19,12 +32,23 @@ MAX_TEXT = 4000
 # Fixed: the exception text can quote the reply.
 CANNOT_REVIEW = "This run cannot be reviewed"
 NEEDS_CITATION = "A valid citation is required to release an answer"
+NEEDS_KEEP = "Keep at least one valid citation from the draft"
+BAD_CURSOR = "Invalid cursor"
+EXCERPT = 200
+MAX_ID = 2**63 - 1  # the runs id column is a bigint
+INVALID_422 = {
+    "anyOf": [
+        {"$ref": "#/components/schemas/ErrorOut"},
+        {"$ref": "#/components/schemas/HTTPValidationError"},
+    ]
+}
 Text = Annotated[str, StringConstraints(max_length=MAX_TEXT, pattern=NO_NUL)]
 
 
 class ReviewCitationOut(BaseModel):
     """A drafted citation; ``valid`` is whether its quote is in a retrieved chunk."""
 
+    index: int
     chunk_id: int
     quote: str
     valid: bool
@@ -56,6 +80,25 @@ class ReviewItemOut(BaseModel):
     grade: ReviewGradeOut
 
 
+class ReviewSummaryOut(BaseModel):
+    """A held run as a queue row: no chunk text, a short excerpt of the draft."""
+
+    run_id: int
+    question: str
+    created_at: datetime
+    grade: ReviewGradeOut
+    citation_count: int
+    excerpt: str
+
+
+class ReviewPageOut(BaseModel):
+    """One page of the queue; ``next_cursor`` is ``None`` on the last page."""
+
+    items: list[ReviewSummaryOut]
+    total: int
+    next_cursor: str | None
+
+
 class DecisionIn(BaseModel):
     """A reviewer's decision. An edit needs text; the others forbid it."""
 
@@ -64,6 +107,7 @@ class DecisionIn(BaseModel):
     decision: Literal["approve", "edit", "reject"]
     edited_answer: Text | None = None
     note: Text | None = None
+    keep: list[StrictInt] | None = None
 
     @model_validator(mode="after")
     def _text_matches_decision(self) -> Self:
@@ -73,6 +117,8 @@ class DecisionIn(BaseModel):
                 raise ValueError("an edit needs the edited answer")
         elif self.edited_answer is not None:
             raise ValueError("only an edit takes an edited answer")
+        if self.decision != "edit" and self.keep is not None:
+            raise ValueError("only an edit takes a keep list")
         return self
 
 
@@ -83,9 +129,56 @@ class ReviewResultOut(BaseModel):
     status: Status
 
 
+def _encode(run: Run) -> str:
+    """Return the opaque cursor that resumes the queue after this run."""
+    return urlsafe_b64encode(f"{run.created_at.isoformat()}|{run.id}".encode()).decode()
+
+
+def _decode(cursor: str) -> tuple[datetime, int]:
+    """Return the ``(created_at, id)`` key in a cursor; 422 if it is not ours."""
+    try:
+        # validate=True: the default silently drops characters outside the alphabet.
+        raw = b64decode(cursor, altchars=b"-_", validate=True).decode()
+        stamp, run_id = raw.split("|")
+        when = datetime.fromisoformat(stamp)
+        # A naive time would be read in the database's zone; int() takes " 5 ", "+5".
+        if when.tzinfo is None or not (run_id.isascii() and run_id.isdecimal()):
+            raise ValueError
+        if (key := int(run_id)) > MAX_ID:
+            raise ValueError
+        return when, key
+    except (ValueError, OverflowError):
+        # UnicodeDecodeError is a ValueError; nothing from the cursor is echoed.
+        raise HTTPException(status_code=422, detail=BAD_CURSOR) from None
+
+
+def _grade(run: Run) -> ReviewGradeOut:
+    """Return the judge's grade from the run's stored grade."""
+    graded = run.grade or {}
+    return ReviewGradeOut(
+        confidence=graded.get("confidence", 0.0),
+        supported=graded.get("supported"),
+        on_topic=graded.get("on_topic"),
+        checks_ok=graded.get("checks_ok", False),
+    )
+
+
+def _summary(run: Run) -> ReviewSummaryOut:
+    """Return the queue row of a held run."""
+    draft = run.draft or {}
+    return ReviewSummaryOut(
+        run_id=run.id,
+        question=run.question,
+        created_at=run.created_at,
+        grade=_grade(run),
+        citation_count=len(draft.get("citations", [])),
+        excerpt=draft.get("answer", "")[:EXCERPT],
+    )
+
+
 def _item(run: Run) -> ReviewItemOut:
     """Return the queue view of a held run from its stored draft and grade."""
-    draft, graded = run.draft or {}, run.grade or {}
+    draft = run.draft or {}
     return ReviewItemOut(
         run_id=run.id,
         question=run.question,
@@ -93,6 +186,7 @@ def _item(run: Run) -> ReviewItemOut:
         answer=draft.get("answer", ""),
         citations=[
             ReviewCitationOut(
+                index=i,
                 chunk_id=c["chunk_id"],
                 quote=c["quote"],
                 valid=c.get("valid", False),
@@ -103,22 +197,58 @@ def _item(run: Run) -> ReviewItemOut:
                 chunk_text=c.get("chunk_text"),
                 source_url=link(c.get("directive")),
             )
-            for c in draft.get("citations", [])
+            for i, c in enumerate(draft.get("citations", []))
         ],
-        grade=ReviewGradeOut(
-            confidence=graded.get("confidence", 0.0),
-            supported=graded.get("supported"),
-            on_topic=graded.get("on_topic"),
-            checks_ok=graded.get("checks_ok", False),
-        ),
+        grade=_grade(run),
     )
 
 
-@router.get("/reviews", responses=UNAVAILABLE)
-def list_reviews(_: Reviewer, runs: Runs) -> list[ReviewItemOut]:
-    """Return runs held for review, oldest first."""
+@router.get(
+    "/reviews",
+    responses={
+        422: {
+            "description": "A malformed cursor or an out-of-range limit",
+            "content": {"application/json": {"schema": INVALID_422}},
+        },
+        **UNAVAILABLE,
+    },
+)
+def list_reviews(
+    _: Reviewer,
+    runs: Runs,
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+    cursor: str | None = None,
+) -> ReviewPageOut:
+    """Return one page of runs held for review, oldest first, with the total."""
+    after = None if cursor is None else _decode(cursor)
     with store_errors():
-        return [_item(run) for run in runs.pending()]
+        # One extra row tells whether another page follows.
+        held = runs.pending_page(after, limit + 1)
+        page = held[:limit]
+        return ReviewPageOut(
+            items=[_summary(run) for run in page],
+            total=runs.pending_count(),
+            next_cursor=_encode(page[-1]) if len(held) > limit else None,
+        )
+
+
+@router.get(
+    "/reviews/{run_id}",
+    responses={
+        404: {"model": ErrorOut, "description": "Unknown run"},
+        409: {"model": ErrorOut, "description": "Not waiting for a review"},
+        **UNAVAILABLE,
+    },
+)
+def review_detail(run_id: int, _: Reviewer, runs: Runs) -> ReviewItemOut:
+    """Return a held run with its citations and chunk text."""
+    with store_errors():
+        run = runs.get(run_id)
+        if run is None:
+            raise HTTPException(status_code=404, detail="Unknown run")
+        if run.status != "pending_review":
+            raise HTTPException(status_code=409, detail=CANNOT_REVIEW)
+        return _item(run)
 
 
 @router.post(
@@ -127,17 +257,8 @@ def list_reviews(_: Reviewer, runs: Runs) -> list[ReviewItemOut]:
         404: {"model": ErrorOut, "description": "Unknown run"},
         409: {"model": ErrorOut, "description": "Not waiting for a review"},
         422: {
-            "description": "No valid citation to release, or an invalid body",
-            "content": {
-                "application/json": {
-                    "schema": {
-                        "anyOf": [
-                            {"$ref": "#/components/schemas/ErrorOut"},
-                            {"$ref": "#/components/schemas/HTTPValidationError"},
-                        ]
-                    }
-                }
-            },
+            "description": "No valid citation or keep, or an invalid body",
+            "content": {"application/json": {"schema": INVALID_422}},
         },
         **UNAVAILABLE,
     },
@@ -156,10 +277,17 @@ def review(
             raise HTTPException(status_code=404, detail="Unknown run")
         try:
             status = pipeline.review(
-                run_id, reviewer.id, body.decision, body.edited_answer, body.note
+                run_id,
+                reviewer.id,
+                body.decision,
+                body.edited_answer,
+                body.note,
+                body.keep,
             )
         except (NotResumable, AlreadyResolved):
             raise HTTPException(status_code=409, detail=CANNOT_REVIEW) from None
         except NoValidCitation:
             raise HTTPException(status_code=422, detail=NEEDS_CITATION) from None
+        except InvalidKeep:
+            raise HTTPException(status_code=422, detail=NEEDS_KEEP) from None
         return ReviewResultOut(run_id=run_id, status=status)

@@ -166,6 +166,19 @@ class FakeRunStore:
         held = (run for run in self._runs.values() if run.status == "pending_review")
         return sorted(held, key=lambda run: (run.created_at, run.id))
 
+    def pending_page(self, after: tuple[datetime, int] | None, limit: int) -> list[Run]:
+        """Return up to ``limit`` held runs after the key, oldest first."""
+        held = [
+            run
+            for run in self.pending()
+            if after is None or (run.created_at, run.id) > after
+        ]
+        return held[:limit]
+
+    def pending_count(self) -> int:
+        """Return how many runs are ``pending_review``."""
+        return len(self.pending())
+
     def thread_id(self, run_id: int) -> UUID | None:
         """Return the run's graph thread id, or ``None`` for an unknown run."""
         return self._threads.get(run_id)

@@ -29,12 +29,16 @@ sure and hand the question to a person instead of guessing.
 
 ## What it does
 
-> **Status:** in progress, release 0.5.0. Running on the homelab cluster:
+> **Status:** in progress. Release 0.5.0 runs on the homelab cluster:
 > accounts, ingestion of both directives, and asking a question. An answer
 > comes with its quotes, token counts and cost, and the page greets the user and
-> answers in English only. Not built yet: checking quotes against the source,
-> the judge and review queue, the eval set, and the cost totals. The features
-> below are the design.
+> answers in English only. Merged on `main` but not yet released: quotes
+> checked against the source, the judge, holding doubtful answers for review
+> (API only), expiry with a notice to the customer, and citations linked to the
+> AER PDF. The judge has not yet been run against the real gateway. The review queue page is built on
+> this branch but not yet released. Not built yet: the eval set and the cost
+> totals.
+> The features below are the design.
 > [PLAN.md](PLAN.md#milestones-about-25-days-7-and-the-cost-management-part-of-9-can-be-cut)
 > tracks progress.
 
@@ -201,6 +205,17 @@ minute, so a run whose process was lost ends up there.
 Citations not yet checked: the quotes are not yet compared with their chunks,
 so a citation can name the wrong text until that check lands.
 
+## Reviewing
+
+A reviewer's home is the paged queue of held answers at `/review`, oldest
+first, with a "Load more" button. Each opens at `/review/:id`, showing the
+draft, the judge's grade, and each citation with its source text and PDF link.
+A reviewer approves, edits or rejects, with an optional internal note that
+customers never see. An edit may drop citations but never add one, and the
+edited text is not re-checked. `GET /api/reviews` returns
+`{items, total, next_cursor}` and `GET /api/reviews/{run_id}` returns one held
+run with chunk text; both are reviewer-only.
+
 ## Source documents
 
 The PDFs in `data/raw/` are published by the
@@ -247,9 +262,11 @@ The same targets run in Claude Code hooks, pre-commit and CI.
 - [MODELS.md](MODELS.md) lists every model with its source, version or digest,
   license and how it is verified. A unit test fails when a priced model or a
   default alias has no row.
+- GitHub Actions are pinned to full commit SHAs, and Dependabot proposes
+  updates weekly. The homelab's init container checks the embedding weights'
+  sha256 against a pinned value on every start.
 - Not covered: image scanning, SBOMs, image signing, and pinning base images
-  or Actions by digest. The homelab check of the embedding model's digest is
-  planned, not done. See ADR [0015](docs/decisions/0015-supply-chain-controls-are-small-and-verified.md).
+  by digest. See ADR [0015](docs/decisions/0015-supply-chain-controls-are-small-and-verified.md).
 
 ## Release
 

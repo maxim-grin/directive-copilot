@@ -43,3 +43,5 @@ record accepts an edit to its Status line and nothing else.
 | [0014](0014-unreviewed-runs-expire.md) | Held runs nobody reviews expire after a TTL, swept by the cleaner loop | Accepted |
 | [0015](0015-supply-chain-controls-are-small-and-verified.md) | Supply-chain controls are small and verified in CI | Accepted |
 | [0016](0016-released-answers-carry-a-linked-valid-citation.md) | A released answer carries a valid citation identified by directive, section and edition, linked to the AER PDF | Accepted |
+| [0017](0017-reviewers-edit-by-dropping-citations-only.md) | Reviewers edit by dropping citations, never adding them | Accepted |
+| [0018](0018-the-live-judge-returns-a-verdict-not-a-probability.md) | The live judge returns a verdict, not a probability; the supported-question wording is measured | Accepted |
