@@ -431,3 +431,64 @@ def test_mark_seen_on_a_held_run_is_a_true_no_op_until_it_has_an_outcome(
     assert held is not None and held.seen_at is None
     store.resolve(run_id, user_id, "approve", None, None, "approved", {})
     assert [run.id for run in store.unseen(user_id)] == [run_id]
+
+
+def set_created(database: str, run_id: int, created_at: str) -> None:
+    with get_engine(database).begin() as connection:
+        connection.execute(
+            text("UPDATE runs SET created_at = :at WHERE id = :id"),
+            {"at": created_at, "id": run_id},
+        )
+
+
+def test_pending_page_returns_the_oldest_runs_first_up_to_the_limit(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    ids = [hold(store, user_id) for _ in range(3)]
+    for days, run_id in zip((3, 1, 2), ids, strict=True):
+        set_created(database, run_id, f"2026-01-0{days}")
+    assert [run.id for run in store.pending_page(None, 2)] == [ids[1], ids[2]]
+
+
+def test_pending_page_after_a_key_returns_only_later_runs(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    ids = [hold(store, user_id) for _ in range(3)]
+    for days, run_id in enumerate(ids, start=1):
+        set_created(database, run_id, f"2026-01-0{days}")
+    first = store.pending_page(None, 1)[0]
+    page = store.pending_page((first.created_at, first.id), 10)
+    assert [run.id for run in page] == ids[1:]
+
+
+def test_pending_page_breaks_a_created_at_tie_by_id(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    ids = [hold(store, user_id) for _ in range(3)]
+    for run_id in ids:
+        set_created(database, run_id, "2026-01-01")
+    first = store.pending_page(None, 1)[0]
+    page = store.pending_page((first.created_at, first.id), 10)
+    assert [first.id, *(run.id for run in page)] == ids
+
+
+def test_a_run_resolved_between_pages_is_neither_skipped_nor_repeated(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    ids = [hold(store, user_id) for _ in range(4)]
+    for days, run_id in enumerate(ids, start=1):
+        set_created(database, run_id, f"2026-01-0{days}")
+    first = store.pending_page(None, 2)
+    assert store.resolve(first[1].id, user_id, "approve", None, None, "approved", None)
+    last = first[-1]
+    rest = store.pending_page((last.created_at, last.id), 10)
+    assert [run.id for run in rest] == ids[2:]
+
+
+def test_pending_count_counts_only_pending_review_runs(
+    store: SqlRunStore, user_id: int
+) -> None:
+    hold(store, user_id)
+    hold(store, user_id)
+    start(store, user_id)
+    assert store.pending_count() == 2

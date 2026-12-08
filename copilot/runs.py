@@ -142,6 +142,17 @@ class RunStore(Protocol):
         """Return ``pending_review`` runs, oldest first."""
         ...
 
+    def pending_page(self, after: tuple[datetime, int] | None, limit: int) -> list[Run]:
+        """Return up to ``limit`` ``pending_review`` runs after the key, oldest first.
+
+        The key is a run's ``(created_at, id)``; ``None`` starts at the oldest.
+        """
+        ...
+
+    def pending_count(self) -> int:
+        """Return how many runs are ``pending_review``."""
+        ...
+
     def unseen(self, user_id: int) -> list[Run]:
         """Return the user's outcome runs not yet marked seen, newest first."""
         ...
@@ -355,6 +366,29 @@ class SqlRunStore:
         """Return ``pending_review`` runs, oldest first."""
         return self._select(["r.status = 'pending_review'"], {}, "r.created_at, r.id")
 
+    def pending_page(self, after: tuple[datetime, int] | None, limit: int) -> list[Run]:
+        """Return up to ``limit`` ``pending_review`` runs after the key, oldest first.
+
+        The key is a run's ``(created_at, id)``; ``None`` starts at the oldest.
+        """
+        conditions = ["r.status = 'pending_review'"]
+        params: dict[str, object] = {"limit": limit}
+        if after is not None:
+            # Row-value comparison keeps the page stable when earlier runs resolve.
+            conditions.append("(r.created_at, r.id) > (:after_created_at, :after_id)")
+            params |= {"after_created_at": after[0], "after_id": after[1]}
+        return self._select(conditions, params, "r.created_at, r.id", "LIMIT :limit")
+
+    def pending_count(self) -> int:
+        """Return how many runs are ``pending_review``."""
+        with get_engine(self._url).connect() as connection:
+            return int(
+                connection.scalar(
+                    text("SELECT count(*) FROM runs WHERE status = 'pending_review'")
+                )
+                or 0
+            )
+
     def unseen(self, user_id: int) -> list[Run]:
         """Return the user's outcome runs not yet marked seen, newest first."""
         return self._select(
@@ -404,6 +438,7 @@ class SqlRunStore:
         conditions: list[str],
         params: dict[str, object],
         order: str = "r.created_at DESC, r.id DESC",
+        tail: str = "",
     ) -> list[Run]:
         """Return the runs matching every condition, with usage; newest first."""
         where = f" WHERE {' AND '.join(conditions)}" if conditions else ""
@@ -416,7 +451,7 @@ class SqlRunStore:
                         " r.seen_at"
                         " FROM runs r JOIN users u ON u.id = r.user_id"
                         " JOIN questions q ON q.id = r.question_id"
-                        f"{where} ORDER BY {order}"
+                        f"{where} ORDER BY {order} {tail}"
                     ),
                     params,
                 )
