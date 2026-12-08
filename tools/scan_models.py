@@ -36,7 +36,8 @@ def load_pin(name: str, path: Path = PINS_PATH) -> Pin:
         if field.endswith("_digest") and not DIGEST_RE.fullmatch(value):
             raise ValueError(f"pin {name!r}: {field} is not sha256:<64 hex>")
         if field == "registry_repo" and (
-            not REPO_RE.fullmatch(value) or ".." in value.split("/")
+            not REPO_RE.fullmatch(value)
+            or any(seg in (".", "..") for seg in value.split("/"))
         ):
             raise ValueError(f"pin {name!r}: {field} is not a plain repo path")
         values[field] = value

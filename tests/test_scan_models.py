@@ -76,7 +76,21 @@ def test_a_pins_file_without_a_usable_embed_mapping_is_rejected(
 
 
 @pytest.mark.parametrize(
-    "bad", ["../x", "library/../x", "evil.com/x?", "has space", "https://x"]
+    "bad",
+    [
+        "../x",
+        "library/../x",
+        "evil.com/x?",
+        "has space",
+        "https://x",
+        "..",
+        ".",
+        "a/./b",
+        "a/../b",
+        "/a",
+        "a/",
+        "a//b",
+    ],
 )
 def test_a_registry_repo_that_is_not_a_plain_path_is_rejected(
     tmp_path: Path, bad: str
