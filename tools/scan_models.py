@@ -1,5 +1,6 @@
 """Scan pinned model weights: the pin file and its loader."""
 
+import hashlib
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -8,6 +9,12 @@ import yaml
 
 PINS_PATH = Path(__file__).resolve().parent.parent / "config" / "model-pins.yaml"
 DIGEST_RE = re.compile(r"sha256:[0-9a-f]{64}")
+HOMELAB_DIGEST_RE = re.compile(
+    r"^[ \t]*-[ \t]*name:[ \t]*EXPECTED_WEIGHTS_DIGEST[ \t]*\n"
+    r"[ \t]*value:[ \t]*(sha256:[0-9a-f]{64})[ \t]*$",
+    re.MULTILINE,
+)
+NO_RULE_CODE = "<no rule code>"
 REPO_RE = re.compile(r"[a-z0-9._-]+(/[a-z0-9._-]+)*")
 
 
@@ -48,4 +55,67 @@ def blob_url(pin: Pin) -> str:
     """Return the registry URL of the pin's weights blob."""
     return (
         f"https://registry.ollama.ai/v2/{pin.registry_repo}/blobs/{pin.weights_digest}"
+    )
+
+
+def sha256_of(path: Path) -> str:
+    """Return "sha256:<hex>" of the file, read in chunks."""
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        while chunk := handle.read(1 << 20):
+            digest.update(chunk)
+    return f"sha256:{digest.hexdigest()}"
+
+
+def report_blocking(report: object, ignored: set[str]) -> list[str]:
+    """Return unwaived rule codes of blocking issues, de-duplicated in order.
+
+    Anything whose severity is not exactly debug or info blocks, and an issue
+    without a rule code (or a non-dict issue) blocks and cannot be waived.
+    `success` is never read: ModelAudit sets it true even with findings.
+    """
+    issues = report.get("issues") if isinstance(report, dict) else None
+    if not isinstance(issues, list):
+        return [NO_RULE_CODE]
+    blocking: dict[str, None] = {}
+    for issue in issues:
+        if isinstance(issue, dict) and issue.get("severity") in ("debug", "info"):
+            continue
+        code = issue.get("rule_code") if isinstance(issue, dict) else None
+        if not isinstance(code, str) or not code:
+            blocking[NO_RULE_CODE] = None
+        elif code not in ignored:
+            blocking[code] = None
+    return list(blocking)
+
+
+def report_unusable(report: object) -> bool:
+    """Return True when the report cannot be trusted as a clean or failed scan."""
+    if not isinstance(report, dict):
+        return True
+    issues = report.get("issues")
+    if not isinstance(issues, list) or not all(isinstance(i, dict) for i in issues):
+        return True
+    return bool(report.get("has_errors") or report.get("incomplete_coverage"))
+
+
+def parse_homelab_digest(text: str) -> str | None:
+    """Return the EXPECTED_WEIGHTS_DIGEST value, or None if absent or malformed."""
+    match = HOMELAB_DIGEST_RE.search(text)
+    return match.group(1) if match else None
+
+
+def drift(pin: Pin, homelab_text: str) -> str | None:
+    """Return an error sentence if the homelab digest differs from the pin."""
+    found = parse_homelab_digest(homelab_text)
+    if found == pin.weights_digest:
+        return None
+    if found is None:
+        return (
+            f"The homelab EXPECTED_WEIGHTS_DIGEST is missing or malformed; "
+            f"the pin is {pin.weights_digest}."
+        )
+    return (
+        f"The homelab EXPECTED_WEIGHTS_DIGEST is {found} but the pin is "
+        f"{pin.weights_digest}."
     )
