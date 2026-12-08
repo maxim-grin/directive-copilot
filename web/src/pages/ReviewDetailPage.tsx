@@ -8,6 +8,7 @@ import {
   type ReviewCitation,
   type ReviewItem,
 } from "../api/client";
+import { bump } from "../counter";
 
 const GONE = "Already resolved or expired";
 
@@ -23,11 +24,6 @@ export function splitAtQuote(
     hit: quote,
     after: text.slice(at + quote.length),
   };
-}
-
-// A helper, so the cleanup doesn't touch a ref's .current directly (react-hooks/exhaustive-deps).
-function bump(counter: { current: number }): number {
-  return ++counter.current;
 }
 
 const flag = (v: boolean | null) =>
@@ -220,6 +216,7 @@ function Detail({ id }: { id: number }) {
               </label>
             </div>
           ))}
+          {edited.trim() === "" && <p>The edited answer is empty.</p>}
           {kept.length === 0 && (
             <p>Keep at least one citation to edit, or reject instead.</p>
           )}
@@ -239,7 +236,7 @@ function Detail({ id }: { id: number }) {
         {valid.length > 0 && (
           <button
             type="button"
-            disabled={busy || kept.length === 0}
+            disabled={busy || kept.length === 0 || edited.trim() === ""}
             onClick={() =>
               submit(
                 withNote({

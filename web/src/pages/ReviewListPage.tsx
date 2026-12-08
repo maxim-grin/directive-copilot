@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { listReviews, type ReviewSummary } from "../api/client";
+import { bump } from "../counter";
 
 function age(iso: string): string {
   const mins = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 60000));
@@ -11,11 +12,6 @@ function age(iso: string): string {
 
 const flag = (v: boolean | null) =>
   v === null ? "not asked" : v ? "yes" : "no";
-
-// A helper, so effect code doesn't touch a ref's .current directly (react-hooks/exhaustive-deps).
-function bump(counter: { current: number }): number {
-  return ++counter.current;
-}
 
 export default function ReviewListPage() {
   const [items, setItems] = useState<ReviewSummary[] | null>(null);
