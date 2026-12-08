@@ -93,11 +93,11 @@
   - `GET /api/reviews?limit=&cursor=` and `GET /api/reviews/{run_id}`; `DecisionIn.keep: list[int] | None`, forbidden unless `decision == "edit"`; `InvalidKeep` maps to 422 with a fixed message of your choosing (for example "Keep at least one valid citation from the draft"), documented in the 422 `anyOf` like the existing one.
   - Cursor: an opaque string you encode from the last item's `(created_at, id)`; a malformed one is 422.
 
-- [ ] **Step 1: Write failing tests**: list: `test_the_queue_pages_oldest_first_with_a_total_and_a_next_cursor`, `test_the_last_page_has_no_next_cursor`, `test_a_malformed_cursor_is_refused_with_422`, `test_a_limit_above_the_maximum_is_refused_with_422`, `test_a_list_item_has_no_chunk_text`, `test_an_empty_queue_returns_no_items_and_a_zero_total`, `test_an_admin_cannot_list_the_queue`. Detail: `test_the_detail_shows_each_citations_index_source_and_chunk_text`, `test_the_detail_of_an_unknown_run_is_404`, `test_the_detail_of_a_resolved_run_is_409`, `test_an_admin_cannot_open_a_detail`, `test_a_held_draft_without_source_keys_still_opens`. Keep: `test_keep_with_an_approve_or_reject_is_refused_with_422`, `test_an_edit_with_keep_releases_exactly_those_citations`, `test_an_edit_with_an_invalid_keep_is_refused_with_422_and_stays_pending`, `test_a_refused_keep_writes_no_review_row`. Guard: no customer or admin run response contains `chunk_text` (extend the 3a test if the new fields change it).
-- [ ] **Step 2: Run** the file with `-q`. Expected: FAIL.
-- [ ] **Step 3: Implement** the schemas and routes. Fetch `limit + 1` for `next_cursor`. `make api-types`, commit the generated files.
-- [ ] **Step 4: Run** the tests, `make lint test` and `make check-web`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: page the review queue and add a detail`, then push.
+- [x] **Step 1: Write failing tests**: list: `test_the_queue_pages_oldest_first_with_a_total_and_a_next_cursor`, `test_the_last_page_has_no_next_cursor`, `test_a_malformed_cursor_is_refused_with_422`, `test_a_limit_above_the_maximum_is_refused_with_422`, `test_a_list_item_has_no_chunk_text`, `test_an_empty_queue_returns_no_items_and_a_zero_total`, `test_an_admin_cannot_list_the_queue`. Detail: `test_the_detail_shows_each_citations_index_source_and_chunk_text`, `test_the_detail_of_an_unknown_run_is_404`, `test_the_detail_of_a_resolved_run_is_409`, `test_an_admin_cannot_open_a_detail`, `test_a_held_draft_without_source_keys_still_opens`. Keep: `test_keep_with_an_approve_or_reject_is_refused_with_422`, `test_an_edit_with_keep_releases_exactly_those_citations`, `test_an_edit_with_an_invalid_keep_is_refused_with_422_and_stays_pending`, `test_a_refused_keep_writes_no_review_row`. Guard: no customer or admin run response contains `chunk_text` (extend the 3a test if the new fields change it).
+- [x] **Step 2: Run** the file with `-q`. Expected: FAIL.
+- [x] **Step 3: Implement** the schemas and routes. Fetch `limit + 1` for `next_cursor`. `make api-types`, commit the generated files.
+- [x] **Step 4: Run** the tests, `make lint test` and `make check-web`. Expected: PASS.
+- [x] **Step 5: Commit** `feat: page the review queue and add a detail`, then push.
 
 ### Task 4: The queue page
 
