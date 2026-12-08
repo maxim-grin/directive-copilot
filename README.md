@@ -29,12 +29,15 @@ sure and hand the question to a person instead of guessing.
 
 ## What it does
 
-> **Status:** in progress, release 0.5.0. Running on the homelab cluster:
+> **Status:** in progress. Release 0.5.0 runs on the homelab cluster:
 > accounts, ingestion of both directives, and asking a question. An answer
 > comes with its quotes, token counts and cost, and the page greets the user and
-> answers in English only. Not built yet: checking quotes against the source,
-> the judge and review queue, the eval set, and the cost totals. The features
-> below are the design.
+> answers in English only. Merged on `main` but not yet released: quotes
+> checked against the source, the judge, holding doubtful answers for review
+> (API only), expiry with a notice to the customer, and citations linked to the
+> AER PDF. The judge has not yet been run against the real gateway. Not built
+> yet: the review queue page (in progress), the eval set, and the cost totals.
+> The features below are the design.
 > [PLAN.md](PLAN.md#milestones-about-25-days-7-and-the-cost-management-part-of-9-can-be-cut)
 > tracks progress.
 
@@ -247,9 +250,11 @@ The same targets run in Claude Code hooks, pre-commit and CI.
 - [MODELS.md](MODELS.md) lists every model with its source, version or digest,
   license and how it is verified. A unit test fails when a priced model or a
   default alias has no row.
+- GitHub Actions are pinned to full commit SHAs, and Dependabot proposes
+  updates weekly. The homelab's init container checks the embedding weights'
+  sha256 against a pinned value on every start.
 - Not covered: image scanning, SBOMs, image signing, and pinning base images
-  or Actions by digest. The homelab check of the embedding model's digest is
-  planned, not done. See ADR [0015](docs/decisions/0015-supply-chain-controls-are-small-and-verified.md).
+  by digest. See ADR [0015](docs/decisions/0015-supply-chain-controls-are-small-and-verified.md).
 
 ## Release
 
