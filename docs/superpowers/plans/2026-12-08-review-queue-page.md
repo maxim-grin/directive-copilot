@@ -72,11 +72,11 @@
 - Consumes: the held draft's stored `citations` list (`valid` per entry, immutable after `_hold`).
 - Produces: `Pipeline.review(run_id, reviewer_id, decision, edited_answer, note, keep: list[int] | None = None) -> Status`; `InvalidKeep(Exception)` raised before resuming when `decision == "edit"` and `keep` is empty, has a duplicate, has an out-of-range or negative index, or names a citation whose `valid` is not true (checked after `NoValidCitation`); the resume payload carries `keep`; `_respond_review` releases exactly the kept citations (still through `citation_is_valid`) when `keep` is present, all valid ones when absent. `keep` is ignored for approve and reject (the route refuses it earlier).
 
-- [ ] **Step 1: Write failing tests**: `test_an_edit_with_keep_releases_only_the_kept_citations`, `test_an_edit_without_keep_releases_every_valid_citation`, `test_an_edit_with_an_empty_keep_is_refused_before_resuming`, `test_an_edit_with_a_duplicate_keep_index_is_refused`, `test_an_edit_with_an_out_of_range_or_negative_keep_index_is_refused`, `test_an_edit_keeping_an_invalid_citation_is_refused`, `test_a_refused_keep_leaves_the_run_pending_review`. Use the fakes already in the file.
-- [ ] **Step 2: Run** `uv run pytest tests/test_graph_review.py -q`. Expected: FAIL.
-- [ ] **Step 3: Implement** the guard in `Pipeline.review` beside `NoValidCitation`, and the selection in `_respond_review`; docstrings name what each raises.
-- [ ] **Step 4: Run** the tests and `make lint test`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat: let an edit keep only some citations`, then push.
+- [x] **Step 1: Write failing tests**: `test_an_edit_with_keep_releases_only_the_kept_citations`, `test_an_edit_without_keep_releases_every_valid_citation`, `test_an_edit_with_an_empty_keep_is_refused_before_resuming`, `test_an_edit_with_a_duplicate_keep_index_is_refused`, `test_an_edit_with_an_out_of_range_or_negative_keep_index_is_refused`, `test_an_edit_keeping_an_invalid_citation_is_refused`, `test_a_refused_keep_leaves_the_run_pending_review`. Use the fakes already in the file.
+- [x] **Step 2: Run** `uv run pytest tests/test_graph_review.py -q`. Expected: FAIL.
+- [x] **Step 3: Implement** the guard in `Pipeline.review` beside `NoValidCitation`, and the selection in `_respond_review`; docstrings name what each raises.
+- [x] **Step 4: Run** the tests and `make lint test`. Expected: PASS.
+- [x] **Step 5: Commit** `feat: let an edit keep only some citations`, then push.
 
 ### Task 3: List, detail and `keep` over the API
 
