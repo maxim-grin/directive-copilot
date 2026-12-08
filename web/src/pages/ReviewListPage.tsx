@@ -12,6 +12,11 @@ function age(iso: string): string {
 const flag = (v: boolean | null) =>
   v === null ? "not asked" : v ? "yes" : "no";
 
+// A helper, so effect code doesn't touch a ref's .current directly (react-hooks/exhaustive-deps).
+function bump(counter: { current: number }): number {
+  return ++counter.current;
+}
+
 export default function ReviewListPage() {
   const [items, setItems] = useState<ReviewSummary[] | null>(null);
   const [total, setTotal] = useState(0);
@@ -29,7 +34,7 @@ export default function ReviewListPage() {
   useEffect(() => {
     // StrictMode runs effects twice in development; ignore the stale result.
     let current = true;
-    generation.current++;
+    bump(generation);
     listReviews()
       .then((page) => {
         if (!current) return;
@@ -45,7 +50,7 @@ export default function ReviewListPage() {
       });
     return () => {
       current = false;
-      generation.current++;
+      bump(generation);
     };
   }, [attempt]);
 

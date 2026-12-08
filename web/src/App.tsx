@@ -6,6 +6,7 @@ import AdminUsersPage from "./pages/AdminUsersPage";
 import AskPage from "./pages/AskPage";
 import LoginPage from "./pages/LoginPage";
 import QuestionsPage from "./pages/QuestionsPage";
+import ReviewDetailPage from "./pages/ReviewDetailPage";
 import ReviewListPage from "./pages/ReviewListPage";
 import RunPage from "./pages/RunPage";
 
@@ -98,6 +99,14 @@ export default function App() {
           element={
             <RequireRole roles={["reviewer"]}>
               <ReviewListPage />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/review/:id"
+          element={
+            <RequireRole roles={["reviewer"]}>
+              <ReviewDetailPage />
             </RequireRole>
           }
         />
