@@ -1,6 +1,6 @@
 # 0015: Supply-chain controls are small and verified in CI
 
-Status: Accepted
+Status: Accepted; the "no model scanner" decision is amended by [0019](0019-model-weights-are-scanned-in-ci.md)
 Date: 2026-12-07
 
 ## Context
