@@ -57,6 +57,7 @@ def test_ignore_ids_are_returned_per_ecosystem(tmp_path: Path) -> None:
     assert load_ignores(path, today=TODAY) == {
         "python": ["PYSEC-1"],
         "npm": ["GHSA-aaaa-bbbb-cccc"],
+        "models": [],
     }
 
 
@@ -98,3 +99,54 @@ def test_a_moderate_npm_finding_does_not_block() -> None:
 
 def test_an_ignored_npm_advisory_does_not_block() -> None:
     assert npm_blocking(npm_report("high"), {"GHSA-aaaa-bbbb-cccc"}) == []
+
+
+def test_model_ignore_ids_are_returned_under_models(tmp_path: Path) -> None:
+    path = write(
+        tmp_path,
+        "models:\n  - {id: PICKLE-001, reason: why, expires: 2026-12-07}\n",
+    )
+    assert load_ignores(path, today=TODAY) == {
+        "python": [],
+        "npm": [],
+        "models": ["PICKLE-001"],
+    }
+
+
+def test_a_models_ignore_without_a_reason_is_rejected(tmp_path: Path) -> None:
+    path = write(tmp_path, "models:\n  - {id: PICKLE-001, expires: 2027-01-01}\n")
+    with pytest.raises(ValueError, match="PICKLE-001"):
+        load_ignores(path, today=TODAY)
+
+
+def test_an_expired_models_ignore_is_rejected(tmp_path: Path) -> None:
+    path = write(
+        tmp_path,
+        "models:\n  - {id: PICKLE-001, reason: why, expires: 2026-12-06}\n",
+    )
+    with pytest.raises(ValueError, match="PICKLE-001.*expired"):
+        load_ignores(path, today=TODAY)
+
+
+@pytest.mark.parametrize(
+    "entry", ["just-a-string", "{reason: why, expires: 2027-01-01}"]
+)
+def test_a_malformed_models_entry_is_rejected(tmp_path: Path, entry: str) -> None:
+    with pytest.raises(ValueError, match="malformed models entry"):
+        load_ignores(write(tmp_path, f"models:\n  - {entry}\n"), today=TODAY)
+
+
+def test_a_file_without_a_models_key_has_no_model_ignores(tmp_path: Path) -> None:
+    path = write(tmp_path, "python: []\nnpm: []\n")
+    assert load_ignores(path, today=TODAY)["models"] == []
+
+
+def test_a_null_models_key_has_no_model_ignores(tmp_path: Path) -> None:
+    path = write(tmp_path, "python: []\nnpm: []\nmodels:\n")
+    assert load_ignores(path, today=TODAY)["models"] == []
+
+
+def test_a_python_ignore_error_still_names_the_entry(tmp_path: Path) -> None:
+    path = write(tmp_path, "python:\n  - {id: PYSEC-1, expires: 2027-01-01}\n")
+    with pytest.raises(ValueError, match="PYSEC-1"):
+        load_ignores(path, today=TODAY)

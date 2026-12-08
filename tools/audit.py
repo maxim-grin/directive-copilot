@@ -20,7 +20,9 @@ BLOCKING_SEVERITIES = {"high", "critical"}
 
 
 def load_ignores(path: Path, today: date | None = None) -> dict[str, list[str]]:
-    """Return ignored advisory ids per ecosystem ("python", "npm").
+    """Return ignored ids per kind ("python", "npm", "models").
+
+    A models id is a ModelAudit rule_code.
 
     Raises ValueError naming the entry when a reason is blank or missing, or
     `expires` is missing, not an ISO date, or before today; and for a file
@@ -29,9 +31,11 @@ def load_ignores(path: Path, today: date | None = None) -> dict[str, list[str]]:
     today = today or date.today()
     data = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict):
-        raise ValueError(f"{path}: expected a mapping with python and npm lists")
+        raise ValueError(
+            f"{path}: expected a mapping with python, npm and models lists"
+        )
     result: dict[str, list[str]] = {}
-    for eco in ("python", "npm"):
+    for eco in ("python", "npm", "models"):
         entries = data.get(eco) or []
         if not isinstance(entries, list):
             raise ValueError(f"{path}: {eco} must be a list")
