@@ -221,8 +221,9 @@ infra_costs  (id, env, period_start date, period_end date, resource, service,
 | POST | `/api/ask` | customer only; `{question}` → `{run_id, status, answer?, citations?, cost?}`; 422 with a string `detail` for a non-English question (nothing stored); 429 over `ASKS_PER_HOUR`, 502 with `run_id` if no answer |
 | GET | `/api/runs` | customer: own question history, newest first; admin: all runs (`?user=` filters); reviewer: 403 |
 | GET | `/api/runs/{id}` | run detail: question, status, cost, usage per model call with its node, and answer and citations once `answered`; owner or admin, else 404 |
-| GET | `/api/reviews` | pending review queue |
-| POST | `/api/reviews/{run_id}` | `{decision, edited_answer?, note?}` → resumes graph |
+| GET | `/api/reviews` | reviewer: pending review queue, keyset-paged: `limit` (default 20, max 50), opaque `cursor` → `{items, total, next_cursor}`; items carry no chunk text |
+| GET | `/api/reviews/{run_id}` | reviewer: one held run with its chunk text; 409 once no longer `pending_review` |
+| POST | `/api/reviews/{run_id}` | `{decision, edited_answer?, keep?}` → resumes graph; `keep` lists the citation indices to keep on edit (a subset of the valid ones, non-empty, no duplicates; else 422) |
 | POST | `/api/evals/run` | `{judge?: "llm" \| "decision"}` → runs the eval set, returns summary |
 | GET | `/api/evals/latest` | latest eval summary per judge and profile |
 | GET | `/api/evals/compare?by=judge\|profile` | comparison (agreement with human labels, correctness, cost, latency) |
@@ -232,7 +233,7 @@ infra_costs  (id, env, period_start date, period_end date, resource, service,
 
 Every `/api` route needs a login except the login route and the health checks; a test fails if a route lacks the dependency. `/api/ask` and a user's own history need `customer`, review routes `reviewer`, and eval, cost, admin and all-runs routes `admin`. Roles don't inherit.
 
-SPA routes (client-side): `/login`, `/` (ask), `/questions` (my questions), `/review`, `/evals`, `/costs`, `/runs/:id`, `/admin/users`. FastAPI serves `web/dist` at `/` with a catch-all fallback to `index.html`; everything under `/api` stays the JSON API.
+SPA routes (client-side): `/login`, `/` (ask), `/questions` (my questions), `/review`, `/review/:id`, `/evals`, `/costs`, `/runs/:id`, `/admin/users`. FastAPI serves `web/dist` at `/` with a catch-all fallback to `index.html`; everything under `/api` stays the JSON API.
 
 ## Ingestion
 
