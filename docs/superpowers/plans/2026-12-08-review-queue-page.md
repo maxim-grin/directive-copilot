@@ -135,7 +135,7 @@
 
 **Interfaces:** none.
 
-- [ ] **Step 1: Write ADR 0017** from `docs/decisions/template.md`: status Accepted, today's date. Context: an edit replaced only the answer text and nothing re-grades it. Decision: a reviewer can drop citations from an edit but not add them, so every released quote stays an exact substring of a retrieved chunk; the queue is a keyset-paged list with chunk text only in the detail, and its response is an object, not a bare list. Consequences: the edited prose is still not re-checked; adding citations is a possible follow-up needing every retrieved chunk stored.
-- [ ] **Step 2: PLAN.md.** SPA routes gain `/review/:id`; the API table rows for `GET /api/reviews` (paged, `limit`, `cursor`, `total`, `next_cursor`), `GET /api/reviews/{run_id}` and the optional `keep` on the edit body; the review-queue step reflects what shipped and the admin audit view as the next PR. Add the README index row.
-- [ ] **Step 3: Run** `make lint test`. Expected: PASS.
-- [ ] **Step 4: Commit** `docs: record the drop-only edit decision`, then push; mark PR 33 ready only after the whole-branch review.
+- [x] **Step 1: Write ADR 0017** from `docs/decisions/template.md`: status Accepted, today's date. Context: an edit replaced only the answer text and nothing re-grades it. Decision: a reviewer can drop citations from an edit but not add them, so every released quote stays an exact substring of a retrieved chunk; the queue is a keyset-paged list with chunk text only in the detail, and its response is an object, not a bare list. Consequences: the edited prose is still not re-checked; adding citations is a possible follow-up needing every retrieved chunk stored.
+- [x] **Step 2: PLAN.md.** SPA routes gain `/review/:id`; the API table rows for `GET /api/reviews` (paged, `limit`, `cursor`, `total`, `next_cursor`), `GET /api/reviews/{run_id}` and the optional `keep` on the edit body; the review-queue step reflects what shipped and the admin audit view as the next PR. Add the README index row.
+- [x] **Step 3: Run** `make lint test`. Expected: PASS.
+- [x] **Step 4: Commit** `docs: record the drop-only edit decision`, then push; mark PR 33 ready only after the whole-branch review.
