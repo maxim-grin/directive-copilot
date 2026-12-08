@@ -8,6 +8,7 @@ import yaml
 
 PINS_PATH = Path(__file__).resolve().parent.parent / "config" / "model-pins.yaml"
 DIGEST_RE = re.compile(r"sha256:[0-9a-f]{64}")
+REPO_RE = re.compile(r"[a-z0-9._-]+(/[a-z0-9._-]+)*")
 
 
 @dataclass(frozen=True)
@@ -23,7 +24,8 @@ class Pin:
 
 def load_pin(name: str, path: Path = PINS_PATH) -> Pin:
     """Return the named pin; raise ValueError naming the bad or missing field."""
-    entry = (yaml.safe_load(path.read_text()) or {}).get(name)
+    pins = yaml.safe_load(path.read_text())
+    entry = pins.get(name) if isinstance(pins, dict) else None
     if not isinstance(entry, dict):
         raise ValueError(f"no pin named {name!r} in {path}")
     values: dict[str, str] = {}
@@ -33,6 +35,10 @@ def load_pin(name: str, path: Path = PINS_PATH) -> Pin:
             raise ValueError(f"pin {name!r}: {field} must be a non-empty string")
         if field.endswith("_digest") and not DIGEST_RE.fullmatch(value):
             raise ValueError(f"pin {name!r}: {field} is not sha256:<64 hex>")
+        if field == "registry_repo" and (
+            not REPO_RE.fullmatch(value) or ".." in value.split("/")
+        ):
+            raise ValueError(f"pin {name!r}: {field} is not a plain repo path")
         values[field] = value
     return Pin(name=name, **values)
 

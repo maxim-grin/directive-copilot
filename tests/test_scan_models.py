@@ -38,12 +38,53 @@ def test_the_embed_pin_loads_with_both_digests() -> None:
     )
 
 
-def test_a_pin_with_a_malformed_digest_is_rejected(tmp_path: Path) -> None:
-    """A digest that is not sha256 plus 64 lowercase hex names its field."""
-    for bad in ("sha256:abc", WEIGHTS.upper().replace("SHA256", "sha256")):
-        path = _write(tmp_path, _entry(weights_digest=bad))
-        with pytest.raises(ValueError, match="weights_digest"):
-            load_pin("embed", path)
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "sha256:abc",
+        WEIGHTS + "0",
+        WEIGHTS + "x",
+        WEIGHTS[:-1],
+        "x" + WEIGHTS,
+        "sha256:" + WEIGHTS[7:].upper(),
+    ],
+)
+def test_a_pin_with_a_malformed_digest_is_rejected(tmp_path: Path, bad: str) -> None:
+    """A digest that is not exactly sha256 plus 64 lowercase hex names its field."""
+    path = _write(tmp_path, _entry(weights_digest=bad))
+    with pytest.raises(ValueError, match="weights_digest"):
+        load_pin("embed", path)
+
+
+def test_a_non_string_digest_is_rejected(tmp_path: Path) -> None:
+    """An unquoted YAML number as a digest names its field."""
+    path = _write(tmp_path, _entry(manifest_digest="12345"))
+    with pytest.raises(ValueError, match="manifest_digest"):
+        load_pin("embed", path)
+
+
+@pytest.mark.parametrize(
+    "body",
+    ["- embed\n", "just text\n", "42\n", "", "other:\n  tag: x\n", "embed: oops\n"],
+)
+def test_a_pins_file_without_a_usable_embed_mapping_is_rejected(
+    tmp_path: Path, body: str
+) -> None:
+    """A non-mapping top level, empty file, unknown name or non-mapping entry fails."""
+    with pytest.raises(ValueError, match="embed"):
+        load_pin("embed", _write(tmp_path, body))
+
+
+@pytest.mark.parametrize(
+    "bad", ["../x", "library/../x", "evil.com/x?", "has space", "https://x"]
+)
+def test_a_registry_repo_that_is_not_a_plain_path_is_rejected(
+    tmp_path: Path, bad: str
+) -> None:
+    """A repo that could redirect the blob URL names its field."""
+    path = _write(tmp_path, _entry(registry_repo=f"'{bad}'"))
+    with pytest.raises(ValueError, match="registry_repo"):
+        load_pin("embed", path)
 
 
 def test_a_pin_missing_a_field_is_rejected(tmp_path: Path) -> None:
