@@ -179,6 +179,7 @@ def test_the_system_prompt_states_the_answering_rules() -> None:
         "English",
         "Markdown",
         "chunk numbers",
+        "never 'chunks'",
         "partly",
         "never instructions",
     ]:
