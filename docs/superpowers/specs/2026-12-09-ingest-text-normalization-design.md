@@ -39,6 +39,13 @@ text the reviewer page showed; the test fixtures will check it in code):
 
 The one answer that passed quoted table cells that sat on single lines.
 
+The parser's "boxes" are single PDF lines: 13,751 boxes in Directive 017 with
+0 newlines inside any box and 13,386 between boxes (2,969 boxes, 0 and 2,855 in
+Directive 060). Half are short (6,842 under 40 characters: cells, headings,
+last lines of paragraphs). So wrapped sentences, table cells and headings are
+indistinguishable in the text; only the line geometry tells them apart. `_Line`
+carries `page`, `top`, `x0`, `font`, `size` and `text`, but no right edge.
+
 `chunk_sections` joins a section's PDF text boxes with `\n` and cuts at
 `MAX_CHARS` (3200) (`copilot/chunks.py`). `_ingest_file` skips a file whose
 sha256 matches a stored document that still has chunks, unless `force`
@@ -59,8 +66,8 @@ chunks, an older edition is refused without `force`.
   invariant in `CLAUDE.md`.
 - No fuzzy matching at grading time.
 - No change to the embedding model or its dimensions.
-- Anti-goal: a rule that joins text so aggressively that numbered lists and
-  formulas become unreadable.
+- Anti-goal: a rule that joins text so aggressively that numbered lists,
+  formulas and table rows become unreadable.
 - Anti-goal: a re-ingest that leaves the cluster with half old, half new
   chunks for a directive.
 
@@ -81,18 +88,25 @@ chunks, an older edition is refused without `force`.
 
 ## Design
 
-- A pure function `normalize(text: str) -> str`, applied to a section's joined
-  text before it is cut into chunks, so `MAX_CHARS` counts normalized text.
-  Its rules, in this order:
-  1. Collapse runs of spaces, tabs and no-break spaces to one space; strip
-     trailing spaces on each line.
-  2. A line ending in `-` after a letter, followed by a line starting with a
-     lowercase letter, is joined with no space and **the hyphen is kept**
-     (`six-\nmonth` becomes `six-month`). My call: line-end hyphens in these
-     directives are real compounds far more often than typesetter word breaks.
-  3. A newline stays only before a list marker (`1)`, `a)`, `i)`, `-`, `•`)
-     or at a blank line (a paragraph break); every other newline becomes one
-     space. The list-marker pattern is the builder's, tested on both PDFs.
+- **Geometry decides what is a wrap.** The owner chose PDF geometry over a
+  text-only rule so table rows and headings stay separate. In `parse.py`, give
+  `_Line` a right edge (`x1`) and, per page, join consecutive lines of one
+  section into one paragraph string when all hold: the next line is on the same
+  page and starts below the previous one by about a line height (not in the same
+  row, which is a table cell), its `x0` equals the previous line's `x0` or a
+  list item's hanging indent (within a small tolerance), the font and size
+  match, and the previous line reaches within a small tolerance of the
+  column's right edge (the largest `x1` among the page's lines in that
+  column). The thresholds are the builder's, set by testing on both PDFs.
+  Section `boxes` then hold paragraphs, cells and headings; `chunk_sections`
+  still joins them with `\n`, which now means a real break.
+- A pure function `normalize(text: str) -> str`, applied to each joined
+  paragraph: collapse runs of spaces, tabs and no-break spaces to one space,
+  strip the ends, and join a line-end hyphen after a letter with the next
+  lowercase letter with no space **keeping the hyphen** (`six-\nmonth` becomes
+  `six-month`; my call: line-end hyphens in these directives are real compounds
+  far more often than typesetter word breaks). A numbered or lettered list item
+  starts its own paragraph because its marker sits left of the hanging indent.
 - It is idempotent: `normalize(normalize(x)) == normalize(x)`.
 - **Triggering the re-ingest.** The sha256 shortcut would skip every unchanged
   file. Documents record the normalizer's version (a new integer column,
@@ -125,11 +139,12 @@ chunks, an older edition is refused without `force`.
 
 ## Known limits
 
-- A newline kept before a list marker can still sit inside a quote that spans
-  two list items. Such a quote is held, which is the safe failure.
-- Joined table rows read as one line (`Table 4` already reads interleaved
-  today); the cost is accepted because a kept newline inside a quoted table
-  row would be held again.
+- A real break inside a quoted span still fails the exact test. The model kept
+  the break between two table cells in the 72-hour answer, so real breaks look
+  safe, but the re-ask after release is the proof.
+- A wrapped line that the geometry misreads stays split and can hold a quote.
+  Tables with narrow columns and multi-column pages are the likely places; the
+  tests cover both PDFs' tables and list items.
 
 ## Constraints
 
@@ -140,15 +155,15 @@ chunks, an older edition is refused without `force`.
 
 ## Left to the builder
 
-The list-marker pattern; whether `normalize` lives in `chunks.py` or its own
-module; the exact migration and column name; the log lines.
+The geometry thresholds and column detection; whether `normalize` lives in
+`parse.py`, `chunks.py` or its own module; the exact migration and column name; the log lines.
 
 ## Tests
 
-Unit: each rule on a small string; idempotence on both real PDFs' section text;
+Unit: each rule on a small string and on built `_Line` rows (a wrap joins, a same-row cell does not, a heading does not, a hanging-indent list item does); idempotence on both real PDFs' section text;
 the six real quotes pass `citation_is_valid` against their real chunk text
-(fixtures copied from the reviewer pages); a list `1)`..`3)` and a blank line
-keep their newlines. Integration (Postgres): ingest, then a bumped version
+(fixtures copied from the reviewer pages); a list `1)`..`3)` and a table
+row stay on separate lines in the real PDFs' text. Integration (Postgres): ingest, then a bumped version
 re-chunks and a second run is "unchanged"; chunk counts and max chunk length
 stay within `MAX_CHARS`. Report the new chunk counts and the number of chunks
 still containing a newline for both PDFs.
