@@ -1,0 +1,7 @@
+# Pinned model weights: the one place the scan, the drift check and
+# MODELS.md read from. Digests are sha256: plus 64 lowercase hex.
+embed:
+  tag: nomic-embed-text:v1.5
+  registry_repo: library/nomic-embed-text
+  manifest_digest: sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f
+  weights_digest: sha256:970aa74c0a90ef7482477cf803618e776e173c007bf957f635f1015bfcfef0e6

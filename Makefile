@@ -85,6 +85,10 @@ check-infra: ## Terraform fmt + validate (no cloud access)
 
 # --- Supply chain -------------------------------------------------------------
 
+.PHONY: scan-models
+scan-models: ## Fetch, hash-check and ModelAudit-scan the pinned weights; needs network
+	uv run --group scan python -m tools.scan_models
+
 .PHONY: audit
 audit: require-node ## Audit locked Python and npm dependencies for known vulnerabilities
 	uv run python tools/audit.py

@@ -36,6 +36,7 @@ dev = [
     "types-pyyaml>=6.0.12.20261122",
     "pip-audit>=2.10.1",
 ]
+scan = ["modelaudit==0.2.59"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

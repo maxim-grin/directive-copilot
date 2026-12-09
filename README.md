@@ -239,6 +239,7 @@ make check-infra       # Terraform validation, no cloud access
 make test-slow         # parses the real directive PDFs, about 90 s; CI runs it too
 make test-integration  # needs DATABASE_URL (local Postgres + pgvector)
 make audit             # known vulnerabilities in locked Python + npm deps
+make scan-models       # fetch the pinned embedding weights, scan with ModelAudit
 make check-image       # build the image and smoke test it (Docker)
 make eval              # real models; costs money
 ```
@@ -263,6 +264,12 @@ The same targets run in Claude Code hooks, pre-commit and CI.
 - [MODELS.md](MODELS.md) lists every model with its source, version or digest,
   license and how it is verified. A unit test fails when a priced model or a
   default alias has no row.
+- `make scan-models` fetches the pinned embedding weights by digest, checks the
+  sha256 and scans file structure and metadata with ModelAudit 0.2.59 (not the
+  weights' behaviour). The `Audit` workflow runs it on every pull request and
+  Mondays 06:00 UTC, and fails if the homelab's digest differs from
+  `config/model-pins.yaml`. See ADR
+  [0019](docs/decisions/0019-model-weights-are-scanned-in-ci.md).
 - GitHub Actions are pinned to full commit SHAs, and Dependabot proposes
   updates weekly. The homelab's init container checks the embedding weights'
   sha256 against a pinned value on every start.

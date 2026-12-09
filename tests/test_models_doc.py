@@ -3,9 +3,9 @@ from pathlib import Path
 import yaml
 
 from copilot.settings import Settings
+from tools.scan_models import load_pin
 
 ROOT = Path(__file__).resolve().parent.parent
-DIGEST = "sha256:0a109f422b47e3a30ba2b10eca18548e944e8a23073ee3f3e947efcf3c45e59f"
 COLUMNS = [
     "model",
     "purpose",
@@ -55,8 +55,10 @@ def test_every_default_model_alias_appears_in_the_model_inventory() -> None:
 def test_the_embedding_model_and_its_digest_appear_in_the_model_inventory() -> None:
     """The embedding model's tag and pinned digest are recorded."""
     row = next(x for x in _doc().splitlines() if x.startswith("| `embed`"))
-    assert "nomic-embed-text:v1.5" in row
-    assert DIGEST in row
+    pin = load_pin("embed")
+    assert pin.tag in row
+    assert pin.manifest_digest in row
+    assert pin.weights_digest in row
 
 
 def test_the_inventory_has_every_required_column() -> None:
