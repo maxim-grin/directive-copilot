@@ -34,8 +34,9 @@ sure and hand the question to a person instead of guessing.
 > and asking a question. An answer comes with its quotes checked against the
 > source, token counts and cost, and links to the AER PDF; the page greets the
 > user and answers in English only. Doubtful answers are held for review, with
-> a reviewer queue page, and expire with a notice to the customer. The review
-> pages have not yet been exercised in a browser against a real held answer.
+> a reviewer queue page, and expire with a notice to the customer. The queue
+> and detail pages have been opened on the cluster with real held answers; the
+> approve and edit paths have not.
 > The `judge` alias has been called on the real gateway with six synthetic
 > cases ([ADR 0018](docs/decisions/0018-the-live-judge-returns-a-verdict-not-a-probability.md));
 > nothing has measured it on real directives yet. Not built yet: the eval set
