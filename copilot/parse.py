@@ -368,7 +368,7 @@ def normalize(text: str) -> str:
     joined = ""
     for line in text.split("\n"):
         words = " ".join(line.split())
-        hyphenated = joined.endswith("-") and not joined.endswith(" -")
+        hyphenated = joined.endswith("-") and joined[-2:-1] not in ("", " ")
         gap = "" if not joined or hyphenated else " "
         joined = f"{joined}{gap}{words}" if words else joined
     return joined

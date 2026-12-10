@@ -165,6 +165,7 @@ def test_lines_of_a_box_join_and_boxes_stay_apart(tmp_path: Path) -> None:
         ("a six-\nmonth period", "a six-month period"),
         ("tap 1 -\nupstream", "tap 1 - upstream"),
         ("the AER-\nDirective", "the AER-Directive"),
+        ("-\nitem", "- item"),
     ],
 )
 def test_normalize_joins_wraps_and_collapses_spaces(raw: str, expected: str) -> None:
