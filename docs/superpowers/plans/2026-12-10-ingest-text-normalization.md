@@ -39,7 +39,7 @@
 - Test: `tests/test_parse.py` (also give the `_Line(...)` built at line 207 the new fields)
 
 **Interfaces:**
-- Produces: `copilot.parse.normalize(text: str) -> str`: treats `\n` as a line wrap; collapses runs of whitespace (no-break space included) to one space, strips; after `<letter>-` at a line end followed by a lowercase letter joins with no space, keeping the hyphen; otherwise joins with one space. Idempotent.
+- Produces: `copilot.parse.normalize(text: str) -> str`: treats `\n` as a line wrap; collapses runs of whitespace (no-break space included) to one space, strips; a line ending in a hyphen attached to the character before it joins with no space, keeping the hyphen (as `_join` does today); a spaced dash and every other line end join with one space. Idempotent.
 - Produces: `copilot.parse.NORMALIZER_VERSION: int = 1`, beside `normalize`.
 - `_Line` gains `x1: float` (right edge) and `lead: float` (width of its first word, from the chars' boxes).
 
@@ -66,7 +66,7 @@ Add `normalize` to the imports. In the generated PDFs every glyph is 500 wide, s
         ("  padded \n line  ", "padded line"),
         ("a six-\nmonth period", "a six-month period"),
         ("tap 1 -\nupstream", "tap 1 - upstream"),
-        ("the AER-\nDirective", "the AER- Directive"),
+        ("the AER-\nDirective", "the AER-Directive"),
     ],
 )
 def test_normalize_joins_wraps_and_collapses_spaces(raw: str, expected: str) -> None:
@@ -91,7 +91,7 @@ Then one test per row below. Each builds `[*INTRO, *page]` with `build` and asse
 | `test_cells_on_one_row_stay_apart` | (99,130,"Left cell"), (300,130,FULL[:30]) | two boxes |
 | `test_a_different_size_stays_apart` | (99,130,FULL), `Text(99,147,"small",size=8)` | two boxes |
 | `test_a_wrap_into_another_font_joins` | (99,130,FULL), `Text(99,147,"tail.","Arial")` | one box |
-| `test_a_paragraph_stays_split_at_a_page_break` | page 1: (99,740,FULL); page 2: (99,60,"tail.") | `(FULL, "tail.")` |
+| `test_a_paragraph_stays_split_at_a_page_break` | page 1: (99,720,FULL); page 2: (99,70,"tail.") | `(FULL, "tail.")` |
 
 - [ ] **Step 2: Run** `uv run pytest tests/test_parse.py -q`. Expected: FAIL (`normalize` does not exist).
 - [ ] **Step 3: Implement** the fields, `normalize`, `NORMALIZER_VERSION` and the paragraph merge.
