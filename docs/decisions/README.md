@@ -46,3 +46,4 @@ record accepts an edit to its Status line and nothing else.
 | [0017](0017-reviewers-edit-by-dropping-citations-only.md) | Reviewers edit by dropping citations, never adding them | Accepted |
 | [0018](0018-the-live-judge-returns-a-verdict-not-a-probability.md) | The live judge returns a verdict, not a probability; the supported-question wording is measured | Accepted |
 | [0019](0019-model-weights-are-scanned-in-ci.md) | Model weights are scanned in CI | Accepted |
+| [0020](0020-normalize-directive-text-at-ingest.md) | Directive text is normalized at ingest; the exact citation check stays | Accepted |
