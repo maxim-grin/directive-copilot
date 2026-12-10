@@ -181,9 +181,9 @@ In `test_reviews_integration.py`: `test_a_held_run_is_approved_after_the_chunks_
 - Create: `docs/decisions/0020-normalize-directive-text-at-ingest.md` (from `template.md`, Status Accepted)
 - Modify: `docs/decisions/README.md` (row 0020), `PLAN.md` ("Ingestion" steps 2 and 4, and the `documents` line of the data model)
 
-- [ ] **Step 1: Write** the ADR: context is the spec's Evidence table and the held quotes; decision is join at ingest, keep the exact-substring check; consequences are re-embedding all chunks on a version bump, new chunk ids, and the spec's Known limits.
-- [ ] **Step 2: Update** `PLAN.md`: skip now also requires a current normalizer version; chunking runs on paragraphs.
-- [ ] **Step 3: Commit** `docs: record ingest text normalization`
+- [x] **Step 1: Write** the ADR: context is the spec's Evidence table and the held quotes; decision is join at ingest, keep the exact-substring check; consequences are re-embedding all chunks on a version bump, new chunk ids, and the spec's Known limits.
+- [x] **Step 2: Update** `PLAN.md`: skip now also requires a current normalizer version; chunking runs on paragraphs.
+- [x] **Step 3: Commit** `docs: record ingest text normalization`
 
 ## After release (owner, on the cluster)
 
