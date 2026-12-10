@@ -150,7 +150,7 @@ The list test `test_real_list_numbers_come_before_their_items` gets one more ass
 - Consumes: `NORMALIZER_VERSION` from `copilot.parse`.
 - Produces: column `documents.normalizer_version integer NOT NULL DEFAULT 0` (revision `"0008"`, down `"0007"`, downgrade drops it).
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 ```python
 def test_a_document_from_an_older_normalizer_is_ingested_again_once(
@@ -170,10 +170,10 @@ def test_a_document_from_an_older_normalizer_is_ingested_again_once(
 
 In `test_reviews_integration.py`: `test_a_held_run_is_approved_after_the_chunks_were_replaced`. Same setup as the rebuilt-app test, with `EMBED_DIM=8` set before `migrate`. Ingest `directive_pdf(...)` with `FakeEmbedder(8)` and model `"fake-embed"`, ask (held), ingest again with `force=True`, approve. Assert 200 `approved`, and `GET /api/runs/1` returns one citation whose `section` is `PASSAGE.section`.
 
-- [ ] **Step 2: Run** `make test-integration`. Expected: the first FAILS (no column). The held-run test is expected to PASS already; if it fails, fix it in this task.
-- [ ] **Step 3: Implement.** The unchanged shortcut also needs `d.normalizer_version >= NORMALIZER_VERSION`; the insert writes `NORMALIZER_VERSION`. Nothing else: the older document goes down the normal path, including `_check_edition`. Log nothing new unless the reason for a re-ingest is otherwise invisible; one `info` line naming it is enough.
-- [ ] **Step 4: Run** `make test test-integration`. Expected: PASS. Update any migration test that pins head to `0007`.
-- [ ] **Step 5: Commit** `feat: re-ingest text from an old normalizer`
+- [x] **Step 2: Run** `make test-integration`. Expected: the first FAILS (no column). The held-run test is expected to PASS already; if it fails, fix it in this task.
+- [x] **Step 3: Implement.** The unchanged shortcut also needs `d.normalizer_version >= NORMALIZER_VERSION`; the insert writes `NORMALIZER_VERSION`. Nothing else: the older document goes down the normal path, including `_check_edition`. Log nothing new unless the reason for a re-ingest is otherwise invisible; one `info` line naming it is enough.
+- [x] **Step 4: Run** `make test test-integration`. Expected: PASS. Update any migration test that pins head to `0007`.
+- [x] **Step 5: Commit** `feat: re-ingest text from an old normalizer`
 
 ### Task 3: Record the decision
 
