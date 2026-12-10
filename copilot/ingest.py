@@ -64,10 +64,10 @@ def ingest(
     A file already stored with chunks by this text normalizer is ``"unchanged"`` and
     an edition older than the stored one is refused, unless ``force``. Raises
     ``IngestError`` for a refusal, including chunks stored under a model other than
-    ``model_name``; also
-    raises ``ParseError``, ``EmbeddingError``, ``OSError`` and database errors. The
-    file that fails changes nothing; those before it stay stored. Runs on one
-    database replace one at a time, so a call waits while another is replacing.
+    ``model_name``; also raises ``ParseError``, ``EmbeddingError``, ``OSError`` and
+    database errors. The file that fails changes nothing; those before it stay
+    stored. Runs on one database replace one at a time, so a call waits while
+    another is replacing.
     """
     engine = get_engine(database_url)
     with engine.connect() as connection:

@@ -7,7 +7,7 @@ Date: 2026-12-10
 
 Chunks kept the PDF's hard line wraps, so a correct quote that crosses a line
 break failed the exact substring check and the judge never ran. Three questions
-on the 0.6.0 deploy were held at confidence 0%, all six failing quotes on a line
+on the 0.6.0 deploy were held at confidence 0%, every failing quote on a line
 break only.
 
 Measured on `data/raw` with `parse_pdf` and `chunk_sections`, before and after
