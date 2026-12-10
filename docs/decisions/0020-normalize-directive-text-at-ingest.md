@@ -27,11 +27,11 @@ chunk's own span, and telling the model to copy line breaks.
 ## Decision
 
 1. Text is normalized once, at ingest. `chunk_sections` receives paragraphs, not
-   lines. `copilot/parse.py` tests each line against the line above with
-   `_wraps`: same page, about one line below, same size, left edge within 2 pt
-   (or up to 40 pt right of a list-marker line), no list marker, and the first
-   word would not have fitted on the line above. A line that passes joins that
-   paragraph, whether or not it is in the same box.
+   lines. Lines of one PDF box are always joined. A following box continues the
+   paragraph above only when `_wraps` holds for its first line: same page, about
+   one line below, same size, left edge within 2 pt (or up to 40 pt right of a
+   list-marker line), no list marker, and the first word would not have fitted
+   on the line above.
 2. `normalize` (in `copilot/parse.py`) collapses runs of whitespace to one
    space and strips the ends. A line that ends in a hyphen not preceded by a
    space joins the next with no space, keeping the hyphen; a spaced dash keeps
