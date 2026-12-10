@@ -93,11 +93,15 @@ chunks, an older edition is refused without `force`.
   `_Line` a right edge (`x1`) and, per page, join consecutive lines of one
   section into one paragraph string when all hold: the next line is on the same
   page and starts below the previous one by about a line height (not in the same
-  row, which is a table cell), its `x0` equals the previous line's `x0` or a
-  list item's hanging indent (within a small tolerance), the font and size
-  match, and the previous line reaches within a small tolerance of the
-  column's right edge (the largest `x1` among the page's lines in that
-  column). The thresholds are the builder's, set by testing on both PDFs.
+  row, which is a table cell), its `x0` equals the previous line's `x0` (or is
+  the hanging indent of a list item), the size matches, it does not start with a
+  list marker, and its first word would not have fitted on the previous line
+  (previous `x1` plus a space and that word passes the largest `x1` on the
+  page). Measured 2026-12-10: the text is ragged-right (the line before
+  `AER-required` ends 60 pt short of the margin), so "reaches the right edge"
+  fails a held quote; the 7.12.5 quote wraps from a roman line to one that
+  starts in italics, so the font cannot be compared. The thresholds are the
+  builder's, set by testing on both PDFs.
   Section `boxes` then hold paragraphs, cells and headings; `chunk_sections`
   still joins them with `\n`, which now means a real break.
 - A pure function `normalize(text: str) -> str`, applied to each joined
