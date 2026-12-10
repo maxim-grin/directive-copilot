@@ -17,7 +17,13 @@ from sqlalchemy import Connection, Engine, text
 from copilot.chunks import chunk_sections
 from copilot.db import error_summary, get_engine
 from copilot.llm import Embedder, EmbeddingError, get_embedder
-from copilot.parse import Directive, ParseError, file_sha256, parse_pdf
+from copilot.parse import (
+    NORMALIZER_VERSION,
+    Directive,
+    ParseError,
+    file_sha256,
+    parse_pdf,
+)
 from copilot.settings import get_settings
 
 # Run as a script this module is ``__main__``, which names nothing in a log.
@@ -55,9 +61,10 @@ def ingest(
 ) -> list[Outcome]:
     """Store each file's directive, in order, and return one outcome per file.
 
-    A file already stored with chunks is ``"unchanged"`` and an edition older
-    than the stored one is refused, unless ``force``. Raises ``IngestError`` for a
-    refusal, including chunks stored under a model other than ``model_name``; also
+    A file already stored with chunks by this text normalizer is ``"unchanged"`` and
+    an edition older than the stored one is refused, unless ``force``. Raises
+    ``IngestError`` for a refusal, including chunks stored under a model other than
+    ``model_name``; also
     raises ``ParseError``, ``EmbeddingError``, ``OSError`` and database errors. The
     file that fails changes nothing; those before it stay stored. Runs on one
     database replace one at a time, so a call waits while another is replacing.
@@ -110,7 +117,8 @@ def _ingest_file(
     with engine.connect() as connection:
         same = connection.execute(
             text(
-                "SELECT d.directive, d.edition_date, count(c.id) FROM documents d"
+                "SELECT d.directive, d.edition_date, count(c.id),"
+                " d.normalizer_version FROM documents d"
                 " LEFT JOIN chunks c ON c.document_id = d.id"
                 " WHERE d.sha256 = :sha256 GROUP BY d.id"
             ),
@@ -118,15 +126,17 @@ def _ingest_file(
         ).one_or_none()
     # A document that lost its chunks is not stored: search would find nothing.
     if same and same[2] and not force:
-        number, edition, count = same
-        logger.info(
-            "directive %s unchanged: edition %s, %d chunks, %.1f s",
-            number,
-            edition,
-            count,
-            time.monotonic() - started,
-        )
-        return Outcome(number, "unchanged", count)
+        number, edition, count, version = same
+        if version >= NORMALIZER_VERSION:
+            logger.info(
+                "directive %s unchanged: edition %s, %d chunks, %.1f s",
+                number,
+                edition,
+                count,
+                time.monotonic() - started,
+            )
+            return Outcome(number, "unchanged", count)
+        logger.info("%s: stored by an older text normalizer", path.name)
 
     directive = parse_pdf(path)
     # Also checked before embedding, so a refusal costs no model calls.
@@ -164,8 +174,9 @@ def _ingest_file(
         document_id = connection.execute(
             text(
                 "INSERT INTO documents"
-                " (directive, title, edition_date, source_url, sha256) VALUES"
-                " (:directive, :title, :edition_date, :source_url, :sha256)"
+                " (directive, title, edition_date, source_url, sha256,"
+                " normalizer_version) VALUES (:directive, :title, :edition_date,"
+                " :source_url, :sha256, :normalizer_version)"
                 " RETURNING id"
             ),
             {
@@ -174,6 +185,7 @@ def _ingest_file(
                 "edition_date": directive.edition_date,
                 "source_url": directive.source_url,
                 "sha256": directive.sha256,
+                "normalizer_version": NORMALIZER_VERSION,
             },
         ).scalar_one()
         connection.execute(
