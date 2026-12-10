@@ -17,7 +17,7 @@ from copilot.db import get_engine
 from copilot.ingest import LOCK_KEY, IngestError, Outcome, ingest, main
 from copilot.llm import EmbeddingError, FakeEmbedder
 from copilot.migrate import migrate
-from copilot.parse import ParseError
+from copilot.parse import NORMALIZER_VERSION, ParseError
 
 pytestmark = pytest.mark.integration
 
@@ -177,6 +177,19 @@ def test_an_unchanged_file_without_stored_chunks_is_ingested_again(
         connection.execute(text("DELETE FROM chunks"))
     assert run(db, old) == [Outcome("099", "ingested", 2)]
     assert query(db, "SELECT count(*) FROM chunks") == ["2"]
+
+
+def test_a_document_from_an_older_normalizer_is_ingested_again_once(
+    db: str, old: Path
+) -> None:
+    run(db, old)
+    with get_engine(db).begin() as connection:
+        connection.execute(text("UPDATE documents SET normalizer_version = 0"))
+    assert run(db, old) == [Outcome("099", "ingested", 2)]
+    assert query(db, "SELECT normalizer_version FROM documents") == [
+        str(NORMALIZER_VERSION)
+    ]
+    assert run(db, old) == [Outcome("099", "unchanged", 2)]
 
 
 def test_force_ingests_an_unchanged_file_again(db: str, old: Path) -> None:

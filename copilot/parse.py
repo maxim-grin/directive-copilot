@@ -7,7 +7,7 @@ from collections import Counter
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 from datetime import date, datetime
-from itertools import groupby
+from itertools import dropwhile, groupby
 from pathlib import Path
 
 from pdfminer.high_level import extract_pages
@@ -47,6 +47,11 @@ TITLE_LEADING = 15
 NUMBER_WIDTHS = (6.0, 16.0)
 NUMBER_HEIGHTS = (9.5, 12.0)
 NUMBER_GAP = 20
+# Body lines are 11 pt on a 17 pt pitch and paragraphs 24 pt or more apart.
+WRAP_PITCH = 1.7
+# A list item's wrapped lines start this far right of its marker, at most.
+HANGING_INDENT = 40
+LIST_MARKER = re.compile(r"(?:\d{1,2}\)|[a-z]\)|[ivxl]+\)|[-•])(?:\s|$)")
 # SHA-256 of the pixels each number shows (the soft mask, if the image has one:
 # the image itself is a flat colour), read off the rendered bitmaps.
 LIST_NUMBERS = {
@@ -106,6 +111,8 @@ class _Line:
     box: int
     top: float
     x0: float
+    x1: float
+    lead: float  # width of the first word
     font: str
     size: float
     text: str
@@ -203,14 +210,28 @@ def _read_lines(path: Path) -> tuple[str, list[_Line]]:
                         box=number,
                         top=top,
                         x0=first.x0,
+                        x1=max(c.x1 for c in chars),
+                        lead=_first_word_end(line, first) - first.x0,
                         font=first.fontname,
-                        size=first.size,
+                        # Not the first glyph's: bullets are set smaller.
+                        size=_body_size(chars),
                         text=_mark_powers(line, chars),
                     )
                 )
         _add_list_numbers(page, index + 1, found)
         lines += found
     return cover, lines
+
+
+def _first_word_end(line: LTTextLine, first: LTChar) -> float:
+    """Return the right edge of the word that ``first`` starts."""
+    end = first.x1
+    for item in dropwhile(lambda c: c is not first, line):
+        if not item.get_text().strip():
+            break
+        if isinstance(item, LTChar):
+            end = item.x1
+    return end
 
 
 def _images(item: object) -> Iterator[LTImage]:
@@ -257,10 +278,15 @@ def _add_list_numbers(page: LTPage, number: int, lines: list[_Line]) -> None:
             )
 
 
+def _body_size(chars: list[LTChar]) -> float:
+    """Return the most common size of ``chars``, to a tenth of a point."""
+    return Counter(round(c.size, 1) for c in chars).most_common(1)[0][0]
+
+
 def _mark_powers(line: LTTextLine, chars: list[LTChar]) -> str:
     """Return the line's text with ``^`` before each raised number."""
     # Without the mark, "10³ m³" reaches the model as "103 m3".
-    body = Counter(round(c.size, 1) for c in chars).most_common(1)[0][0]
+    body = _body_size(chars)
     base = min(c.y0 for c in chars if round(c.size, 1) == body)
     text = ""
     for raised, run in groupby(
@@ -329,14 +355,48 @@ def _title_lines(heading: _Line, page: list[_Line]) -> list[_Line]:
     return title
 
 
-def _join(lines: Iterable[str]) -> str:
-    """Join wrapped lines with a space, or none after a trailing hyphen."""
-    text = ""
-    for line in lines:
+# Bump when a rule changes the text produced: stored chunks are then stale.
+NORMALIZER_VERSION = 1
+
+
+def normalize(text: str) -> str:
+    """Return ``text`` as one line, reading each newline as a line wrap.
+
+    Runs of whitespace become one space. A line ending in a hyphen attached to a
+    word joins the next with no space, keeping the hyphen.
+    """
+    joined = ""
+    for line in text.split("\n"):
         words = " ".join(line.split())
-        gap = "" if not text or text.endswith("-") else " "
-        text = f"{text}{gap}{words}" if words else text
-    return text
+        hyphenated = joined.endswith("-") and joined[-2:-1] not in ("", " ")
+        gap = "" if not joined or hyphenated else " "
+        joined = f"{joined}{gap}{words}" if words else joined
+    return joined
+
+
+def _join(lines: Iterable[str]) -> str:
+    """Join wrapped lines into one normalized string."""
+    return normalize("\n".join(lines))
+
+
+def _wraps(previous: _Line, line: _Line, edge: float) -> bool:
+    """Whether ``line`` continues ``previous``'s paragraph.
+
+    ``edge`` is the rightmost ``x1`` on the page. The text is ragged-right, so a
+    wrap is a first word that did not fit, not a line that reaches the edge.
+    Fonts are not compared: a sentence can wrap from roman into italics.
+    """
+    indent = line.x0 - previous.x0
+    hanging = LIST_MARKER.match(previous.text) and 0 < indent <= HANGING_INDENT
+    return (
+        line.page == previous.page
+        and SAME_ROW < line.top - previous.top <= WRAP_PITCH * previous.size
+        and abs(line.size - previous.size) <= 0.5
+        and not LIST_MARKER.match(line.text)
+        and (abs(indent) <= 2 or bool(hanging))
+        # A space is about a quarter of the font size.
+        and previous.x1 + 0.25 * previous.size + line.lead > edge
+    )
 
 
 def _position(segment: list[_Line]) -> tuple[int, float, float, str]:
@@ -364,15 +424,27 @@ def _in_rows(segments: Iterable[list[_Line]]) -> list[list[_Line]]:
     return [segment for _, segment in sorted(placed, key=lambda item: item[0])]
 
 
-def _texts(segments: Iterable[list[_Line]]) -> tuple[str, ...]:
-    """Return one string per box, its lines and the boxes both in row order."""
+def _texts(segments: Iterable[list[_Line]], edges: dict[int, float]) -> tuple[str, ...]:
+    """Return one string per paragraph, cell or heading, in row order.
+
+    Boxes and the lines in each are ordered by row; ``edges`` holds each page's
+    rightmost ``x1``.
+    """
     # A box can hold two table columns, and the library's order swapped their
     # values; each line goes through the row ordering as a box of its own.
     ordered = [
         [line for [line] in _in_rows([line] for line in segment)]
         for segment in segments
     ]
-    return tuple(_join(line.text for line in segment) for segment in _in_rows(ordered))
+    paragraphs: list[list[_Line]] = []
+    # The library gives each wrapped line a box of its own.
+    for segment in _in_rows(ordered):
+        last = paragraphs[-1][-1] if paragraphs else None
+        if last and _wraps(last, segment[0], edges[last.page]):
+            paragraphs[-1] += segment
+        else:
+            paragraphs.append(list(segment))
+    return tuple(_join(line.text for line in found) for found in paragraphs)
 
 
 def _sections(
@@ -382,6 +454,7 @@ def _sections(
     pages = {
         page: list(found) for page, found in groupby(lines, lambda line: line.page)
     }
+    edges = {page: max(line.x1 for line in found) for page, found in pages.items()}
     headings = sorted(
         ((line, found[0], found[1]) for line in lines if (found := _heading(line))),
         key=lambda item: (item[0].page, item[0].top),
@@ -425,7 +498,7 @@ def _sections(
         if index >= 0 and line not in used:
             segments[index].setdefault((line.page, line.box), []).append(line)
     return tuple(
-        Section(section, title, _texts(found.values()))
+        Section(section, title, _texts(found.values(), edges))
         for (_, section, _), title, found in zip(
             headings, titles, segments, strict=True
         )

@@ -1,8 +1,10 @@
-"""A held run resumes through the real Postgres checkpointer after a rebuild."""
+"""A held run resumes through the real Postgres checkpointer."""
 
+from pathlib import Path
 from typing import Any
 
 import pytest
+from pdf_fixture import directive_pdf
 from pydantic import SecretStr
 from sqlalchemy import text
 from test_routes_auth import PASSWORD, SECRET, Client
@@ -11,7 +13,9 @@ from test_routes_runs import PASSAGE, QUESTION
 from copilot import auth
 from copilot.api import create_app
 from copilot.db import get_engine
+from copilot.ingest import ingest
 from copilot.judges.fake import FakeJudge
+from copilot.llm import FakeEmbedder
 from copilot.migrate import migrate
 from copilot.runs import SqlRunStore
 from copilot.settings import Settings
@@ -96,5 +100,34 @@ def test_a_review_still_works_after_the_databases_connections_were_killed(
             )
         done = revie.post("/api/reviews/1", json={"decision": "approve"})
         assert (done.status_code, done.json()["status"]) == (200, "approved")
+    finally:
+        app.state.pool.close()
+
+
+def test_a_held_run_is_approved_after_the_chunks_were_replaced(
+    database: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A re-ingest gives chunks new ids while a held draft still cites the old.
+    monkeypatch.setattr("copilot.routes.deps.hybrid", lambda *a: [PASSAGE])
+    monkeypatch.setattr("copilot.routes.deps.get_judge", lambda s, p: FakeJudge(0.0))
+    monkeypatch.setenv("EMBED_DIM", "8")
+    migrate(database)
+    users = SqlUserStore(database)
+    for name, role in (("alice", "customer"), ("revie", "reviewer")):
+        users.create(name, role, auth.hash_password(PASSWORD))  # type: ignore[arg-type]
+    pdf = directive_pdf(tmp_path / "directive.pdf")
+    ingest([pdf], database, FakeEmbedder(8), "fake-embed")
+    app = build_app(database)
+    try:
+        alice, revie = Client(app), Client(app)
+        assert alice.login("alice").status_code == 200
+        assert revie.login("revie").status_code == 200
+        asked = alice.post("/api/ask", json={"question": QUESTION})
+        assert asked.json()["status"] == "pending_review"
+        ingest([pdf], database, FakeEmbedder(8), "fake-embed", force=True)
+        done = revie.post("/api/reviews/1", json={"decision": "approve"})
+        assert (done.status_code, done.json()["status"]) == (200, "approved")
+        [citation] = alice.get("/api/runs/1").json()["citations"]
+        assert citation["section"] == PASSAGE.section
     finally:
         app.state.pool.close()

@@ -11,6 +11,9 @@ from pdf_fixture import Image, Text, directive_pdf, write_pdf
 from pdfminer.high_level import extract_pages
 from pdfminer.layout import LTContainer, LTImage
 
+from copilot.chunks import chunk_sections
+from copilot.grading import citation_is_valid
+from copilot.graph import Citation
 from copilot.parse import (
     LIST_NUMBERS,
     Directive,
@@ -18,8 +21,10 @@ from copilot.parse import (
     Section,
     _in_rows,
     _Line,
+    normalize,
     parse_pdf,
 )
+from copilot.search import Passage
 
 RAW = Path(__file__).parent.parent / "data" / "raw"
 COVER = [Text(72, 100, "Release date: May 4, 2030")]
@@ -152,6 +157,107 @@ def test_lines_of_a_box_join_and_boxes_stay_apart(tmp_path: Path) -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("a\N{NO-BREAK SPACE} b\t c d", "a b c d"),
+        ("  padded \n line  ", "padded line"),
+        ("a six-\nmonth period", "a six-month period"),
+        ("tap 1 -\nupstream", "tap 1 - upstream"),
+        ("the AER-\nDirective", "the AER-Directive"),
+        ("-\nitem", "- item"),
+    ],
+)
+def test_normalize_joins_wraps_and_collapses_spaces(raw: str, expected: str) -> None:
+    assert normalize(raw) == expected
+    assert normalize(expected) == expected
+
+
+# From x=99 this ends at 484, the page's right edge.
+FULL = "x" * 70
+
+
+@pytest.mark.parametrize(
+    ("page", "expected"),
+    [
+        pytest.param(
+            [Text(99, 130, FULL), Text(99, 147, "tail.")],
+            (FULL + " tail.",),
+            id="a wrapped line joins the one before",
+        ),
+        pytest.param(
+            [
+                Text(99, 130, FULL),
+                Text(99, 147, "y" * 60),
+                Text(99, 164, "z" * 30),
+            ],
+            (f"{FULL} {'y' * 60} {'z' * 30}",),
+            id="a line that ends short for a long next word joins",
+        ),
+        pytest.param(
+            [Text(99, 130, FULL), Text(99, 147, "Short."), Text(99, 164, "Next.")],
+            (FULL + " Short.", "Next."),
+            id="a short line ends its paragraph",
+        ),
+        pytest.param(
+            [Text(99, 130, FULL), Text(99, 156, "Next.")],
+            (FULL, "Next."),
+            id="a wider gap starts a new paragraph",
+        ),
+        pytest.param(
+            [Text(99, 130, FULL), Text(99, 147, "2) second")],
+            (FULL, "2) second"),
+            id="a list item does not join the line before",
+        ),
+        pytest.param(
+            [Text(99, 130, "1) " + FULL[:67]), Text(117, 147, "tail.")],
+            (f"1) {FULL[:67]} tail.",),
+            id="a list items hanging indent joins it",
+        ),
+        pytest.param(
+            [Text(99, 130, FULL), Text(117, 147, "tail.")],
+            (FULL, "tail."),
+            id="an indented line after plain text stays apart",
+        ),
+        pytest.param(
+            [Text(99, 130, "Left cell"), Text(300, 130, FULL[:30])],
+            ("Left cell", FULL[:30]),
+            id="cells on one row stay apart",
+        ),
+        pytest.param(
+            [Text(99, 130, FULL), Text(99, 147, "small", size=8)],
+            (FULL, "small"),
+            id="a different size stays apart",
+        ),
+        pytest.param(
+            [Text(99, 130, FULL), Text(99, 147, "tail.", "Arial")],
+            (FULL + " tail.",),
+            id="a wrap into another font joins",
+        ),
+    ],
+)
+def test_only_wrapped_lines_join_into_one_paragraph(
+    tmp_path: Path, page: list[Text], expected: tuple[str, ...]
+) -> None:
+    assert boxes(parse_pdf(build(tmp_path, [*INTRO, *page])))["1"] == expected
+
+
+def test_a_small_bullet_does_not_stop_its_items_lines_joining(tmp_path: Path) -> None:
+    # Directive 017 sets its bullets smaller than the text beside them.
+    page = [
+        *INTRO,
+        Text(99, 130, "•", size=8),
+        Text(103, 130, " " + "x" * 68),
+        Text(103, 147, "tail."),
+    ]
+    assert boxes(parse_pdf(build(tmp_path, page)))["1"] == (f"• {'x' * 68} tail.",)
+
+
+def test_a_paragraph_stays_split_at_a_page_break(tmp_path: Path) -> None:
+    path = build(tmp_path, [*INTRO, Text(99, 720, FULL)], [Text(99, 70, "tail.")])
+    assert boxes(parse_pdf(path))["1"] == (FULL, "tail.")
+
+
 def test_table_boxes_read_row_by_row_from_the_left(tmp_path: Path) -> None:
     page = [
         *INTRO,
@@ -204,7 +310,19 @@ def test_lines_on_one_row_of_a_box_read_from_the_left(tmp_path: Path) -> None:
 
 def test_boxes_at_the_same_place_do_not_keep_the_order_they_came_in() -> None:
     first, second = (
-        [_Line(page=1, box=box, top=100, x0=99, font="Times", size=11, text=text)]
+        [
+            _Line(
+                page=1,
+                box=box,
+                top=100,
+                x0=99,
+                x1=130,
+                lead=27,
+                font="Times",
+                size=11,
+                text=text,
+            )
+        ]
         for box, text in enumerate(("Alpha", "Beta"))
     )
     assert _in_rows([second, first]) == _in_rows([first, second]) == [first, second]
@@ -446,6 +564,8 @@ def test_real_table_rows_stay_together(venting: Directive) -> None:
         position = text.find(cell, position)
         assert position >= 0, cell
         position += len(cell)
+    # Cells joined as if one were the other's wrapped line.
+    assert "Bitumen As per" not in "\n".join(boxes(venting)["3.2"])
 
 
 @pytest.mark.test_slow
@@ -478,6 +598,73 @@ def test_real_list_numbers_come_before_their_items(measurement: Directive) -> No
     found = [text.find(item) for item in items]
     assert -1 not in found
     assert found == sorted(found)
+    assert all(item == items[0] or "\n" + item in text for item in items)
+
+
+@pytest.mark.parametrize(
+    ("fixture", "section", "quote"),
+    [
+        (
+            "venting",
+            "6.3",
+            "the AER may issue a regulatory response if another exceedance of the "
+            "6-in-6 criterion",
+        ),
+        ("venting", "7.12.5", "may be subject to a regulatory response."),
+        (
+            "measurement",
+            "4.3.3.1",
+            "including EFM relating to AER-required production data submitted to "
+            "Petrinex",
+        ),
+        (
+            "measurement",
+            "4.3.3.1",
+            "flared, or vented as occurring at the location where the fuel use, "
+            "flaring, or venting took place.",
+        ),
+        (
+            "measurement",
+            "7.5.4.2",
+            "under the gas battery for gas wells and the oil battery for oil wells.",
+        ),
+    ],
+)
+@pytest.mark.test_slow
+def test_real_quotes_across_line_wraps_are_valid(
+    request: pytest.FixtureRequest, fixture: str, section: str, quote: str
+) -> None:
+    directive: Directive = request.getfixturevalue(fixture)
+    chunks = [
+        Passage(
+            chunk_id=index,
+            directive=directive.number,
+            edition_date=directive.edition_date,
+            section=chunk.section,
+            heading=chunk.heading,
+            text=chunk.text,
+            score=1.0,
+        )
+        for index, chunk in enumerate(chunk_sections(directive.sections))
+        if chunk.section == section
+    ]
+    assert any(
+        citation_is_valid(Citation(chunk_id=c.chunk_id, quote=quote), chunks)
+        for c in chunks
+    )
+
+
+@pytest.mark.test_slow
+def test_real_paragraphs_normalize_to_themselves(
+    venting: Directive, measurement: Directive
+) -> None:
+    assert not [
+        box
+        for directive in (venting, measurement)
+        for section in directive.sections
+        for box in section.boxes
+        if normalize(box) != box
+    ]
 
 
 def images(item: object) -> Iterator[LTImage]:

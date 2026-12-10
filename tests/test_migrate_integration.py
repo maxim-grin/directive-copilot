@@ -94,7 +94,7 @@ def test_migrate_on_an_empty_database_creates_the_vector_extension(
     assert vector_extension(database) == []
     assert migrate(database) == "upgraded"
     assert len(vector_extension(database)) == 1
-    assert versions(database) == ["0007"]
+    assert versions(database) == ["0008"]
 
 
 def test_migrate_twice_changes_nothing(
@@ -106,7 +106,7 @@ def test_migrate_twice_changes_nothing(
         assert migrate(database) == "upgraded"
     assert "Running upgrade" not in caplog.text
     assert vector_extension(database) == before
-    assert versions(database) == ["0007"]
+    assert versions(database) == ["0008"]
 
 
 def test_migrate_exits_zero_and_warns_when_the_database_is_ahead(
@@ -146,7 +146,7 @@ def test_the_alembic_command_line_migrates_database_url(database: str) -> None:
     # From the repository root, where alembic.ini is.
     result = run_python("-m", "alembic", "upgrade", "head", cwd=ROOT)
     assert result.returncode == 0, result.stderr
-    assert versions(database) == ["0007"]
+    assert versions(database) == ["0008"]
 
 
 # None leaves the command its own timeout; a value set by the operator is kept.
@@ -217,7 +217,7 @@ def test_migrate_fails_when_the_image_has_no_revisions(
     monkeypatch.setattr("copilot.migrate.alembic_config", broken_config)
     assert main() != 0
     assert "no migration revisions" in caplog.text
-    assert versions(database) == ["0007"]
+    assert versions(database) == ["0008"]
 
 
 def test_migrate_fails_when_only_some_of_the_database_heads_are_known(
@@ -227,7 +227,7 @@ def test_migrate_fails_when_only_some_of_the_database_heads_are_known(
     with get_engine(database).begin() as connection:
         connection.execute(text("INSERT INTO alembic_version VALUES ('zzz999')"))
     assert main() != 0
-    assert sorted(versions(database)) == ["0007", "zzz999"]
+    assert sorted(versions(database)) == ["0008", "zzz999"]
 
 
 def test_migrate_sizes_the_embedding_column_from_embed_dim(
