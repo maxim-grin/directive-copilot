@@ -39,12 +39,13 @@ text the reviewer page showed; the test fixtures will check it in code):
 
 The one answer that passed quoted table cells that sat on single lines.
 
-The parser's "boxes" are single PDF lines: 13,751 boxes in Directive 017 with
-0 newlines inside any box and 13,386 between boxes (2,969 boxes, 0 and 2,855 in
-Directive 060). Half are short (6,842 under 40 characters: cells, headings,
-last lines of paragraphs). So wrapped sentences, table cells and headings are
-indistinguishable in the text; only the line geometry tells them apart. `_Line`
-carries `page`, `top`, `x0`, `font`, `size` and `text`, but no right edge.
+The parser's text boxes: 13,751 in Directive 017 and 2,969 in Directive 060.
+Half are short (6,842 under 40 characters: cells, headings, last lines of
+paragraphs). pdfminer puts most wrapped lines in separate boxes, but 1,689 boxes
+in 017 (235 in 060) hold more than one line. So wrapped sentences, table cells
+and headings look alike in the text; only the line geometry tells them apart.
+On `main`, `_Line` carries `page`, `top`, `x0`, `font`, `size` and `text`, but no
+right edge.
 
 `chunk_sections` joins a section's PDF text boxes with `\n` and cuts at
 `MAX_CHARS` (3200) (`copilot/chunks.py`). `_ingest_file` skips a file whose
