@@ -54,7 +54,7 @@ A line continues the one before when all hold:
 
 Apply this to neighbours in the existing row order of `_texts`: when the last line of one box and the first line of the next satisfy it, they become one string. Keep the existing within-box joining. `_join` goes through `normalize`.
 
-- [ ] **Step 1: Write failing unit tests**
+- [x] **Step 1: Write failing unit tests**
 
 Add `normalize` to the imports. In the generated PDFs every glyph is 500 wide, so at 11 pt a character is 5.5 pt.
 
@@ -93,10 +93,10 @@ Then one test per row below. Each builds `[*INTRO, *page]` with `build` and asse
 | `test_a_wrap_into_another_font_joins` | (99,130,FULL), `Text(99,147,"tail.","Arial")` | one box |
 | `test_a_paragraph_stays_split_at_a_page_break` | page 1: (99,720,FULL); page 2: (99,70,"tail.") | `(FULL, "tail.")` |
 
-- [ ] **Step 2: Run** `uv run pytest tests/test_parse.py -q`. Expected: FAIL (`normalize` does not exist).
-- [ ] **Step 3: Implement** the fields, `normalize`, `NORMALIZER_VERSION` and the paragraph merge.
-- [ ] **Step 4: Run** `make test`. Expected: PASS, existing parse and chunk tests included.
-- [ ] **Step 5: Write the real-PDF tests** (`test_slow`)
+- [x] **Step 2: Run** `uv run pytest tests/test_parse.py -q`. Expected: FAIL (`normalize` does not exist).
+- [x] **Step 3: Implement** the fields, `normalize`, `NORMALIZER_VERSION` and the paragraph merge.
+- [x] **Step 4: Run** `make test`. Expected: PASS, existing parse and chunk tests included.
+- [x] **Step 5: Write the real-PDF tests** (`test_slow`)
 
 ```python
 @pytest.mark.parametrize(
@@ -135,9 +135,9 @@ Also add `test_real_paragraphs_normalize_to_themselves`: for both fixtures, ever
 
 The list test `test_real_list_numbers_come_before_their_items` gets one more assertion: each of its 12 items starts a line (`item == items[0] or "\n" + item in text`). The existing `test_real_table_rows_stay_together` stays as is; add `assert "Bitumen As per" not in text` only if the two cells are separate boxes on `main` (check first).
 
-- [ ] **Step 6: Run** `make test-slow`. Expected: PASS. If a quote still fails, print the lines' `top/x0/x1/size` there and fix the rule, not the quote.
-- [ ] **Step 7: Count** chunks and chunks containing `\n` per PDF with `chunk_sections(parse_pdf(...).sections)`; before is 467/449 (017) and 142/141 (060). Put the after numbers in the PR description. Read 20 random multi-line chunks for glued list items or table rows.
-- [ ] **Step 8: Commit** `fix: join wrapped PDF lines into paragraphs`
+- [x] **Step 6: Run** `make test-slow`. Expected: PASS. If a quote still fails, print the lines' `top/x0/x1/size` there and fix the rule, not the quote.
+- [x] **Step 7: Count** chunks and chunks containing `\n` per PDF with `chunk_sections(parse_pdf(...).sections)`; before is 467/449 (017) and 142/141 (060). Put the after numbers in the PR description. Read 20 random multi-line chunks for glued list items or table rows.
+- [x] **Step 8: Commit** `fix: join wrapped PDF lines into paragraphs`
 
 ### Task 2: Re-ingest documents from an older normalizer
 
