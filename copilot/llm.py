@@ -40,6 +40,11 @@ JUDGE_MAX_OUTPUT_TOKENS = 500
 class EmbeddingError(Exception):
     """The texts could not be embedded; the message never holds the API key."""
 
+    def __init__(self, message: str, status_code: int | None = None) -> None:
+        """Keep the HTTP status of a refused request, if it got that far."""
+        super().__init__(message)
+        self.status_code = status_code
+
 
 class Embedder(Protocol):
     """Turns texts into vectors; callers add any model-specific prefix."""
@@ -116,7 +121,7 @@ class OpenAIEmbedder:
             with error:
                 detail = self._error_detail(error)
             raise EmbeddingError(
-                f"embedding request failed: HTTP {error.code}{detail}"
+                f"embedding request failed: HTTP {error.code}{detail}", error.code
             ) from None
         except (OSError, HTTPException) as error:
             raise EmbeddingError(f"embedding request failed: {error}") from error

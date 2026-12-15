@@ -17,6 +17,7 @@ from langgraph.types import Command, interrupt
 from langsmith import tracing_context
 from pydantic import BaseModel, ValidationError
 
+from copilot.failures import http_status, is_infrastructure
 from copilot.grading import Grade, citation_is_valid, grade
 from copilot.judges.base import Judge, JudgeError
 from copilot.runs import Decision, PipelineRuns, Status, UsageRow
@@ -70,10 +71,24 @@ Retriever = Callable[[str], list[Passage]]
 class AskFailed(Exception):
     """No answer came of the ask; ``run_id`` names the run."""
 
-    def __init__(self, run_id: int) -> None:
-        """Remember which run failed."""
+    def __init__(
+        self,
+        run_id: int,
+        infrastructure: bool = False,
+        status: int | None = None,
+        kind: str | None = None,
+    ) -> None:
+        """Remember which run failed and what sort of failure it was.
+
+        ``infrastructure`` is an outage rather than a bad answer, ``status`` its
+        HTTP status and ``kind`` the error's type name. Never the error itself:
+        its text can quote the database URL, key or reply.
+        """
         super().__init__(f"run {run_id} failed")
         self.run_id = run_id
+        self.infrastructure = infrastructure
+        self.status = status
+        self.kind = kind
 
 
 class NotResumable(Exception):
@@ -198,9 +213,11 @@ class Pipeline:
             extra = exc.usage if isinstance(exc, JudgeError) else ()
             self._fail(run_id, exc, tracker, extra)
             # No cause: its traceback can quote the database URL, key or reply.
-            raise AskFailed(run_id) from None
+            raise AskFailed(
+                run_id, is_infrastructure(exc), http_status(exc), type(exc).__name__
+            ) from None
         if state["draft"] is None:
-            raise AskFailed(run_id)
+            raise AskFailed(run_id, kind="InvalidOutput")
         return run_id
 
     def review(
@@ -282,9 +299,9 @@ class Pipeline:
     ) -> None:
         """Log ``exc`` by type and HTTP status; store the run as failed with usage."""
         kind = type(exc).__name__
-        # Tells a refused key from a rate limit. Only an int: text may quote secrets.
-        status = getattr(exc, "status_code", None)
-        if isinstance(status, int):
+        # Tells a refused key from a rate limit.
+        status = http_status(exc)
+        if status is not None:
             kind = f"{kind} status {status:d}"
         logger.error("run %d failed: %s", run_id, kind)
         try:

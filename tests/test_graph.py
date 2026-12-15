@@ -8,6 +8,8 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
+import httpx2
+import openai
 import pytest
 from fake_runs import FakeRunStore
 from fake_users import FakeUserStore
@@ -21,7 +23,7 @@ from copilot.graph import SYSTEM_PROMPT, AskFailed, Pipeline, Retriever
 from copilot.judges.base import Decision, Judge, JudgeError
 from copilot.judges.fake import FakeJudge
 from copilot.judges.llm import LLMJudge
-from copilot.llm import FakeChatModel
+from copilot.llm import EmbeddingError, FakeChatModel
 from copilot.runs import RateLimited, Run, Status, UsageRow
 from copilot.search import Passage
 from copilot.usage import Price
@@ -549,3 +551,64 @@ def test_a_judge_call_failure_with_a_status_code_is_logged_by_type_and_status(
         asking.ask(1, QUESTION)
     assert "JudgeError status 429" in caplog.text
     assert "secret" not in caplog.text
+
+
+def outage(status: int) -> openai.APIStatusError:
+    request = httpx2.Request("POST", "http://gateway")
+    response = httpx2.Response(status, request=request)
+    return openai.APIStatusError("secret-key-123", response=response, body=None)
+
+
+def ask_failure(asking: Pipeline) -> AskFailed:
+    with pytest.raises(AskFailed) as failure:
+        asking.ask(1, QUESTION)
+    return failure.value
+
+
+def test_a_402_from_the_chat_model_reaches_the_caller_as_infrastructure(
+    runs: FakeRunStore,
+) -> None:
+    failure = ask_failure(pipeline(runs, RecordingModel(error=outage(402))))
+    assert (failure.infrastructure, failure.status) == (True, 402)
+    assert failure.kind == "APIStatusError"
+
+
+def test_a_refused_embedding_key_keeps_its_status(runs: FakeRunStore) -> None:
+    def refused(question: str) -> list[Passage]:
+        raise EmbeddingError("embedding request failed: HTTP 401", 401)
+
+    failure = ask_failure(pipeline(runs, FakeChatModel(), refused))
+    assert (failure.infrastructure, failure.status) == (True, 401)
+
+
+def test_a_judge_connection_error_is_infrastructure(runs: FakeRunStore) -> None:
+    error = openai.APIConnectionError(request=httpx2.Request("POST", "http://gateway"))
+    judge = LLMJudge(RecordingModel(error=error), PRICES)
+    failure = ask_failure(pipeline(runs, FakeChatModel(replies=[reply()]), judge=judge))
+    assert (failure.infrastructure, failure.status) == (True, None)
+
+
+def test_a_judge_that_says_neither_yes_nor_no_is_not_infrastructure(
+    runs: FakeRunStore,
+) -> None:
+    judge = LLMJudge(FakeChatModel(replies=["maybe"]), PRICES)
+    failure = ask_failure(pipeline(runs, FakeChatModel(replies=[reply()]), judge=judge))
+    assert (failure.infrastructure, failure.kind) == (False, "JudgeError")
+
+
+def test_invalid_output_twice_is_not_infrastructure(runs: FakeRunStore) -> None:
+    failure = ask_failure(pipeline(runs, FakeChatModel(replies=["no", "no"])))
+    assert (failure.infrastructure, failure.status, failure.kind) == (
+        False,
+        None,
+        "InvalidOutput",
+    )
+
+
+def test_ask_failed_still_has_no_cause_and_no_text_from_it(
+    runs: FakeRunStore,
+) -> None:
+    failure = ask_failure(pipeline(runs, RecordingModel(error=outage(402))))
+    assert failure.__cause__ is None
+    assert failure.__suppress_context__
+    assert "secret" not in f"{failure} {vars(failure)}"
