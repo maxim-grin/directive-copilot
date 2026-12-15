@@ -84,9 +84,10 @@ Read from the code on `main`, 2026-12-10:
 - `ThemeSwitch` component in the header: a three-state control with an
   accessible label; Auto removes the stored choice.
 - `ReviewDetailPage`: group `item.citations` by `chunk_id`; one block per
-  chunk showing the source line, one PDF link and hint, the chunk text with
-  every quote of that chunk marked, and the list of its quotes with their
-  checked or not-found notes. The keep/drop checkboxes for an edit stay one per
+  chunk showing the source line, the section hint, the chunk text with every
+  quote of that chunk marked, and the list of its quotes with their
+  checked or not-found notes. A directive's PDF link appears once on the page,
+  in the first block of that directive. The keep/drop checkboxes for an edit stay one per
   citation.
 - `copilot/routes/reviews.py`: `_excerpt(text: str) -> str` cuts at the last
   space before `EXCERPT` and adds `…`; a text of 200 characters or fewer is
