@@ -351,6 +351,17 @@ API, not `jev-router`, which is not one pinned model; optionally GLM 5.3 Flash,
 whose reasoning cannot be turned off, so what its logprobs cover is checked
 first.
 
+Open decision models need a runtime. Ollaya (Apache-2.0) serves them behind a
+Jev-compatible API, so it may run the offline test, and later replace a custom
+`services/decision/`. Its candidate models are `pplx-decider:flash` and
+`d3:nano`; Laya's context (512 to 1,024 tokens) is too short for our cited text.
+
+- Before any service is added, check whether the Ollama already in the cluster
+  (0.40.19) can serve the chosen model. Ollaya's README says Ollama 0.40 serves
+  nine decision models itself, with raw, uncalibrated probabilities.
+- Before any live use, measure CPU latency on the homelab. Published numbers are
+  mostly from GPUs.
+
 Jev is hosted. Using it live breaks
 the `CLAUDE.md` rule that the decision judge runs inside the cluster, so it needs
 a decision record and a change to that rule first.

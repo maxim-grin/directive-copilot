@@ -68,6 +68,8 @@ Sources behind the design of Directive Copilot, grouped by topic. Each entry has
 ### Decision models used or considered
 - **GLiNER2.5-Decide** (Fastino, Apache 2.0, 340M). The `decision` judge.
   https://huggingface.co/fastino/gliner2.5-decide
+- **Ollaya** (Mert Cobanov, Apache 2.0). Serves open decision models behind a Jev-compatible API. Candidate runtime for the offline judge test, and a possible replacement for a custom `services/decision/`; candidate models `pplx-decider:flash` and `d3:nano` (Laya's 512 to 1,024 token context is too short for our cited text). Check first whether the cluster's Ollama can serve the model, and measure CPU latency on the homelab before live use.
+  https://github.com/ollaya-dev/ollaya
 - **GLiNER2 library** (Fastino). The Python package the decision service wraps.
   https://github.com/fastino-ai/GLiNER2
 - **"GLiNER2: An Efficient Multi-Task Information Extraction System with Schema-Driven Interface"** (EMNLP 2025 demos). The paper behind the model family.
