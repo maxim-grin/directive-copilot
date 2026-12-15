@@ -118,7 +118,8 @@ alias. It refuses `chat-dev`, any alias that resolves to a `:free` model, and th
 
 An infrastructure error (connection, timeout, any HTTP error, any database error)
 says nothing about the answer, so it is never scored as a wrong one. The app's chat client
-does not retry, and `AskFailed` hides the cause, so the wrappers record it.
+does not retry, and `AskFailed` hides the cause, so it gains a
+flag for an infrastructure error and the HTTP status, never the message.
 
 - HTTP 401, 402 or 403 (bad key, no credits, refused) stops the run at once: a
   retry cannot help.
