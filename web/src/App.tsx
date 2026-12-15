@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, Route, Routes } from "react-router";
 import { RequireRole, useAuth } from "./auth";
+import ThemeSwitch from "./ThemeSwitch";
 import NoticeBanner from "./NoticeBanner";
 import AdminUsersPage from "./pages/AdminUsersPage";
 import AskPage from "./pages/AskPage";
@@ -31,7 +32,7 @@ function LogoutButton() {
 
   return (
     <>
-      <button type="button" onClick={onClick}>
+      <button className="btn btn-quiet" type="button" onClick={onClick}>
         Log out
       </button>
       {failed && <span role="alert"> Log out failed. Try again</span>}
@@ -41,17 +42,26 @@ function LogoutButton() {
 
 function Header() {
   const { user } = useAuth();
-  if (!user) return null;
   return (
     <header>
-      <Link to="/">Home</Link>{" "}
-      {user.role !== "reviewer" && <Link to="/questions">Questions</Link>}{" "}
-      {user.role === "reviewer" && <Link to="/review">Review</Link>}{" "}
-      {user.role === "admin" && <Link to="/admin/users">Users</Link>}{" "}
-      <span>
-        {user.username} ({user.role})
-      </span>{" "}
-      <LogoutButton />
+      <a className="skip-link visually-hidden" href="#content">
+        Skip to main content
+      </a>
+      {user && (
+        <>
+          <nav aria-label="Primary">
+            <Link to="/">Home</Link>{" "}
+            {user.role !== "reviewer" && <Link to="/questions">Questions</Link>}{" "}
+            {user.role === "reviewer" && <Link to="/review">Review</Link>}{" "}
+            {user.role === "admin" && <Link to="/admin/users">Users</Link>}{" "}
+          </nav>
+          <span>
+            {user.username} ({user.role})
+          </span>{" "}
+          <LogoutButton />{" "}
+        </>
+      )}
+      <ThemeSwitch />
     </header>
   );
 }

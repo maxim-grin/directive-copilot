@@ -58,7 +58,7 @@ export default function NoticeBanner() {
           </li>
         ))}
       </ul>
-      <button type="button" onClick={dismiss}>
+      <button className="btn btn-quiet" type="button" onClick={dismiss}>
         Dismiss
       </button>
     </div>

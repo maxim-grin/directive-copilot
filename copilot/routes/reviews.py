@@ -163,6 +163,19 @@ def _grade(run: Run) -> ReviewGradeOut:
     )
 
 
+def _excerpt(text: str) -> str:
+    """Return ``text`` if it fits ``EXCERPT``, else a word-boundary cut plus ``…``.
+
+    At most ``EXCERPT + 1`` characters; with no whitespace in range the cut is hard.
+    """
+    if len(text) <= EXCERPT:
+        return text
+    head = text[: EXCERPT + 1]
+    cut = max(head.rfind(" "), head.rfind("\n"), head.rfind("\t"))
+    # Search EXCERPT + 1 so a space right after the 200th character keeps a whole word.
+    return (head[:cut] if cut > 0 else text[:EXCERPT]).rstrip() + "\u2026"
+
+
 def _summary(run: Run) -> ReviewSummaryOut:
     """Return the queue row of a held run."""
     draft = run.draft or {}
@@ -172,7 +185,7 @@ def _summary(run: Run) -> ReviewSummaryOut:
         created_at=run.created_at,
         grade=_grade(run),
         citation_count=len(draft.get("citations", [])),
-        excerpt=draft.get("answer", "")[:EXCERPT],
+        excerpt=_excerpt(draft.get("answer", "")),
     )
 
 

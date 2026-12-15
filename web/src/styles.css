@@ -1,0 +1,405 @@
+/* Tokens. light-dark() follows color-scheme, so the theme switch only has to set color-scheme. */
+:root {
+  color-scheme: light dark;
+  --fg: light-dark(#1c2027, #e6e9ee);
+  --bg: light-dark(#f7f4ee, #111418);
+  --card: light-dark(#ffffff, #1a1e25);
+  --muted: light-dark(#5a6070, #aeb4c0);
+  --border: light-dark(#7d8494, #7d8494);
+  --hairline: light-dark(#e4dfd3, #2b313b);
+  --surface: light-dark(#eef0f4, #262c36);
+  --accent: light-dark(#2b5ca8, #8fb4ea);
+  --accent-fg: light-dark(#ffffff, #0b1a2e);
+  --danger: light-dark(#a8321f, #f0907e);
+  --danger-fg: light-dark(#ffffff, #2a0c06);
+  --focus: light-dark(#2b5ca8, #a9c6f2);
+  --mark: light-dark(#fbe9a0, #6b5a00);
+  --radius: 0.75rem;
+  --radius-sm: 0.5rem;
+  scrollbar-color: var(--border) transparent;
+  scrollbar-gutter: stable;
+  accent-color: var(--accent);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+html {
+  background: var(--bg);
+}
+
+body {
+  margin: 0;
+  min-block-size: 100dvb;
+  color: var(--fg);
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+/* Compact full-width bar; its content lines up with the 40rem column below. */
+header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.5rem max(1rem, calc((100% - 40rem) / 2));
+  background: var(--card);
+  border-block-end: 1px solid var(--hairline);
+}
+
+header nav {
+  display: contents;
+}
+
+header nav a {
+  padding: 0.125rem 0.625rem;
+  border-radius: var(--radius-sm);
+  color: var(--fg);
+  text-decoration: none;
+}
+
+header nav a:hover {
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  color: var(--accent);
+}
+
+main {
+  inline-size: min(100% - 1rem, 40rem);
+  box-sizing: border-box;
+  margin: 1.5rem auto;
+  padding: clamp(1rem, 4vw, 2rem);
+  background: var(--card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+}
+
+footer {
+  inline-size: min(100% - 1rem, 40rem);
+  margin: 0 auto;
+  padding: 0 0.5rem 1.5rem;
+  box-sizing: border-box;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+h1,
+h2,
+th {
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 1.3rem + 1.8vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+main > :first-child {
+  margin-block-start: 0;
+}
+
+main h2 {
+  margin-block: 1.75rem 0.5rem;
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+main ul {
+  padding-inline-start: 1.25rem;
+}
+
+main li + li {
+  margin-block-start: 0.5rem;
+}
+
+p,
+blockquote {
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--accent);
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+button {
+  font: inherit;
+  min-block-size: 2rem;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.25rem 1rem;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out;
+}
+
+button:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--surface) 80%, var(--fg));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition-property: background-color, border-color, scale;
+  }
+
+  button:active:not(:disabled) {
+    scale: 0.97;
+  }
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+button.btn-primary:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--accent) 88%, var(--fg));
+}
+
+button.btn-danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--danger-fg);
+}
+
+button.btn-danger:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--danger) 88%, var(--fg));
+}
+
+button.btn-quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+  color: var(--fg);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0.25rem 0.5rem;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  padding: 0;
+}
+
+textarea {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 40rem;
+}
+
+mark {
+  background: var(--mark);
+  color: var(--fg);
+  border-radius: 0.25rem;
+  /* Colour alone must not be the only cue; the underline also survives forced colours. */
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+blockquote {
+  margin: 0.5rem 0;
+  padding: 0.25rem 0.75rem;
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 0 0.375rem 0.375rem 0;
+  background: color-mix(in oklab, var(--accent) 8%, transparent);
+}
+
+.table-wrapper {
+  /* Contains the absolutely positioned visually-hidden cells, which otherwise widen the page. */
+  position: relative;
+  margin-block-start: 1.5rem;
+  overflow: auto;
+  max-inline-size: 100%;
+}
+
+.table-wrapper table {
+  inline-size: 100%;
+  /* Wider than a phone: the wrapper scrolls sideways instead of crushing the columns. */
+  min-inline-size: 36rem;
+  border-collapse: collapse;
+}
+
+.table-wrapper td:first-child {
+  min-inline-size: 12rem;
+}
+
+.table-wrapper th,
+.table-wrapper td {
+  text-align: start;
+  padding: 0.5rem 0.75rem 0.5rem 0;
+}
+
+.table-wrapper th {
+  color: var(--muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.table-wrapper tbody tr {
+  border-block-start: 1px solid var(--hairline);
+}
+
+/* Segmented control: radios stay in the DOM for keyboard and screen readers, the label is the pill. */
+.theme-switch {
+  display: inline-flex;
+  margin-inline-start: auto;
+  padding: 2px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--bg);
+}
+
+.theme-switch label {
+  padding: 0.125rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.theme-switch input[type="radio"] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+}
+
+.theme-switch label:has(input:checked) {
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+
+.theme-switch label:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Stacked form: label above a full-width control, so fields line up. */
+form.stack {
+  display: grid;
+  gap: 1rem;
+  max-inline-size: 24rem;
+}
+
+form.stack p {
+  margin: 0;
+}
+
+form.stack label {
+  display: block;
+  margin-block-end: 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+form.stack input:not([type="checkbox"], [type="radio"]),
+form.stack select {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+}
+
+form.stack button {
+  justify-self: start;
+}
+
+/* Action rows: even gaps whether they fit on one line or wrap. */
+main p:has(> button) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus {
+  position: fixed;
+  inset: 0.5rem auto auto 0.5rem;
+  z-index: 10;
+  padding: 0.5rem 0.75rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+@media (pointer: coarse) {
+  button,
+  input:not([type="checkbox"], [type="radio"]),
+  select {
+    min-block-size: 2.75rem;
+  }
+
+  main input[type="checkbox"],
+  main input[type="radio"] {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+}
+
+/* More contrast on request: solid edges instead of hairlines. */
+@media (prefers-contrast: more) {
+  :root {
+    --hairline: var(--border);
+  }
+}
+
+/* Forced colours drop shadows and some fills: give surfaces a system-colour edge. */
+@media (forced-colors: active) {
+  header,
+  main {
+    border-color: CanvasText;
+  }
+
+  button.btn-primary,
+  button.btn-danger {
+    border-color: ButtonText;
+  }
+}

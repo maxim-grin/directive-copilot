@@ -67,7 +67,7 @@ export function RequireRole({
   children: ReactNode;
 }) {
   const { user, loading } = useAuth();
-  if (loading) return <p role="status">Loading…</p>;
+  if (loading) return <p>Loading…</p>;
   if (!user) return <Navigate to="/login" replace />;
   if (!roles.includes(user.role)) return <p role="alert">Not allowed</p>;
   return children;

@@ -27,6 +27,7 @@ from copilot import auth
 from copilot.graph import Pipeline
 from copilot.judges.fake import FakeJudge
 from copilot.llm import FakeChatModel
+from copilot.routes.reviews import _excerpt
 
 QUOTE = "Noise limits"
 SOURCED = {
@@ -255,12 +256,46 @@ def test_a_list_item_is_a_summary_with_no_chunk_text(
     assert "chunk_text" not in json.dumps(page) and PASSAGE.text not in json.dumps(page)
 
 
-def test_a_list_excerpt_is_the_first_200_characters_of_the_draft(
+def test_a_list_excerpt_of_a_long_draft_ends_with_an_ellipsis(
     app: Any, runs: FakeRunStore
 ) -> None:
     hold(runs, 1)
     (item,) = queue(logged_in(app, "revie")).json()["items"]
-    assert item["excerpt"] == "a" * 200
+    assert item["excerpt"] == "a" * 200 + "\u2026"
+
+
+@pytest.mark.parametrize("text", ["short", "a " * 100])
+def test_an_excerpt_of_200_characters_or_fewer_is_returned_unchanged(text: str) -> None:
+    assert _excerpt(text) == text
+
+
+def test_a_long_excerpt_is_cut_at_a_word_and_ends_with_an_ellipsis() -> None:
+    out = _excerpt("requirement " * 30)
+    assert out.endswith("requirement\u2026")
+    assert len(out) <= 201
+
+
+def test_an_excerpt_with_one_300_character_word_is_cut_hard_at_200() -> None:
+    assert _excerpt("a" * 300) == "a" * 200 + "\u2026"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "word " * 60,
+        "w\n" * 150,
+        "x" * 199 + " " + "y" * 50,
+        "x" * 200 + " " + "y" * 50,
+    ],
+)
+def test_an_excerpt_never_exceeds_201_characters(text: str) -> None:
+    out = _excerpt(text)
+    assert len(out) <= 201
+    assert out.endswith("\u2026")
+
+
+def test_an_excerpt_can_be_cut_at_a_newline() -> None:
+    assert _excerpt("lorem\n" * 50).endswith("lorem\u2026")
 
 
 def test_an_empty_queue_returns_no_items_and_a_zero_total(app: Any) -> None:
