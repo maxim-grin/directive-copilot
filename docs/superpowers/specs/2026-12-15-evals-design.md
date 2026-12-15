@@ -59,7 +59,8 @@ words, yet Directive 060 covers all four (see Starter cases).
 ## Constraints
 
 - The owner writes `evals/cases.yaml`. An agent suggests entries in chat or in
-  this document and never edits the file; the hook enforces it.
+  this document and neither creates nor edits the file. The hook blocks edits
+  only once the file exists, so not creating it is on the agent.
 - Answer keys are checked against the PDF, and sections are those of the
   ingested edition.
 - Evals run only on the paid aliases, only when the owner asks, and never in
@@ -96,8 +97,16 @@ and two replacements it already accepts as parameters: an in-memory `RunStore`
 and an in-memory checkpointer. The retriever is wrapped to record the chunks it
 returned, since a run does not store them.
 
-A case that raises is recorded as `failed` with its usage, and the run goes on.
-A run where the gateway or database cannot be reached stops at once.
+The wiring of embedder, retrieval, model and judge is in
+`copilot/routes/deps.py`, which imports FastAPI. It moves to a shared module, so
+the app and the evals cannot drift apart.
+
+Before any paid call the runner checks the case file, the database and the
+gateway, and stops if one fails. It reads the real model behind each alias from
+the gateway's `/model/info`, as ADR 0018 did, because replies report only the
+alias. It refuses `chat-dev` and any alias that resolves to a `:free` model.
+After that, a case that raises is recorded as `failed` with its usage, and the
+run goes on.
 
 ### A case
 
@@ -116,7 +125,8 @@ A run where the gateway or database cannot be reached stops at once.
 
 Sections carry the directive number because 017 and 060 share section numbers.
 `PLAN.md`'s single `directive` field goes: some questions need both. An
-answerable case needs at least one expected section. An invalid file stops the
+answerable case needs at least one expected section. Questions obey the ask
+route's own limits (length, English). An invalid file stops the
 run before any paid call and names the case and field.
 
 ### Scoring
@@ -141,8 +151,12 @@ A case **passes** when the customer would have got a right answer:
   and quotes explain a failure; they do not decide a pass.
 - `answerable: false`: outcome `refused`.
 
-Cases with a `missing_source` are counted apart, as **coverage**: the share of
-all cases the loaded sources can answer. They say which document to add next.
+Cases with a `missing_source` are left out of the pass rate. They are counted as
+**coverage** instead: cases without a `missing_source`, as a share of all cases.
+A question no document answers, like the fine in case 7, counts as covered,
+because refusing is the right answer. The uncovered ones say which document to
+add next; when it is added, the owner gives the case a real key and drops the
+field.
 
 The same paid judge alias marks the answers and grades them live, so a blind
 spot could hide twice. The fact checks are the independent half; the owner
@@ -151,22 +165,31 @@ reads every baseline answer once.
 ### Output
 
 - **Terminal:** one row per case with the five checks, then totals per level:
-  pass rate, search hit rate, outcomes, coverage, cost, median latency.
+  pass rate, search hit rate, quote rate, outcomes, coverage, cost, median
+  latency.
 - **A JSON file** per run under `evals/results/`, gitignored except the
-  baseline, which is committed. It holds each case's question, answer,
+  baseline, which is committed. It holds, for every attempt, the answer,
   citations, retrieved sections, checks, cost and latency, and what produced
   them: git commit and whether the tree was dirty, the case file's hash, model
-  aliases, profile, and the directive editions, normalizer versions and chunk
+  aliases and the real models behind them, profile, and the directive editions, normalizer versions and chunk
   counts in the database. No URL, key or host.
-- **A comparison** with an earlier file when one is given: per case, which
-  checks changed. Cases whose content changed or that exist on one side only
-  are listed and left out of the totals.
+- **A comparison** with an earlier file when one is given: totals side by side,
+  and per case which checks changed. Cases whose content changed or that exist on
+  one side only are listed and left out of the totals. A case that lost its
+  `missing_source` is listed as newly covered, with its result. Different real
+  models are shown as a warning, since a model change may be what is measured.
 
 ### Repeats
 
-Model answers vary between runs, and a small set turns one changed answer into
-several points. A repeat count (default 1) asks every case that many times and
-reports passes out of that count. The baseline uses 3.
+Model answers vary between runs, and in a small set one changed answer moves the
+score by several points. Every case is asked 3 times by default, so any two runs
+compare like for like; the count can be changed, and runs with different counts
+are not compared.
+
+- Each check is reported as a count, such as 2/3. The pass rate is the passing
+  attempts over all attempts.
+- A check **changed** when its majority flipped. A smaller move, such as 3/3 to
+  2/3, is printed as a move, not called better or worse.
 
 ### Cost
 
@@ -198,11 +221,29 @@ questions 2 and 3 need the same treatment.
 The set grows to about 20, most of them `curious`, with clear yes and no
 questions as well as "it depends", and 3 or 4 with `answerable: false`.
 
+## What finishes this work
+
+1. The runner, its tests and the documents below, in this branch's pull request.
+   Tests use their own small case file. This merges without `evals/cases.yaml`.
+2. The owner writes `evals/cases.yaml` with the starter cases.
+3. The owner asks for the baseline run. The cases and the baseline file land in
+   their own pull request.
+
+Nothing that changes answers merges before step 3. When the set grows, the
+baseline is taken again on the code then on `main`.
+
 ## Documents the change must update
 
 `PLAN.md` (Evaluation, the layout list), `README.md` (how to run), and a
 decision record: evals run from a working tree against the cluster's data and
 write nothing to the app's database.
+
+## Calls made while writing
+
+Not decided by the owner, so check these: running from the workstation, 3
+repeats, what counts as a change, held answers not passing, how
+`missing_source` is counted, checking the real models, and merging the runner
+before the cases.
 
 ## Left to the builder
 
@@ -222,7 +263,9 @@ With the fake model and judge:
   before any model call;
 - a case that raises does not stop the run, and its cost is counted;
 - the result file holds no URL or key;
-- a comparison leaves out cases whose content changed.
+- a comparison leaves out cases whose content changed;
+- runs with different repeat counts are refused by the comparison;
+- 3/3 to 2/3 is a move, 2/3 to 1/3 a change;
+- an alias that resolves to a `:free` model stops the run.
 
-By hand, when the owner asks: the baseline run, three repeats, on 0.7.1's
-pipeline.
+By hand, when the owner asks: the baseline run on 0.7.1's pipeline.
