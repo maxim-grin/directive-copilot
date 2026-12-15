@@ -140,3 +140,47 @@ blockquote {
   margin-left: 8px;
   white-space: nowrap;
 }
+
+textarea {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 40rem;
+}
+
+/* Colour alone must not be the only cue; the underline also survives forced-colors mode. */
+mark {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+}
+
+.table-wrapper th,
+.table-wrapper td {
+  text-align: start;
+  padding: 4px 12px 4px 0;
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus {
+  position: fixed;
+  inset: 8px auto auto 8px;
+  z-index: 10;
+  padding: 8px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}

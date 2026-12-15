@@ -9,6 +9,7 @@ import {
   type ReviewItem,
 } from "../api/client";
 import { bump } from "../counter";
+import { usePageTitle } from "../usePageTitle";
 
 const GONE = "Already resolved or expired";
 
@@ -145,7 +146,7 @@ function Detail({ id }: { id: number }) {
     };
   }, [id]);
 
-  if (item === null) return <p role="status">Loading…</p>;
+  if (item === null) return <p>Loading…</p>;
   if (item === "failed") return <p role="alert">Request failed</p>;
   if (item === "gone" || gone) {
     return (
@@ -224,24 +225,26 @@ function Detail({ id }: { id: number }) {
           only be rejected.
         </p>
       )}
-      <label>
-        Note (internal, never shown to the asker)
-        <br />
-        <textarea value={note} onChange={(e) => setNote(e.target.value)} />
-      </label>
+      <label htmlFor="note">Note (internal, never shown to the asker)</label>
+      <br />
+      <textarea
+        id="note"
+        name="note"
+        value={note}
+        onChange={(e) => setNote(e.target.value)}
+      />
       {valid.length > 0 && (
         <>
           <h2>Edit</h2>
-          <label>
-            Edited answer
-            <br />
-            <textarea
-              rows={8}
-              cols={60}
-              value={edited}
-              onChange={(e) => setEdited(e.target.value)}
-            />
-          </label>
+          <label htmlFor="edited">Edited answer</label>
+          <br />
+          <textarea
+            id="edited"
+            name="edited"
+            rows={8}
+            value={edited}
+            onChange={(e) => setEdited(e.target.value)}
+          />
           <p>
             The edited text is not re-checked. Keep only citations that support
             it.
@@ -317,11 +320,12 @@ function Detail({ id }: { id: number }) {
 }
 
 export default function ReviewDetailPage() {
+  usePageTitle("Review");
   const { id = "" } = useParams();
   const n = Number(id);
   // Keyed by id, so a previous route's state and responses are never shown.
   return (
-    <main>
+    <main id="content">
       {Number.isInteger(n) && n > 0 ? (
         <Detail key={n} id={n} />
       ) : (

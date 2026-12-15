@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { getTheme, setTheme, type Theme } from "./theme";
+import { useEffect, useState } from "react";
+import { applyTheme, getTheme, setTheme, type Theme } from "./theme";
 
 const OPTIONS: { value: Theme; label: string }[] = [
   { value: "auto", label: "Auto" },
@@ -9,6 +9,16 @@ const OPTIONS: { value: Theme; label: string }[] = [
 
 export default function ThemeSwitch() {
   const [theme, set] = useState<Theme>(getTheme);
+  // Another tab changed the choice: follow it so the pages never disagree.
+  useEffect(() => {
+    function onStorage(e: StorageEvent) {
+      if (e.key !== null && e.key !== "theme") return;
+      applyTheme(getTheme());
+      set(getTheme());
+    }
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
   return (
     <span role="radiogroup" aria-label="Theme" className="theme-switch">
       {OPTIONS.map((o) => (

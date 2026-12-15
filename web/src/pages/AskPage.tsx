@@ -4,6 +4,7 @@ import { ApiError, ask, type AskResult } from "../api/client";
 import { useAuth } from "../auth";
 import { statusWords } from "../runStatus";
 import AnswerCard from "../AnswerCard";
+import { usePageTitle } from "../usePageTitle";
 
 // Same limits as AskIn in copilot/routes/runs.py.
 const MIN_QUESTION = 10;
@@ -29,6 +30,7 @@ function failureOf(err: unknown): Failure {
 }
 
 export default function AskPage() {
+  usePageTitle("Ask a question");
   const { user } = useAuth();
   const [question, setQuestion] = useState("");
   const valid = question.trim().length >= MIN_QUESTION;
@@ -72,7 +74,7 @@ export default function AskPage() {
   }
 
   return (
-    <main>
+    <main id="content">
       <h1>Ask a question</h1>
       <p>
         Hi! I answer questions about two Alberta Energy Regulator directives:

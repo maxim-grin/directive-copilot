@@ -44,12 +44,17 @@ function Header() {
   const { user } = useAuth();
   return (
     <header>
+      <a className="skip-link visually-hidden" href="#content">
+        Skip to main content
+      </a>
       {user && (
         <>
-          <Link to="/">Home</Link>{" "}
-          {user.role !== "reviewer" && <Link to="/questions">Questions</Link>}{" "}
-          {user.role === "reviewer" && <Link to="/review">Review</Link>}{" "}
-          {user.role === "admin" && <Link to="/admin/users">Users</Link>}{" "}
+          <nav aria-label="Primary">
+            <Link to="/">Home</Link>{" "}
+            {user.role !== "reviewer" && <Link to="/questions">Questions</Link>}{" "}
+            {user.role === "reviewer" && <Link to="/review">Review</Link>}{" "}
+            {user.role === "admin" && <Link to="/admin/users">Users</Link>}{" "}
+          </nav>
           <span>
             {user.username} ({user.role})
           </span>{" "}

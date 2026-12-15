@@ -4,6 +4,7 @@ import { ApiError, getRun, markSeen, type Run } from "../api/client";
 import { useAuth } from "../auth";
 import AnswerCard from "../AnswerCard";
 import { NOT_VERIFIED, statusWords } from "../runStatus";
+import { usePageTitle } from "../usePageTitle";
 
 // Tagged with the id it was fetched for, so a previous route's result is never shown.
 // Statuses whose answer the asker may see.
@@ -17,6 +18,7 @@ const NOT_VERIFIED_STATUSES: Run["status"][] = ["rejected", "expired"];
 type Loaded = { id: string; run?: Run; error?: string };
 
 export default function RunPage() {
+  usePageTitle("Answer");
   const { id = "" } = useParams();
   const { user } = useAuth();
   const role = user?.role ?? "customer";
@@ -46,13 +48,13 @@ export default function RunPage() {
   }, [id, role]);
 
   const shown = loaded?.id === id ? loaded : null;
-  if (!shown) return <p role="status">Loading…</p>;
+  if (!shown) return <p>Loading…</p>;
   if (shown.error) return <p role="alert">{shown.error}</p>;
   const run = shown.run;
   if (!run) return null;
 
   return (
-    <main>
+    <main id="content">
       <h1>{run.question}</h1>
       {RELEASED.includes(run.status) && run.answer !== null ? (
         <AnswerCard

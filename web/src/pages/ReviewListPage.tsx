@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { listReviews, type ReviewSummary } from "../api/client";
 import { bump } from "../counter";
+import { usePageTitle } from "../usePageTitle";
 
 function age(iso: string): string {
   const mins = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 60000));
@@ -14,6 +15,7 @@ const flag = (v: boolean | null) =>
   v === null ? "not asked" : v ? "yes" : "no";
 
 export default function ReviewListPage() {
+  usePageTitle("Review queue");
   const [items, setItems] = useState<ReviewSummary[] | null>(null);
   const [total, setTotal] = useState(0);
   const [next, setNext] = useState<string | null>(null);
@@ -89,7 +91,7 @@ export default function ReviewListPage() {
   }
 
   return (
-    <main>
+    <main id="content">
       <h1>Review queue</h1>
       {items !== null && <p role="status">{total} waiting</p>}
       {items === null && error && (
@@ -100,7 +102,7 @@ export default function ReviewListPage() {
           </button>
         </>
       )}
-      {items === null && loading && <p role="status">Loading…</p>}
+      {items === null && loading && <p>Loading…</p>}
       {items !== null && items.length === 0 && <p>Nothing to review yet</p>}
       {items !== null && items.length > 0 && (
         <ul>

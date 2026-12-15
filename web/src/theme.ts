@@ -12,7 +12,8 @@ export function getTheme(): Theme {
   }
 }
 
-function apply(theme: Theme): void {
+/** Sets `data-theme` on the root without touching storage. */
+export function applyTheme(theme: Theme): void {
   const root = document.documentElement;
   if (theme === "auto") root.removeAttribute("data-theme");
   else root.setAttribute("data-theme", theme);
@@ -20,7 +21,7 @@ function apply(theme: Theme): void {
 
 /** Applies and remembers a choice; "auto" forgets it. Storage failures are ignored. */
 export function setTheme(theme: Theme): void {
-  apply(theme);
+  applyTheme(theme);
   try {
     if (theme === "auto") localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, theme);

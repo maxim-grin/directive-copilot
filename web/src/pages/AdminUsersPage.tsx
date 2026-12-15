@@ -10,10 +10,12 @@ import {
   type Role,
   type UserOut,
 } from "../api/client";
+import { usePageTitle } from "../usePageTitle";
 
 const ROLES: Role[] = ["customer", "reviewer", "admin"];
 
 export default function AdminUsersPage() {
+  usePageTitle("Users");
   const [users, setUsers] = useState<UserOut[]>([]);
   const [error, setError] = useState<string | null>(null);
   // Held in state only, and cleared on dismiss and when the page unmounts.
@@ -71,7 +73,7 @@ export default function AdminUsersPage() {
   }
 
   return (
-    <main>
+    <main id="content">
       <h1>Users</h1>
       {error && <p role="alert">{error}</p>}
       {secret && (
@@ -91,84 +93,97 @@ export default function AdminUsersPage() {
         </div>
       )}
       <form onSubmit={create}>
-        <label>
-          Username{" "}
-          <input
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-          />
-        </label>{" "}
-        <label>
-          Role{" "}
-          <select
-            value={role}
-            onChange={(e) => setRole(e.target.value as Role)}
-          >
-            {ROLES.map((r) => (
-              <option key={r}>{r}</option>
-            ))}
-          </select>
-        </label>{" "}
+        <label htmlFor="new-username">Username</label>{" "}
+        <input
+          id="new-username"
+          name="username"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          required
+        />{" "}
+        <label htmlFor="new-role">Role</label>{" "}
+        <select
+          id="new-role"
+          name="role"
+          value={role}
+          onChange={(e) => setRole(e.target.value as Role)}
+        >
+          {ROLES.map((r) => (
+            <option key={r}>{r}</option>
+          ))}
+        </select>{" "}
         <button className="btn" type="submit" disabled={busy}>
           Create user
         </button>
       </form>
-      <table>
-        <thead>
-          <tr>
-            <th>Username</th>
-            <th>Role</th>
-            <th>Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {users.map((u) => (
-            <tr key={u.id}>
-              <td>{u.username}</td>
-              <td>
-                <select
-                  aria-label={`Role for ${u.username}`}
-                  value={u.role}
-                  disabled={busy}
-                  onChange={(e) =>
-                    void patch(u.id, { role: e.target.value as Role })
-                  }
-                >
-                  {ROLES.map((r) => (
-                    <option key={r}>{r}</option>
-                  ))}
-                </select>
-              </td>
-              <td>{u.disabled ? "Disabled" : "Active"}</td>
-              <td>
-                <button
-                  className="btn btn-quiet"
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void patch(u.id, { disabled: !u.disabled })}
-                >
-                  {u.disabled ? "Enable" : "Disable"}
-                </button>{" "}
-                <button
-                  className="btn btn-quiet"
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    void act(
-                      async () => setSecret(await resetPassword(u.id)),
-                      "Request failed",
-                    )
-                  }
-                >
-                  Reset password
-                </button>
-              </td>
+      <div
+        className="table-wrapper"
+        tabIndex={0}
+        role="region"
+        aria-labelledby="users-caption"
+      >
+        <table>
+          <caption id="users-caption" className="visually-hidden">
+            Users
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Username</th>
+              <th scope="col">Role</th>
+              <th scope="col">Status</th>
+              <th scope="col">Actions</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {users.map((u) => (
+              <tr key={u.id}>
+                <td>{u.username}</td>
+                <td>
+                  <select
+                    aria-label={`Role for ${u.username}`}
+                    value={u.role}
+                    disabled={busy}
+                    onChange={(e) =>
+                      void patch(u.id, { role: e.target.value as Role })
+                    }
+                  >
+                    {ROLES.map((r) => (
+                      <option key={r}>{r}</option>
+                    ))}
+                  </select>
+                </td>
+                <td>{u.disabled ? "Disabled" : "Active"}</td>
+                <td>
+                  <button
+                    className="btn btn-quiet"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void patch(u.id, { disabled: !u.disabled })}
+                  >
+                    {u.disabled ? "Enable" : "Disable"}
+                  </button>{" "}
+                  <button
+                    className="btn btn-quiet"
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void act(
+                        async () => setSecret(await resetPassword(u.id)),
+                        "Request failed",
+                      )
+                    }
+                  >
+                    Reset password
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </main>
   );
 }

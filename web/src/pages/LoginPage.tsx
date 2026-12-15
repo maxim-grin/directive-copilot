@@ -2,8 +2,10 @@ import { useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { ApiError } from "../api/client";
 import { useAuth } from "../auth";
+import { usePageTitle } from "../usePageTitle";
 
 export default function LoginPage() {
+  usePageTitle("Log in");
   const { user, loading, login } = useAuth();
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
@@ -33,31 +35,34 @@ export default function LoginPage() {
   }
 
   return (
-    <main>
+    <main id="content">
       <h1>Log in</h1>
       <form onSubmit={submit}>
         <p>
-          <label>
-            Username{" "}
-            <input
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              autoComplete="username"
-              required
-            />
-          </label>
+          <label htmlFor="username">Username</label>{" "}
+          <input
+            id="username"
+            name="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoComplete="username"
+            required
+          />
         </p>
         <p>
-          <label>
-            Password{" "}
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              required
-            />
-          </label>
+          <label htmlFor="password">Password</label>{" "}
+          <input
+            id="password"
+            name="password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="current-password"
+            required
+          />
         </p>
         <button className="btn btn-primary" type="submit" disabled={pending}>
           Log in
