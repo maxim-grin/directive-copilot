@@ -318,7 +318,7 @@ def test_the_built_pipeline_searches_with_the_prefixed_embedding_and_is_kept(
         searches.append((url, question, vector, model_name))
         return [PASSAGE]
 
-    monkeypatch.setattr("copilot.routes.deps.hybrid", hybrid)
+    monkeypatch.setattr("copilot.wiring.hybrid", hybrid)
     # No database here: the real saver would time out on its first checkpoint.
     monkeypatch.setattr(
         "copilot.routes.deps.PostgresSaver", lambda pool: InMemorySaver()

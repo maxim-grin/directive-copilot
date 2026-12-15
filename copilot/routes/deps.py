@@ -14,12 +14,10 @@ from pydantic import BaseModel, ConfigDict
 from copilot.auth import read_token
 from copilot.checkpoint import checkpoint_url
 from copilot.graph import Pipeline
-from copilot.llm import get_chat_model, get_embedder, get_judge
 from copilot.runs import RunStore, SqlRunStore
-from copilot.search import Passage, hybrid
 from copilot.settings import Settings, get_settings
-from copilot.usage import load_prices
 from copilot.users import Role, SqlUserStore, User, UserStore
+from copilot.wiring import build_parts
 
 logger = logging.getLogger(__name__)
 # One pool per app: two first asks must not each open one and leak the loser's.
@@ -104,22 +102,11 @@ def _build_pipeline(settings: Settings, runs: RunStore | None, state: Any) -> Pi
     ``runs`` of ``None`` means runs go to the database. The checkpoint pool is
     kept on ``state.pool`` for the app's shutdown to close.
     """
-    url, model_name = settings.database_url, settings.embed_model_name
-    if not url:
-        raise ValueError("DATABASE_URL is not set")
-    if not model_name:
-        raise ValueError("EMBED_MODEL_NAME is not set")
-    embedder = get_embedder(settings)
-
-    def retrieve(question: str) -> list[Passage]:
-        """Return the passages closest to ``question``."""
-        [vector] = embedder.embed([settings.embed_query_prefix + question])
-        return hybrid(url, question, vector, model_name)
-
-    prices = load_prices()
-    # Both may raise ValueError for a missing setting: before the pool opens, so
-    # a retry does not leak one each time.
-    model, judge = get_chat_model(settings), get_judge(settings, prices)
+    # Raises ValueError for a missing setting: before the pool opens, so a retry
+    # does not leak one each time.
+    parts = build_parts(settings)
+    url = settings.database_url
+    assert url is not None
     # open() starts connecting in the background and does not wait, so a database
     # that is down fails a review later, not the first ask. prepare_threshold=0
     # and autocommit are what PostgresSaver requires of its connections.
@@ -133,16 +120,10 @@ def _build_pipeline(settings: Settings, runs: RunStore | None, state: Any) -> Pi
     )
     pool.open()
     try:
-        pipeline = Pipeline(
+        pipeline = parts.pipeline(
             SqlRunStore(url) if runs is None else runs,
-            retrieve,
-            model,
-            prices,
-            settings.profile,
-            settings.asks_per_hour,
-            judge,
-            settings.confidence_threshold,
             PostgresSaver(pool),
+            settings.asks_per_hour,
         )
     except BaseException:
         # Kept on state only once built, so a failed build leaks no pool.

@@ -20,8 +20,9 @@ from copilot.graph import (
     NoValidCitation,
     Pipeline,
 )
+from copilot.questions import NO_NUL
 from copilot.routes.deps import Runs, get_pipeline, require_role
-from copilot.routes.runs import NO_NUL, UNAVAILABLE, ErrorOut, link, store_errors
+from copilot.routes.runs import UNAVAILABLE, ErrorOut, link, store_errors
 from copilot.runs import Run, Status
 from copilot.users import User
 

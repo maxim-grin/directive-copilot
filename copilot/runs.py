@@ -78,8 +78,8 @@ class RateLimited(Exception):
         self.retry_after = retry_after
 
 
-class RunStore(Protocol):
-    """Where runs live."""
+class PipelineRuns(Protocol):
+    """The part of a run store the pipeline needs."""
 
     def start(
         self, user_id: int, question: str, thread_id: UUID, profile: str, per_hour: int
@@ -107,16 +107,6 @@ class RunStore(Protocol):
         """Return the run with this id, or ``None``."""
         ...
 
-    def newest(
-        self, user_id: int | None = None, username: str | None = None
-    ) -> list[Run]:
-        """Return runs newest first, narrowed by each filter that is not ``None``."""
-        ...
-
-    def expire_stale(self) -> int:
-        """Fail runs ``running`` longer than ``STALE_AFTER``; return how many."""
-        ...
-
     def resolve(
         self,
         run_id: int,
@@ -132,6 +122,24 @@ class RunStore(Protocol):
         Return ``False``, writing nothing, when the run is not ``pending_review``
         or already has a review.
         """
+        ...
+
+    def thread_id(self, run_id: int) -> UUID | None:
+        """Return the run's graph thread id, or ``None`` for an unknown run."""
+        ...
+
+
+class RunStore(PipelineRuns, Protocol):
+    """Where runs live."""
+
+    def newest(
+        self, user_id: int | None = None, username: str | None = None
+    ) -> list[Run]:
+        """Return runs newest first, narrowed by each filter that is not ``None``."""
+        ...
+
+    def expire_stale(self) -> int:
+        """Fail runs ``running`` longer than ``STALE_AFTER``; return how many."""
         ...
 
     def expire_unreviewed(self, ttl: timedelta) -> int:
@@ -162,10 +170,6 @@ class RunStore(Protocol):
 
         Return ``False`` only for an unknown run or another user's.
         """
-        ...
-
-    def thread_id(self, run_id: int) -> UUID | None:
-        """Return the run's graph thread id, or ``None`` for an unknown run."""
         ...
 
 

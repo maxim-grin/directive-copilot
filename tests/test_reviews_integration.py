@@ -39,8 +39,8 @@ def build_app(database: str) -> Any:
 def test_a_held_run_resumes_through_the_postgres_saver_in_a_rebuilt_app(
     database: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("copilot.routes.deps.hybrid", lambda *a: [PASSAGE])
-    monkeypatch.setattr("copilot.routes.deps.get_judge", lambda s, p: FakeJudge(0.0))
+    monkeypatch.setattr("copilot.wiring.hybrid", lambda *a: [PASSAGE])
+    monkeypatch.setattr("copilot.wiring.get_judge", lambda s, p: FakeJudge(0.0))
     migrate(database)
     users = SqlUserStore(database)
     for name, role in (("alice", "customer"), ("revie", "reviewer")):
@@ -76,8 +76,8 @@ def test_a_held_run_resumes_through_the_postgres_saver_in_a_rebuilt_app(
 def test_a_review_still_works_after_the_databases_connections_were_killed(
     database: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("copilot.routes.deps.hybrid", lambda *a: [PASSAGE])
-    monkeypatch.setattr("copilot.routes.deps.get_judge", lambda s, p: FakeJudge(0.0))
+    monkeypatch.setattr("copilot.wiring.hybrid", lambda *a: [PASSAGE])
+    monkeypatch.setattr("copilot.wiring.get_judge", lambda s, p: FakeJudge(0.0))
     migrate(database)
     users = SqlUserStore(database)
     for name, role in (("alice", "customer"), ("revie", "reviewer")):
@@ -108,8 +108,8 @@ def test_a_held_run_is_approved_after_the_chunks_were_replaced(
     database: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     # A re-ingest gives chunks new ids while a held draft still cites the old.
-    monkeypatch.setattr("copilot.routes.deps.hybrid", lambda *a: [PASSAGE])
-    monkeypatch.setattr("copilot.routes.deps.get_judge", lambda s, p: FakeJudge(0.0))
+    monkeypatch.setattr("copilot.wiring.hybrid", lambda *a: [PASSAGE])
+    monkeypatch.setattr("copilot.wiring.get_judge", lambda s, p: FakeJudge(0.0))
     monkeypatch.setenv("EMBED_DIM", "8")
     migrate(database)
     users = SqlUserStore(database)

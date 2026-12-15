@@ -19,7 +19,7 @@ from pydantic import BaseModel, ValidationError
 
 from copilot.grading import Grade, citation_is_valid, grade
 from copilot.judges.base import Judge, JudgeError
-from copilot.runs import Decision, RunStore, Status, UsageRow
+from copilot.runs import Decision, PipelineRuns, Status, UsageRow
 from copilot.search import Passage
 from copilot.usage import Price, UsageTracker
 
@@ -108,7 +108,7 @@ class Pipeline:
 
     def __init__(
         self,
-        runs: RunStore,
+        runs: PipelineRuns,
         retrieve: Retriever,
         model: BaseChatModel,
         prices: Mapping[str, Price],
