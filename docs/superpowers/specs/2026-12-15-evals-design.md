@@ -193,8 +193,8 @@ Three numbers, never blended:
   gives the case a real key and drops the field.
 
 The judge that marks the evals is always the `judge` alias, whatever judge the
-app uses. A later run with GLiNER2.5-Decide as the app's judge then stays
-comparable: only the live grading changed, not the marking.
+app uses. A later run with another judge in the app then stays comparable: only
+the live grading changed, not the marking.
 
 For now both are the same paid alias, so a blind
 spot could hide twice. The fact checks are the independent half; the owner
@@ -226,6 +226,11 @@ The same rules apply to the text and to the case file's entry:
   aliases and the real models behind them, every non-secret setting, and the
   directive editions, normalizer versions and chunk counts in the database. No
   URL, key or host.
+- **Judge inputs**, in the same file: for every attempt, the exact question and
+  fields of each judge question (supported, on topic, correct) and the reply.
+  They are saved for held answers too, where the app never asked its judge, with
+  the reply empty. Another judge can then be tried on the same answers without
+  asking the app again.
 - **A comparison** with an earlier file when one is given: totals side by side,
   and each case's counts that differ. Cases whose content changed or that exist on
   one side only are listed and left out of the totals. A case that lost its
@@ -298,9 +303,28 @@ questions as well as "it depends", and 3 or 4 with `answerable: false`.
 Nothing that changes answers merges before step 3. When the set grows, the
 baseline is taken again on the code then on `main`.
 
+## Choosing a judge later
+
+Not part of this work; it is why the judge inputs are saved. Haiku stays the live
+judge and marks the baseline. Then:
+
+1. The owner labels the saved baseline answers. The labelled set needs wrong
+   answers as well as right ones, or a judge that always says yes looks perfect;
+   if the baseline has too few, wrong ones are written by hand.
+2. A throwaway script gives the saved inputs to the other judges and compares
+   each with the labels, number questions apart.
+3. `services/decision/` is built only if GLiNER2.5-Decide does well there.
+   `PLAN.md` milestone 7 has the service built before it is measured; this
+   reverses that.
+
+A hosted decision model such as Jev may be tried this way. Using one live breaks
+the `CLAUDE.md` rule that the decision judge runs inside the cluster, so it needs
+a decision record and a change to that rule first.
+
 ## Documents the change must update
 
-- `PLAN.md`: Evaluation, the layout list, and the threshold (0.5, not 0.7).
+- `PLAN.md`: Evaluation, the layout list, the threshold (0.5, not 0.7), and
+  milestone 7's order (measure a judge on saved answers, then build its service).
 - `README.md`: how to run. `CLAUDE.md` and `pyproject.toml`: both describe the
   `eval` mark this removes.
 - `.claude/hooks/protect-files.sh`: its comment and its check let an agent create
@@ -343,6 +367,7 @@ With the fake model and judge:
   and an incomplete run is refused by the comparison;
 - a failed extra judge call keeps the answer and its outcome;
 - an alias priced for another model gives an unknown cost;
+- judge inputs are saved for an answer held before its judge was asked;
 - an alias that resolves to a `:free` model stops the run.
 
 By hand, when the owner asks: the baseline run on 0.7.1's pipeline.
