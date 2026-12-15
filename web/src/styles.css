@@ -1,71 +1,155 @@
+/* Tokens. light-dark() follows color-scheme, so the theme switch only has to set color-scheme. */
 :root {
-  color-scheme: light;
-  --fg: #1b1b1b;
-  --bg: #fafafa;
-  --muted: #5c5c5c;
-  --border: #8a8a8a;
-  --surface: #ececec;
-  --accent: #0b5fd6;
-  --accent-fg: #ffffff;
-  --danger: #b3261e;
-  --danger-fg: #ffffff;
-  --focus: #0b5fd6;
-  --mark: #ffe58a;
+  color-scheme: light dark;
+  --fg: light-dark(#1b1b1b, #eaeaea);
+  --bg: light-dark(#fafafa, #161616);
+  --muted: light-dark(#5c5c5c, #a8a8a8);
+  --border: light-dark(#8a8a8a, #8a8a8a);
+  --surface: light-dark(#ececec, #2a2a2a);
+  --accent: light-dark(#0b5fd6, #6ea8fe);
+  --accent-fg: light-dark(#ffffff, #0b1b33);
+  --danger: light-dark(#b3261e, #f28b82);
+  --danger-fg: light-dark(#ffffff, #2a0a08);
+  --focus: light-dark(#0b5fd6, #8ab4ff);
+  --mark: light-dark(#ffe58a, #6b5a00);
+  /* Background tints behind the glass; kept pale so text over any of them still passes AA. */
+  --blob-1: light-dark(#cfe0ff, #1d2b4d);
+  --blob-2: light-dark(#ecd9ff, #2d1d4a);
+  --blob-3: light-dark(#d2f5ec, #123a3a);
+  --glass: color-mix(in oklab, var(--bg) 74%, transparent);
+  --glass-edge: color-mix(in oklab, var(--fg) 16%, transparent);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.08);
+  --radius: 1.25rem;
+  scrollbar-color: var(--border) transparent;
+  scrollbar-gutter: stable;
+  accent-color: var(--accent);
 }
 
-/* Dark follows the system unless the user picked Light; the second block is the explicit pick. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    color-scheme: dark;
-    --fg: #eaeaea;
-    --bg: #161616;
-    --muted: #a8a8a8;
-    --border: #8a8a8a;
-    --surface: #2a2a2a;
-    --accent: #6ea8fe;
-    --accent-fg: #0b1b33;
-    --danger: #f28b82;
-    --danger-fg: #2a0a08;
-    --focus: #8ab4ff;
-    --mark: #6b5a00;
-  }
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --fg: #eaeaea;
-  --bg: #161616;
-  --muted: #a8a8a8;
-  --border: #8a8a8a;
-  --surface: #2a2a2a;
-  --accent: #6ea8fe;
-  --accent-fg: #0b1b33;
-  --danger: #f28b82;
-  --danger-fg: #2a0a08;
-  --focus: #8ab4ff;
-  --mark: #6b5a00;
+}
+
+/* Safe to name the interpolation space only where it parses (see gradients below). */
+:root {
+  --in-oklab: ;
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+  }
+}
+
+html {
+  min-block-size: 100%;
+  background:
+    radial-gradient(
+      circle 40rem at 8% -8% var(--in-oklab),
+      var(--blob-1),
+      transparent
+    ),
+    radial-gradient(
+      circle 36rem at 100% 12% var(--in-oklab),
+      var(--blob-2),
+      transparent
+    ),
+    radial-gradient(
+      circle 44rem at 50% 115% var(--in-oklab),
+      var(--blob-3),
+      transparent
+    ),
+    var(--bg);
+  background-attachment: fixed;
 }
 
 body {
   margin: 0;
-  background: var(--bg);
+  min-block-size: 100dvb;
   color: var(--fg);
   font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+/* Glass: translucent surface, blurred backdrop, hairline edge, layered soft shadow. */
+header,
+main {
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+
+header {
+  position: sticky;
+  inset-block-start: 0.5rem;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  max-inline-size: 40rem;
+  margin: 0.5rem auto;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+}
+
+header nav {
+  display: contents;
+}
+
+header nav a {
+  padding: 0.125rem 0.625rem;
+  border-radius: 999px;
+  text-decoration: none;
+}
+
+header nav a:hover {
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
 }
 
 main {
-  padding: 16px;
-  max-width: 40rem;
+  max-inline-size: 40rem;
+  margin: 1rem auto;
+  padding: clamp(1rem, 4vw, 2rem);
+  border-radius: var(--radius);
 }
 
 footer {
-  padding: 16px;
+  max-inline-size: 40rem;
+  margin: 0 auto;
+  padding: 1rem;
   color: var(--muted);
   font-size: 0.875rem;
 }
 
+h1,
+h2,
+th {
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.25rem);
+  line-height: 1.2;
+}
+
+p,
+blockquote {
+  text-wrap: pretty;
+}
+
 a {
   color: var(--accent);
+}
+
+a:hover {
+  text-decoration-thickness: 2px;
 }
 
 :focus-visible {
@@ -75,12 +159,39 @@ a {
 
 button {
   font: inherit;
+  min-block-size: 2rem;
   color: var(--fg);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 4px 12px;
+  border-radius: 999px;
+  padding: 0.25rem 1rem;
   cursor: pointer;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25);
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    box-shadow 150ms ease-out;
+}
+
+button:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.25),
+    0 4px 14px color-mix(in oklab, var(--fg) 18%, transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition-property:
+      background-color, border-color, box-shadow, translate, scale;
+  }
+
+  button:hover:not(:disabled) {
+    translate: 0 -1px;
+  }
+
+  button:active:not(:disabled) {
+    scale: 0.97;
+  }
 }
 
 button:disabled {
@@ -94,6 +205,12 @@ button.btn-primary {
   color: var(--accent-fg);
 }
 
+button.btn-primary:hover:not(:disabled) {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 6px 18px color-mix(in oklab, var(--accent) 45%, transparent);
+}
+
 button.btn-danger {
   background: var(--danger);
   border-color: var(--danger);
@@ -103,6 +220,7 @@ button.btn-danger {
 button.btn-quiet {
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
   color: var(--accent);
   text-decoration: underline;
 }
@@ -112,33 +230,15 @@ textarea,
 select {
   font: inherit;
   color: var(--fg);
-  background: var(--bg);
+  background: color-mix(in oklab, var(--bg) 85%, transparent);
   border: 1px solid var(--border);
-  border-radius: 4px;
-  padding: 4px 8px;
+  border-radius: 0.625rem;
+  padding: 0.25rem 0.5rem;
 }
 
 input[type="checkbox"],
 input[type="radio"] {
   padding: 0;
-  accent-color: var(--accent);
-}
-
-mark {
-  background: var(--mark);
-  color: var(--fg);
-}
-
-blockquote {
-  margin: 8px 0;
-  padding-left: 12px;
-  border-left: 3px solid var(--border);
-  color: var(--fg);
-}
-
-.theme-switch label {
-  margin-left: 8px;
-  white-space: nowrap;
 }
 
 textarea {
@@ -147,10 +247,21 @@ textarea {
   max-inline-size: 40rem;
 }
 
-/* Colour alone must not be the only cue; the underline also survives forced-colors mode. */
 mark {
+  background: var(--mark);
+  color: var(--fg);
+  border-radius: 0.25rem;
+  /* Colour alone must not be the only cue; the underline also survives forced colours. */
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+blockquote {
+  margin: 0.5rem 0;
+  padding: 0.25rem 0.75rem;
+  border-inline-start: 3px solid var(--accent);
+  border-radius: 0 0.5rem 0.5rem 0;
+  background: color-mix(in oklab, var(--accent) 8%, transparent);
 }
 
 .table-wrapper {
@@ -158,10 +269,24 @@ mark {
   max-inline-size: 100%;
 }
 
+.table-wrapper table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
 .table-wrapper th,
 .table-wrapper td {
   text-align: start;
-  padding: 4px 12px 4px 0;
+  padding: 0.375rem 0.75rem 0.375rem 0;
+}
+
+.table-wrapper tbody tr {
+  border-block-start: 1px solid var(--glass-edge);
+}
+
+.theme-switch label {
+  margin-inline-start: 0.5rem;
+  white-space: nowrap;
 }
 
 .visually-hidden:where(:not(:focus-within, :active)) {
@@ -178,9 +303,56 @@ mark {
 
 .skip-link:focus {
   position: fixed;
-  inset: 8px auto auto 8px;
+  inset: 0.5rem auto auto 0.5rem;
   z-index: 10;
-  padding: 8px 12px;
+  padding: 0.5rem 0.75rem;
   background: var(--bg);
   border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+@media (pointer: coarse) {
+  button,
+  input:not([type="checkbox"], [type="radio"]),
+  select {
+    min-block-size: 2.75rem;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+}
+
+/* Opaque glass for people who ask for less transparency or more contrast. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root {
+    --glass: var(--bg);
+    --glass-edge: var(--border);
+  }
+
+  header,
+  main {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Forced colours drop gradients and shadows: give surfaces a system-colour edge instead. */
+@media (forced-colors: active) {
+  html {
+    background: Canvas;
+  }
+
+  header,
+  main {
+    background: Canvas;
+    border-color: CanvasText;
+  }
+
+  button.btn-primary,
+  button.btn-danger {
+    border-color: ButtonText;
+  }
 }

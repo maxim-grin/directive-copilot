@@ -44,7 +44,9 @@ Read from the code on `main`, 2026-12-10:
 
 ## Non-goals and anti-goals
 
-- No layout, spacing, navigation or card redesign: that is the later spec.
+- No navigation or information-architecture redesign. Amended 2026-12-15 at the
+  owner's request: a visual restyle (glass surfaces, rounded controls, fluid
+  type) is in scope; see Visual direction.
 - No CSS framework, no CSS-in-JS, no new dependency.
 - No change to `AnswerCard`; the answer sources spec owns it, and this one must
   not make its merge harder.
@@ -117,3 +119,27 @@ with an ellipsis, handles a single 300-character word, and returns at most
 dark and auto, with the system theme changed under auto, for the review list,
 a review with two quotes from one chunk, and the login page; reported with
 what was not checked in a browser.
+
+## Visual direction (added 2026-12-15)
+
+The owner asked for a modern, liquid look and for current web practice, checked
+against Modern Web Guidance (dark-mode, dark-mode-toggle, color, typography,
+motion, visual-effects, natural-interactions, css-layout, accessibility, forms,
+responsive-table). All CSS, no new dependency.
+
+- Tokens use `light-dark()` under `color-scheme: light dark`; `data-theme` only
+  sets `color-scheme`. This replaces the duplicated dark token blocks above.
+- Header and `main` are glass: translucent `--glass`, `backdrop-filter`, hairline
+  edge, layered shadow. Background is static soft gradients (interpolated in
+  oklab). Worst-case text contrast over any gradient tint is at least 6:1.
+- Pill buttons with hover lift and press scale only under
+  `prefers-reduced-motion: no-preference`; colour transitions stay on.
+- No ambient animation: moving background content lasting over five seconds would
+  need a pause control (WCAG 2.2.2).
+- Opaque glass under `prefers-reduced-transparency` and `prefers-contrast: more`;
+  forced-colors gets Canvas surfaces with a CanvasText edge.
+- Fluid `h1` with `clamp()`, `text-wrap: balance` on headings, `pretty` on prose.
+- Coarse pointers get 44px targets.
+- Audit fixes: `color-scheme` meta, table captions and `scope`, labelled
+  `for`/`id` fields, per-route titles, primary `nav`, skip link, no live region on
+  "Loading…", cross-tab theme sync.
