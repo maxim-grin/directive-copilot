@@ -117,7 +117,8 @@ alias. It refuses `chat-dev`, any alias that resolves to a `:free` model, and th
 
 ### When a call fails
 
-An infrastructure error (connection, timeout, any HTTP error, any database error)
+An infrastructure error (connection, timeout, any HTTP error, an HTTP 200 that
+carries an error or no completion, any database error)
 says nothing about the answer, so it is never scored as a wrong one. The app's chat client
 does not retry, and `AskFailed` hides the cause, so it gains a
 flag for an infrastructure error and the HTTP status, never the message.

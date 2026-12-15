@@ -2,8 +2,10 @@
 
 import httpx2
 import openai
+import psycopg
 import pytest
 from openai.types.chat import ChatCompletion
+from psycopg_pool import PoolTimeout
 from sqlalchemy.exc import OperationalError, TimeoutError
 
 from copilot.failures import http_status, is_infrastructure
@@ -36,6 +38,8 @@ OUTAGES = [
     EmbeddingError("embedding request failed: HTTP 500", 500),
     OperationalError("SELECT 1", {}, Exception("server closed the connection")),
     TimeoutError("pool exhausted"),
+    psycopg.OperationalError("server closed the connection"),
+    PoolTimeout("no connection after 30 s"),
     judge_error(status_error(429), 429),
     judge_error(openai.APIConnectionError(request=REQUEST)),
     # grade() wraps the second judge call's error in another one.

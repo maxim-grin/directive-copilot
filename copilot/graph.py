@@ -17,7 +17,7 @@ from langgraph.types import Command, interrupt
 from langsmith import tracing_context
 from pydantic import BaseModel, ValidationError
 
-from copilot.failures import http_status, is_infrastructure
+from copilot.failures import ModelCallError, http_status, is_infrastructure
 from copilot.grading import Grade, citation_is_valid, grade
 from copilot.judges.base import Judge, JudgeError
 from copilot.runs import Decision, PipelineRuns, Status, UsageRow
@@ -211,11 +211,12 @@ class Pipeline:
         except Exception as exc:
             # A judge that failed after paid calls still owes their cost.
             extra = exc.usage if isinstance(exc, JudgeError) else ()
-            self._fail(run_id, exc, tracker, extra)
+            status = http_status(exc)
+            named = exc.__cause__ if isinstance(exc, ModelCallError) else exc
+            kind = type(named).__name__
+            self._fail(run_id, kind, status, tracker, extra)
             # No cause: its traceback can quote the database URL, key or reply.
-            raise AskFailed(
-                run_id, is_infrastructure(exc), http_status(exc), type(exc).__name__
-            ) from None
+            raise AskFailed(run_id, is_infrastructure(exc), status, kind) from None
         if state["draft"] is None:
             raise AskFailed(run_id, kind="InvalidOutput")
         return run_id
@@ -293,14 +294,13 @@ class Pipeline:
     def _fail(
         self,
         run_id: int,
-        exc: Exception,
+        kind: str,
+        status: int | None,
         tracker: UsageTracker,
         extra: tuple[UsageRow, ...] = (),
     ) -> None:
-        """Log ``exc`` by type and HTTP status; store the run as failed with usage."""
-        kind = type(exc).__name__
+        """Log the error's type and HTTP status; store the run as failed with usage."""
         # Tells a refused key from a rate limit.
-        status = http_status(exc)
         if status is not None:
             kind = f"{kind} status {status:d}"
         logger.error("run %d failed: %s", run_id, kind)
@@ -344,10 +344,13 @@ class Pipeline:
         prompt = f"{chunks}\n\nQuestion, as a JSON string: {quoted}"
         request = prompt
         for _ in range(ATTEMPTS):
-            result = self._model.invoke(
-                [SystemMessage(SYSTEM_PROMPT), HumanMessage(request)],
-                config={"callbacks": [config["configurable"]["tracker"]]},
-            )
+            try:
+                result = self._model.invoke(
+                    [SystemMessage(SYSTEM_PROMPT), HumanMessage(request)],
+                    config={"callbacks": [config["configurable"]["tracker"]]},
+                )
+            except Exception as failed:
+                raise ModelCallError from failed
             assert isinstance(result, dict)
             error: Exception | None = result["parsing_error"]
             if error is None:
