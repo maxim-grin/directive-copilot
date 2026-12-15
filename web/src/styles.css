@@ -73,6 +73,7 @@ body {
   min-block-size: 100dvb;
   color: var(--fg);
   font-family: system-ui, sans-serif;
+  padding-inline: 0.5rem;
   line-height: 1.5;
   overflow-wrap: break-word;
 }
@@ -289,6 +290,8 @@ blockquote {
 }
 
 .table-wrapper {
+  /* Contains the absolutely positioned visually-hidden cells, which otherwise widen the page. */
+  position: relative;
   margin-block-start: 1.5rem;
   overflow: auto;
   max-inline-size: 100%;
@@ -296,7 +299,13 @@ blockquote {
 
 .table-wrapper table {
   inline-size: 100%;
+  /* Wider than a phone: the wrapper scrolls sideways instead of crushing the columns. */
+  min-inline-size: 36rem;
   border-collapse: collapse;
+}
+
+.table-wrapper td:first-child {
+  min-inline-size: 12rem;
 }
 
 .table-wrapper th,
@@ -440,4 +449,11 @@ form.stack button {
   button.btn-danger {
     border-color: ButtonText;
   }
+}
+
+/* Action rows: even gaps whether they fit on one line or wrap. */
+main p:has(> button) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
