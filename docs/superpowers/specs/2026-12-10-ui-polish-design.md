@@ -143,3 +143,9 @@ responsive-table). All CSS, no new dependency.
 - Audit fixes: `color-scheme` meta, table captions and `scope`, labelled
   `for`/`id` fields, per-route titles, primary `nav`, skip link, no live region on
   "Loading…", cross-tab theme sync.
+- Palette and shape follow the owner's reference (a Superdesign SaaS UI kit):
+  warm cream background, forest-green accent, near-flat white cards with a
+  hairline edge, 8px buttons and inputs, 12px header, serif headings
+  (`ui-serif`, Georgia). The gradient tints stay very faint; dark mode is a
+  green-tinted near-black. All text, link and button pairs checked at 4.9:1 or
+  better at the worst tint behind the glass.
