@@ -56,6 +56,10 @@ them by hand.
 - **When done, `gh pr ready <n>`. The owner merges.** Use
   `superpowers:finishing-a-development-branch` for its pre-merge checks
   only, and stop before it merges.
+- **Clean up what the work started.** Name Docker containers after the branch.
+  Before `gh pr ready`, remove the containers, their volumes, background
+  processes and scratch files it created; after the merge, its worktree and
+  local branch. Leave anything it did not create, and ask.
 - **Work with no spec** (a one-file fix) opens a ready PR directly.
 - **One PR per logical change.**
 - **Classify size first.** A one-file fix needs no spec. If a "small" change
