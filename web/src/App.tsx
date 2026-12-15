@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, Route, Routes } from "react-router";
 import { RequireRole, useAuth } from "./auth";
+import ThemeSwitch from "./ThemeSwitch";
 import NoticeBanner from "./NoticeBanner";
 import AdminUsersPage from "./pages/AdminUsersPage";
 import AskPage from "./pages/AskPage";
@@ -41,17 +42,21 @@ function LogoutButton() {
 
 function Header() {
   const { user } = useAuth();
-  if (!user) return null;
   return (
     <header>
-      <Link to="/">Home</Link>{" "}
-      {user.role !== "reviewer" && <Link to="/questions">Questions</Link>}{" "}
-      {user.role === "reviewer" && <Link to="/review">Review</Link>}{" "}
-      {user.role === "admin" && <Link to="/admin/users">Users</Link>}{" "}
-      <span>
-        {user.username} ({user.role})
-      </span>{" "}
-      <LogoutButton />
+      {user && (
+        <>
+          <Link to="/">Home</Link>{" "}
+          {user.role !== "reviewer" && <Link to="/questions">Questions</Link>}{" "}
+          {user.role === "reviewer" && <Link to="/review">Review</Link>}{" "}
+          {user.role === "admin" && <Link to="/admin/users">Users</Link>}{" "}
+          <span>
+            {user.username} ({user.role})
+          </span>{" "}
+          <LogoutButton />{" "}
+        </>
+      )}
+      <ThemeSwitch />
     </header>
   );
 }

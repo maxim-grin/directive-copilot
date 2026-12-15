@@ -135,3 +135,8 @@ blockquote {
   border-left: 3px solid var(--border);
   color: var(--fg);
 }
+
+.theme-switch label {
+  margin-left: 8px;
+  white-space: nowrap;
+}
