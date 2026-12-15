@@ -131,6 +131,14 @@ def lookups(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
     return calls
 
 
+@pytest.fixture(autouse=True)
+def waits(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Skip the waits before retries and return their lengths."""
+    waited: list[float] = []
+    monkeypatch.setattr("copilot.evals.runner.time.sleep", waited.append)
+    return waited
+
+
 def run(
     *steps: Any,
     cases: list[Case] | None = None,
@@ -221,6 +229,21 @@ def test_one_connection_error_is_retried_and_the_run_is_complete() -> None:
     result = run(DOWN)
     assert outcomes(result) == ["answered"]
     assert result.complete
+
+
+def test_a_retry_waits_so_that_a_busy_gateway_can_recover(
+    waits: list[float],
+) -> None:
+    run(refused_by_gateway(429))
+    run(marker=Marker(broken_mark(refused_by_gateway(429))))
+    assert waits == [5.0, 5.0]
+
+
+def test_nothing_waits_without_a_retry(waits: list[float]) -> None:
+    run()
+    run(refused_by_gateway(402))
+    run(*[DOWN] * 2)
+    assert waits == [5.0]
 
 
 def test_three_error_attempts_in_a_row_stop_the_run() -> None:

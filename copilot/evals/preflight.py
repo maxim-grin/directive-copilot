@@ -120,9 +120,13 @@ def real_models(base_url: str, api_key: str, aliases: Iterable[str]) -> dict[str
 
 
 def corpus(url: str, embed_model: str) -> Corpus:
-    """Return what is stored under ``embed_model``; ``PreflightError`` if nothing."""
+    """Return what is stored under ``embed_model``; ``PreflightError`` if nothing.
+
+    ``url`` is as configured; it is read through ``read_only_url``.
+    """
+    reader = read_only_url(url)
     try:
-        with get_engine(url).connect() as connection:
+        with get_engine(reader).connect() as connection:
             rows = connection.execute(
                 text(
                     "SELECT d.directive, d.edition_date, d.normalizer_version,"
@@ -133,6 +137,7 @@ def corpus(url: str, embed_model: str) -> Corpus:
                 {"model": embed_model},
             ).all()
     except Exception as error:
+        # Not ``reader``: it has escaped the stray "@" this looks for.
         summary = error_summary(url, error)
         raise PreflightError(f"the database cannot be read: {summary}") from None
     if not rows:

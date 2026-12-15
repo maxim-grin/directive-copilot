@@ -18,6 +18,7 @@ from copilot.evals.preflight import (
     PreflightError,
     check_settings,
     check_targets,
+    corpus,
     priced,
     read_only_url,
     real_models,
@@ -83,6 +84,14 @@ def test_an_unreadable_url_is_refused_without_quoting_it() -> None:
     with pytest.raises(PreflightError, match="DATABASE_URL") as caught:
         read_only_url("postgresql://u:pass-word@db:pass-word/x")
     assert "pass-word" not in str(caught.value)
+
+
+def test_a_password_read_as_a_host_is_not_quoted() -> None:
+    # An unescaped "@" ends the password early, so the driver quotes its rest.
+    url = "postgresql+psycopg://u:Sup3r@127.0.0.1:1/Word@db/copilot"
+    with pytest.raises(PreflightError, match="more than one '@'") as caught:
+        corpus(url, "nomic")
+    assert "Word" not in str(caught.value)
 
 
 class Gateway(ThreadingHTTPServer):

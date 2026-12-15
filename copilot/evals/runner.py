@@ -26,6 +26,8 @@ from copilot.wiring import Parts
 FATAL = (401, 402, 403)
 ERRORS_IN_A_ROW = 3
 TRIES = 2
+# Without it both tries meet the same rate limit.
+RETRY_WAIT_S = 5.0
 
 logger = logging.getLogger(__name__)
 
@@ -257,6 +259,8 @@ class _Asker:
     ) -> tuple[Run, AskFailed | None, float]:
         """Ask, once more after an outage a retry may cure; add to ``usage``."""
         for tried in range(1, TRIES + 1):
+            if tried > 1:
+                time.sleep(RETRY_WAIT_S)
             self._chunks = []
             failure = None
             started = time.perf_counter()
@@ -282,7 +286,9 @@ class _Asker:
         self, asked: JudgeInput, usage: list[UsageRow]
     ) -> tuple[float | None, int | None]:
         """Return the marker's P(yes), and the status that must stop the run."""
-        for _ in range(TRIES):
+        for tried in range(1, TRIES + 1):
+            if tried > 1:
+                time.sleep(RETRY_WAIT_S)
             try:
                 # As in Pipeline.ask: tracing would send the answer elsewhere.
                 with tracing_context(enabled=False):

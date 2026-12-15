@@ -32,6 +32,7 @@ class Meta:
     git_commit: str
     git_dirty: bool
     cases_sha256: str
+    marking_sha256: str
     models: dict[str, str]
     settings: dict[str, Any]
     corpus: dict[str, Document]
@@ -77,8 +78,9 @@ def write(path: Path, result: RunResult, cases: Sequence[Case], meta: Meta) -> N
         ],
         "attempts": [asdict(attempt) for attempt in result.attempts],
     }
-    # str: a Decimal cost or a date; a float would change the cost.
-    text = json.dumps(data, default=str, ensure_ascii=False, indent=2)
+    # str: a Decimal cost or a date; a float would change the cost. Escaped to
+    # ASCII: a model can answer with half a character, which UTF-8 cannot hold.
+    text = json.dumps(data, default=str, indent=2)
     path.write_text(text + "\n", encoding="utf-8")
 
 
@@ -325,6 +327,8 @@ def _differences(old: Mapping[str, Any], new: Mapping[str, Any]) -> list[str]:
                 lines.append(f"{label} {key}: {before} -> {after}")
 
     lines: list[str] = []
+    if old["marking_sha256"] != new["marking_sha256"]:
+        lines.append("the code that marks answers differs")
     changed("model", old["models"], new["models"])
     changed("setting", old["settings"], new["settings"])
     for directive in dict.fromkeys([*old["corpus"], *new["corpus"]]):

@@ -1,6 +1,7 @@
 """``python -m copilot.evals``: what it checks, saves, prints and returns."""
 
 import json
+import os
 import subprocess
 from dataclasses import replace
 from datetime import date
@@ -169,8 +170,10 @@ def test_every_setting_that_shapes_answers_is_saved(world: World) -> None:
 def test_the_run_reads_the_database_read_only(world: World) -> None:
     command.main(CASES)
     [(settings, _)] = world.built
-    assert settings.database_url == world.urls[0]
-    assert "default_transaction_read_only" in world.urls[0]
+    assert "default_transaction_read_only" in (settings.database_url or "")
+    # As configured: rewritten, a stray "@" in the password is escaped, and the
+    # check that keeps its rest out of an error no longer sees it.
+    assert world.urls == [os.environ["DATABASE_URL"]]
 
 
 def test_the_marker_is_looked_up_even_if_the_app_uses_another_judge(
@@ -271,6 +274,51 @@ def test_a_results_folder_that_cannot_be_made_stops_the_run(
     assert command.main(CASES) == 2
     assert "results" in capsys.readouterr().err
     assert world.model.calls == 0
+
+
+def test_a_read_only_results_folder_stops_the_run(
+    world: World, capsys: pytest.CaptureFixture[str]
+) -> None:
+    world.results.mkdir()
+    world.results.chmod(0o500)
+    try:
+        refused(world, capsys, CASES, "results")
+    finally:
+        world.results.chmod(0o700)
+
+
+def test_a_run_that_cannot_be_saved_is_still_shown(
+    world: World, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def full(*args: Any) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(command, "write", full)
+    assert command.main(CASES) == 1
+    shown = capsys.readouterr()
+    assert "answer rate" in shown.out
+    assert "saved to" not in shown.out
+    assert "not saved" in shown.err
+    assert "No space left" in shown.err
+
+
+def test_the_marking_hash_covers_the_matcher_scoring_and_the_judge(
+    world: World, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    assert [path.name for path in command.MARKING] == [
+        "matching.py",
+        "scoring.py",
+        "llm.py",
+    ]
+    command.main(CASES)
+    before = world.saved()["marking_sha256"]
+    [path] = world.results.iterdir()
+    path.unlink()
+    edited = tmp_path / "matching.py"
+    edited.write_bytes(command.MARKING[0].read_bytes() + b"# edited")
+    monkeypatch.setattr(command, "MARKING", (edited, *command.MARKING[1:]))
+    command.main(CASES)
+    assert world.saved()["marking_sha256"] != before
 
 
 @pytest.mark.parametrize("repeat", ["0", "-1", "x"])

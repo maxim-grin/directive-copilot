@@ -277,17 +277,21 @@ to $0.10 for 20 questions, an estimate nobody has checked yet. It reads the
 cluster's database without writing to it
 ([ADR 0021](docs/decisions/0021-evals-run-from-a-working-tree.md)).
 
-In two other terminals, forward the database and the gateway:
+First write `evals/cases.yaml` by hand; [PLAN.md](PLAN.md#writing-the-cases) has
+the format. In two other terminals, forward the database and the gateway:
 
 ```bash
 kubectl -n directive-copilot port-forward svc/postgres 5432:5432
 kubectl -n directive-copilot port-forward svc/litellm 4000:4000
 ```
 
-Set `DATABASE_URL`, `LLM_BASE_URL` and `LLM_API_KEY` in the shell, with
-`127.0.0.1` as the host of both URLs. `make eval` sets every other setting to the
-homelab's value. Commit first, or the run is recorded as having uncommitted
-changes. Then:
+Open a terminal for this only, and close it when done: it points at the live
+database. **Never run migrations, ingest or tests in it**; only the evals open the
+database read-only. There, set `LLM_API_KEY`, `DATABASE_URL` (as
+`postgresql+psycopg://<user>:<password>@127.0.0.1:5432/copilot`, with any `@` or
+`/` in the password percent-encoded) and `LLM_BASE_URL` (`http://127.0.0.1:4000`).
+`make eval` sets every other setting to the homelab's value. Commit first, or the
+run is recorded as having uncommitted changes. Then:
 
 ```bash
 make eval                                             # a full run
@@ -298,14 +302,18 @@ make eval-compare OLD=evals/results/a.json NEW=evals/results/b.json
 
 It checks the case file, the database and the gateway before the first paid call,
 and prints where it saved the run, as `evals/results/<time>.json`. Git ignores
-those files, except a baseline:
+those files, except a baseline. Copy both baseline runs after the second one ends,
+or the first copy makes the second run count as having uncommitted changes:
 
 ```bash
-cp evals/results/<time>.json evals/results/baseline-1.json
+cp evals/results/<first>.json evals/results/baseline-1.json
+cp evals/results/<second>.json evals/results/baseline-2.json
 ```
 
-It exits 0 for a complete run, 1 for an incomplete one (an outage, or Ctrl-C),
-which is saved but cannot be compared, and 2 if it did not start.
+An outage or Ctrl-C leaves an incomplete run, which is saved but cannot be
+compared. Ctrl-C waits for the call in progress, up to a minute.
+`python -m copilot.evals` exits 0 for a complete run, 1 for an incomplete one and 2
+if it did not start; `make` turns any failure into 2.
 
 ## Model and dependency supply chain
 

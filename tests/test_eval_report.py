@@ -22,6 +22,7 @@ META = Meta(
     git_commit="abc1234def",
     git_dirty=False,
     cases_sha256="f" * 64,
+    marking_sha256="e" * 64,
     models={"chat": "o/gpt", "judge": "o/haiku"},
     settings={"CHAT_MODEL": "chat", "CONFIDENCE_THRESHOLD": 0.5},
     corpus={"060": Document(date(2026, 3, 27), 2, 142)},
@@ -124,6 +125,12 @@ def test_the_file_holds_the_run_and_what_produced_it(tmp_path: Path) -> None:
     assert data["totals"]["all"]["answers"] == [2, 2]
     assert data["totals"]["curious"]["cost_usd"] == "0.002"
     assert load(path).attempts == twice()
+
+
+def test_an_answer_that_is_not_valid_unicode_is_saved(tmp_path: Path) -> None:
+    broken = replace(attempt(), answer="hi \ud83d")
+    path = saved(tmp_path / "run.json", attempts=[broken])
+    assert load(path).attempts == [broken]
 
 
 def test_the_table_counts_each_check_and_totals_each_level() -> None:
@@ -264,6 +271,12 @@ def test_different_models_print_a_warning(tmp_path: Path) -> None:
     text = compare(saved(tmp_path / "a"), new)
     assert "WARNING: model chat: o/gpt -> o/new" in text
     assert "judge" not in text
+
+
+def test_a_change_in_the_marking_prints_a_warning(tmp_path: Path) -> None:
+    new = saved(tmp_path / "b", marking_sha256="d" * 64)
+    text = compare(saved(tmp_path / "a"), new)
+    assert "WARNING: the code that marks answers differs" in text
 
 
 def test_a_different_setting_prints_a_warning(tmp_path: Path) -> None:

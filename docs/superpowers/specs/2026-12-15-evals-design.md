@@ -243,7 +243,8 @@ The same rules apply to the text and to the case file's entry:
 - **A JSON file** per run under `evals/results/`, gitignored except the
   baseline's two, which are committed. It holds, for every attempt, the answer,
   citations, retrieved sections, checks, cost and latency, and what produced
-  them: git commit and whether the tree was dirty, the case file's hash, model
+  them: git commit and whether the tree was dirty, the case file's hash, a hash of the
+  code that marks answers (a comparison warns when it differs), model
   aliases and the real models behind them, every non-secret setting, and the
   directive editions, normalizer versions and chunk counts in the database. No
   URL, key or host.

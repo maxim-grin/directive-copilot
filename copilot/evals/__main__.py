@@ -4,9 +4,11 @@ Run as ``python -m copilot.evals``. It calls paid models; ``--compare`` does not
 """
 
 import argparse
+import hashlib
 import logging
 import subprocess
 import sys
+import tempfile
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
@@ -40,6 +42,13 @@ from copilot.wiring import build_parts
 ROOT = Path(__file__).resolve().parent.parent.parent
 CASES = ROOT / "evals" / "cases.yaml"
 RESULTS = ROOT / "evals" / "results"
+# What decides a score besides the case. A change here moves the rates although the
+# app is the same, so a comparison has to mention it.
+MARKING = (
+    ROOT / "copilot" / "evals" / "matching.py",
+    ROOT / "copilot" / "evals" / "scoring.py",
+    ROOT / "copilot" / "judges" / "llm.py",
+)
 # Marks every run, whatever judge the app uses, so runs stay comparable.
 MARKER = "judge"
 # Named one by one: a dump of Settings would save URLs and keys.
@@ -111,9 +120,8 @@ def _run(cases_path: Path, repeat: int, against: Path | None) -> int:
     assert settings.database_url and settings.embed_model_name
     assert settings.llm_base_url and settings.llm_api_key
     base_url, key = settings.llm_base_url, settings.llm_api_key.get_secret_value()
-    url = read_only_url(settings.database_url)
     commit, dirty = git_state()
-    stored = corpus(url, settings.embed_model_name)
+    stored = corpus(settings.database_url, settings.embed_model_name)
     check_targets(cases, stored)
     models = real_models(
         base_url,
@@ -121,7 +129,9 @@ def _run(cases_path: Path, repeat: int, against: Path | None) -> int:
         [settings.chat_model, settings.judge_model, settings.embed_model, MARKER],
     )
     prices = priced(load_prices(), models)
-    settings = settings.model_copy(update={"database_url": url})
+    settings = settings.model_copy(
+        update={"database_url": read_only_url(settings.database_url)}
+    )
     try:
         parts = build_parts(settings, prices)
         marker = get_judge(settings.model_copy(update={"judge_model": MARKER}), prices)
@@ -130,9 +140,13 @@ def _run(cases_path: Path, repeat: int, against: Path | None) -> int:
     try:
         # Now, not after the run: its results would be lost.
         RESULTS.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryFile(dir=RESULTS):
+            pass
     except OSError as error:
         raise PreflightError(f"{RESULTS}: {error.strerror}") from None
 
+    # Before the run: the files may be edited while it goes on.
+    marking = hashlib.sha256(b"".join(p.read_bytes() for p in MARKING)).hexdigest()
     started = datetime.now(UTC)
     count = len(cases) * repeat
     _say(f"{len(cases)} cases x {repeat} repeats = {count} questions")
@@ -157,13 +171,20 @@ def _run(cases_path: Path, repeat: int, against: Path | None) -> int:
         git_commit=commit,
         git_dirty=dirty,
         cases_sha256=digest,
+        marking_sha256=marking,
         models=models,
         settings={name.upper(): getattr(settings, name) for name in SAVED_SETTINGS},
         corpus=stored.documents,
     )
     path = RESULTS / f"{started:%Y%m%dT%H%M%SZ}.json"
     # Saved before anything is printed, which a closed pipe can stop.
-    write(path, result, cases, meta)
+    try:
+        write(path, result, cases, meta)
+    except OSError as error:
+        # The table is then all that is left of a paid run.
+        _say(f"\n{table(result, cases)}")
+        sys.stderr.write(f"not saved: {path}: {error.strerror}\n")
+        return 1
     _say(f"\n{table(result, cases)}\n\nsaved to {path}")
     if not result.complete:
         return 1
