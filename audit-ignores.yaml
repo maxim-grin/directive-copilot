@@ -1,4 +1,32 @@
 # A models id is a ModelAudit rule_code.
-python: []
+python:
+  - id: PYSEC-2026-4403
+    reason: >-
+      loads() key hash collision; orjson 3.13.0 is the latest release and has no fix. Only
+      langgraph-sdk, langsmith and the langgraph store use it, none of which this
+      app calls (tracing is off; checkpoints use the Postgres saver), and no
+      orjson dumps or loads call ran in the graph, checkpoint and review tests.
+    expires: 2027-01-09
+  - id: PYSEC-2026-4404
+    reason: >-
+      dumps() heap overflow on strings then numbers; orjson 3.13.0 is the latest release and has no fix. Only
+      langgraph-sdk, langsmith and the langgraph store use it, none of which this
+      app calls (tracing is off; checkpoints use the Postgres saver), and no
+      orjson dumps or loads call ran in the graph, checkpoint and review tests.
+    expires: 2027-01-09
+  - id: PYSEC-2026-4405
+    reason: >-
+      loads() use-after-free on a released memoryview; orjson 3.13.0 is the latest release and has no fix. Only
+      langgraph-sdk, langsmith and the langgraph store use it, none of which this
+      app calls (tracing is off; checkpoints use the Postgres saver), and no
+      orjson dumps or loads call ran in the graph, checkpoint and review tests.
+    expires: 2027-01-09
+  - id: PYSEC-2026-4406
+    reason: >-
+      dumps() heap overflow on nested arrays; orjson 3.13.0 is the latest release and has no fix. Only
+      langgraph-sdk, langsmith and the langgraph store use it, none of which this
+      app calls (tracing is off; checkpoints use the Postgres saver), and no
+      orjson dumps or loads call ran in the graph, checkpoint and review tests.
+    expires: 2027-01-09
 npm: []
 models: []
