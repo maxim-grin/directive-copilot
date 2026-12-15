@@ -221,6 +221,8 @@ The same rules apply to the text and to the case file's entry:
 
 - Case, and runs of whitespace, are ignored. Superscripts and carets read as
   plain digits, so `m³`, `m^3` and `m3` are equal.
+- Every hyphen and dash character reads as `-`, and curly quotes as straight
+  ones.
 - Commas and no-break or thin spaces between digits are dropped: `2,000` equals
   `2000`.
 - `m3` equals "cubic metres", `km` equals "kilometres", and `%` equals "per cent"
@@ -252,7 +254,9 @@ The same rules apply to the text and to the case file's entry:
   and each case's counts that differ. Cases whose content changed or that exist on
   one side only are listed and left out of the totals. A case that lost its
   `missing_source` is listed as newly covered, with its result. Different real
-  models are shown as a warning, since a model change may be what is measured.
+  models, settings or corpus (edition, normalizer version, chunk count) are shown
+  as warnings, since one of them may be what is measured. Two saved files can be
+  compared on their own, with no model, gateway or database call.
 
 ### Repeats and noise
 
@@ -319,7 +323,8 @@ it.
 
 1. The runner, its tests and the documents below, in this branch's pull request.
    Tests use their own small case file. This merges without `evals/cases.yaml`.
-2. The owner writes `evals/cases.yaml` with the starter cases.
+2. The owner writes `evals/cases.yaml` with the starter cases and commits it on
+   the baseline branch before the runs, so they are not recorded as dirty.
 3. The owner asks for the baseline: two runs on the same code. The cases, both
    result files and the keep-or-drop rule land in their own pull request.
 
