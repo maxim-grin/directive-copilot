@@ -12,46 +12,77 @@ import { bump } from "../counter";
 
 const GONE = "Already resolved or expired";
 
-/** Splits chunk text around the first occurrence of the quote; `hit` is null when it can't be marked. */
+/**
+ * Splits chunk text into plain and marked segments that concatenate back to `text`.
+ * Each quote is marked at its first occurrence; empty or missing quotes mark nothing,
+ * and overlapping or touching ranges merge so no character is printed twice.
+ */
 export function splitAtQuote(
   text: string,
-  quote: string,
-): { before: string; hit: string | null; after: string } {
-  const at = quote === "" ? -1 : text.indexOf(quote);
-  if (at < 0) return { before: text, hit: null, after: "" };
-  return {
-    before: text.slice(0, at),
-    hit: quote,
-    after: text.slice(at + quote.length),
-  };
+  quotes: string[],
+): { text: string; hit: boolean }[] {
+  const ranges = quotes
+    .map((q) => ({ at: q === "" ? -1 : text.indexOf(q), len: q.length }))
+    .filter((r) => r.at >= 0)
+    .map((r) => ({ from: r.at, to: r.at + r.len }))
+    .sort((x, y) => x.from - y.from);
+  const merged: { from: number; to: number }[] = [];
+  for (const r of ranges) {
+    const last = merged[merged.length - 1];
+    if (last && r.from <= last.to) last.to = Math.max(last.to, r.to);
+    else merged.push({ ...r });
+  }
+  const out: { text: string; hit: boolean }[] = [];
+  let pos = 0;
+  for (const r of merged) {
+    if (r.from > pos) out.push({ text: text.slice(pos, r.from), hit: false });
+    out.push({ text: text.slice(r.from, r.to), hit: true });
+    pos = r.to;
+  }
+  if (pos < text.length) out.push({ text: text.slice(pos), hit: false });
+  return out;
+}
+
+/** Groups citations by chunk, in order of first appearance. */
+function groupByChunk(cs: ReviewCitation[]): ReviewCitation[][] {
+  const groups = new Map<number, ReviewCitation[]>();
+  for (const c of cs)
+    groups.set(c.chunk_id, [...(groups.get(c.chunk_id) ?? []), c]);
+  return [...groups.values()];
 }
 
 const flag = (v: boolean | null) =>
   v === null ? "not asked" : v ? "yes" : "no";
 
-function ChunkText({ c }: { c: ReviewCitation }) {
-  if (c.chunk_text === null) return <p>chunk text not recorded</p>;
-  const { before, hit, after } = splitAtQuote(c.chunk_text, c.quote);
+function ChunkText({ group }: { group: ReviewCitation[] }) {
+  const text = group[0].chunk_text;
+  if (text === null) return <p>chunk text not recorded</p>;
+  const quotes = group.filter((c) => c.valid).map((c) => c.quote);
   return (
     <p style={{ whiteSpace: "pre-wrap" }}>
-      {before}
-      {hit !== null && <mark>{hit}</mark>}
-      {after}
+      {splitAtQuote(text, quotes).map((seg, i) =>
+        seg.hit ? <mark key={i}>{seg.text}</mark> : seg.text,
+      )}
     </p>
   );
 }
 
-function CitationView({ c }: { c: ReviewCitation }) {
+function ChunkView({
+  group,
+  showPdf,
+}: {
+  group: ReviewCitation[];
+  showPdf: boolean;
+}) {
+  const c = group[0];
   return (
     <>
-      <blockquote style={{ whiteSpace: "pre-wrap" }}>{c.quote}</blockquote>
-      <p>{c.valid ? "quote checked" : "quote not found in the chunk"}</p>
       <p>
         {c.directive === null
           ? "Source not among the retrieved text"
           : `Directive ${c.directive}, section ${c.section ?? "unknown"}, edition ${c.edition ?? "unknown"}`}
       </p>
-      {c.directive !== null && c.source_url?.startsWith("https://") && (
+      {showPdf && c.source_url?.startsWith("https://") && (
         <p>
           <a href={c.source_url} target="_blank" rel="noopener noreferrer">
             Open Directive {c.directive} (PDF)
@@ -61,7 +92,20 @@ function CitationView({ c }: { c: ReviewCitation }) {
       {c.directive !== null && c.section && (
         <p>In the PDF, search for section {c.section}</p>
       )}
-      <ChunkText c={c} />
+      <ChunkText group={group} />
+      <ul>
+        {group.map((q) => (
+          <li key={q.index}>
+            <blockquote style={{ whiteSpace: "pre-wrap" }}>
+              {q.quote}
+            </blockquote>
+            <p>
+              Citation {q.index + 1}:{" "}
+              {q.valid ? "quote checked" : "quote not found in the chunk"}
+            </p>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }
@@ -112,6 +156,7 @@ function Detail({ id }: { id: number }) {
     );
   }
 
+  const groups = groupByChunk(item.citations);
   const valid = item.citations.filter((c) => c.valid);
   const kept = valid.filter((c) => !unticked.has(c.index));
 
@@ -161,9 +206,15 @@ function Detail({ id }: { id: number }) {
       <h2>Citations</h2>
       {item.citations.length === 0 && <p>No citations</p>}
       <ul>
-        {item.citations.map((c) => (
-          <li key={c.index}>
-            <CitationView c={c} />
+        {groups.map((g, i) => (
+          <li key={g[0].chunk_id}>
+            <ChunkView
+              group={g}
+              showPdf={
+                g[0].directive !== null &&
+                groups.findIndex((h) => h[0].directive === g[0].directive) === i
+              }
+            />
           </li>
         ))}
       </ul>
