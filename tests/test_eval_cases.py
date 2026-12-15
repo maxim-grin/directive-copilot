@@ -1,0 +1,174 @@
+"""Reading the hand-written question set."""
+
+import hashlib
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from copilot.evals.cases import Case, CaseError, Target, load_cases
+
+FIXTURE = Path(__file__).parent / "fixtures" / "eval_cases.yaml"
+GOOD: dict[str, Any] = {
+    "slug": "good",
+    "level": "curious",
+    "question": "Is flaring gas legal?",
+    "expected_answer": "Yes.",
+    "answerable": True,
+    "expected_sections": ["060 2.5"],
+}
+UNANSWERABLE = {"answerable": False, "expected_sections": []}
+
+
+def load(tmp_path: Path, *cases: Any) -> list[Case]:
+    path = tmp_path / "cases.yaml"
+    path.write_text(yaml.safe_dump(list(cases)), encoding="utf-8")
+    return load_cases(path)[0]
+
+
+def one(tmp_path: Path, **changes: Any) -> Case:
+    [case] = load(tmp_path, GOOD | changes)
+    return case
+
+
+def test_the_fixture_file_loads() -> None:
+    cases, digest = load_cases(FIXTURE)
+    assert digest == hashlib.sha256(FIXTURE.read_bytes()).hexdigest()
+    assert [c.slug for c in cases] == [
+        "flare-legal",
+        "battery-reporting",
+        "flaring-fine",
+        "how-to-submit",
+        "calgary-weather",
+    ]
+    battery = cases[1]
+    assert battery.must_include == (("Petrinex",), ("flared", "flare gas"))
+    assert battery.expected_sections == (
+        (
+            Target("060", "6.1", None),
+            Target("017", "4.3.3.1", "Directive 007 and Manual 011"),
+        ),
+    )
+    assert [c.off_topic for c in cases] == [False, False, False, False, True]
+
+
+def test_a_section_may_be_an_appendix(tmp_path: Path) -> None:
+    case = one(tmp_path, expected_sections=["060 Appendix 2"])
+    assert case.expected_sections == ((Target("060", "Appendix 2", None),),)
+
+
+@pytest.mark.parametrize(
+    ("changes", "field"),
+    [
+        ({"level": "expert"}, "level"),
+        ({"question": "Why?"}, "question"),
+        ({"question": "x" * 501}, "question"),
+        ({"question": "Est-ce que le torchage du gaz est légal ?"}, "question"),
+        ({"question": 1234567890123}, "question"),
+        ({"expected_answer": " "}, "expected_answer"),
+        ({"answerable": "yes"}, "answerable"),
+        ({"must_include": [900]}, "must_include"),
+        ({"must_include": "Petrinex"}, "must_include"),
+        ({"must_include": [[]]}, "must_include"),
+        ({"must_include": ["  "]}, "must_include"),
+        ({"must_include": [["a", "­"]]}, "must_include"),
+        ({"must_not_include": [900]}, "must_not_include"),
+        ({"must_not_include": "$"}, "must_not_include"),
+        ({"must_not_include": [""]}, "must_not_include"),
+        ({"expected_sections": ["3.3.2"]}, "expected_sections"),
+        ({"expected_sections": [60.1]}, "expected_sections"),
+        ({"expected_sections": [[]]}, "expected_sections"),
+        ({"expected_sections": [{"section": "060 1", "has": "x"}]}, "expected_sect"),
+        ({"expected_sections": [{"section": "060 1", "contains": ""}]}, "expected_s"),
+        ({"expected_sections": []}, "expected_sections"),
+        ({"missing_source": "Directive 007"}, "missing_source"),
+        (UNANSWERABLE | {"missing_source": " "}, "missing_source"),
+        ({"tags": ["off_topic"]}, "tags"),
+        (UNANSWERABLE | {"missing_source": "D", "tags": ["off_topic"]}, "tags"),
+        ({"tags": [1]}, "tags"),
+        ({"must_inlcude": ["x"]}, "must_inlcude"),
+    ],
+)
+def test_a_bad_field_is_named_with_its_case(
+    tmp_path: Path, changes: dict[str, Any], field: str
+) -> None:
+    with pytest.raises(CaseError) as caught:
+        one(tmp_path, **changes)
+    assert "good" in str(caught.value)
+    assert field in str(caught.value)
+
+
+def test_an_unquoted_number_is_rejected_by_field(tmp_path: Path) -> None:
+    path = tmp_path / "cases.yaml"
+    text = FIXTURE.read_text(encoding="utf-8")
+    path.write_text(text.replace('["Directive 060"]', "[900]"), encoding="utf-8")
+    with pytest.raises(CaseError, match="flare-legal.*must_include"):
+        load_cases(path)
+
+
+def test_a_case_without_a_slug_is_named_by_position(tmp_path: Path) -> None:
+    nameless = {k: v for k, v in GOOD.items() if k != "slug"}
+    with pytest.raises(CaseError, match="case 2.*slug"):
+        load(tmp_path, GOOD, nameless)
+
+
+def test_a_repeated_slug_is_rejected(tmp_path: Path) -> None:
+    with pytest.raises(CaseError, match="good.*slug"):
+        load(tmp_path, GOOD, GOOD)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "slug: good",
+        "- just text",
+        "- slug: [",
+        "- slug: a\n  tags: [x]\n  tags: [y]",
+    ],
+    ids=["empty", "not a list", "not a mapping", "not YAML", "a key given twice"],
+)
+def test_a_file_that_is_not_a_list_of_cases_is_rejected(
+    tmp_path: Path, text: str
+) -> None:
+    path = tmp_path / "cases.yaml"
+    path.write_text(text, encoding="utf-8")
+    with pytest.raises(CaseError):
+        load_cases(path)
+
+
+def test_a_missing_file_is_a_case_error(tmp_path: Path) -> None:
+    with pytest.raises(CaseError, match=r"cases\.yaml"):
+        load_cases(tmp_path / "cases.yaml")
+
+
+def test_free_tags_do_not_change_the_fingerprint(tmp_path: Path) -> None:
+    plain = one(tmp_path)
+    assert one(tmp_path, tags=["h2s"]).fingerprint == plain.fingerprint
+    assert one(tmp_path, original_question="Legal?").fingerprint == plain.fingerprint
+    assert one(tmp_path, slug="other").fingerprint == plain.fingerprint
+
+
+def test_the_off_topic_tag_changes_the_fingerprint(tmp_path: Path) -> None:
+    plain = one(tmp_path, **UNANSWERABLE)
+    tagged = one(tmp_path, **UNANSWERABLE, tags=["off_topic"])
+    assert tagged.fingerprint != plain.fingerprint
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"level": "newhire"},
+        {"question": "Is venting gas legal?"},
+        {"expected_answer": "No."},
+        {"must_include": ["a"]},
+        {"must_not_include": ["a"]},
+        {"expected_sections": ["060 2.4"]},
+        {"expected_sections": [{"section": "060 2.5", "contains": "a"}]},
+    ],
+)
+def test_a_changed_key_changes_the_fingerprint(
+    tmp_path: Path, changes: dict[str, Any]
+) -> None:
+    assert one(tmp_path, **changes).fingerprint != one(tmp_path).fingerprint
