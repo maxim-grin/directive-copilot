@@ -13,9 +13,8 @@ rel="${file#"$root"/}"
 
 block() { echo "Blocked: $1" >&2; exit 2; }
 
-# Eval cases are written by hand. Claude may create the file once (to
-# scaffold the format) but not edit it afterwards.
-if [[ "$rel" == "evals/cases.yaml" && -f "$root/$rel" && "${DC_ALLOW_CASES:-0}" != "1" ]]; then
+# Eval cases are written by hand: an agent neither creates nor edits them.
+if [[ "$rel" == "evals/cases.yaml" && "${DC_ALLOW_CASES:-0}" != "1" ]]; then
   block "evals/cases.yaml is hand-written by the user. Suggest the change in chat instead."
 fi
 

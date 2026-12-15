@@ -42,8 +42,9 @@ sure and hand the question to a person instead of guessing.
 > dark and auto theme. Neither has been checked on the cluster.
 > The `judge` alias has been called on the real gateway with six synthetic
 > cases ([ADR 0018](docs/decisions/0018-the-live-judge-returns-a-verdict-not-a-probability.md));
-> nothing has measured it on real directives yet. Not built yet: the eval set
-> and the cost totals. The features below are the design.
+> nothing has measured it on real directives yet. The eval runner is built, but
+> its question set is not written and no run has been made. Not built yet: the
+> cost totals. The features below are the design.
 > [PLAN.md](PLAN.md#milestones-about-25-days-7-and-the-cost-management-part-of-9-can-be-cut)
 > tracks progress.
 
@@ -258,13 +259,53 @@ make test-integration  # needs DATABASE_URL (local Postgres + pgvector)
 make audit             # known vulnerabilities in locked Python + npm deps
 make scan-models       # fetch the pinned embedding weights, scan with ModelAudit
 make check-image       # build the image and smoke test it (Docker)
-make eval              # real models; costs money
+make eval              # score the question set; real models, costs money
+make eval-compare      # compare two saved eval runs; calls nothing
 ```
 
 `make test-integration` creates and drops databases and roles on the server in
 `DATABASE_URL`, so point it at the local container only.
 
-The same targets run in Claude Code hooks, pre-commit and CI.
+The same targets run in Claude Code hooks, pre-commit and CI, except `make eval`,
+which nothing runs by itself.
+
+## Evals
+
+`make eval` asks every question in `evals/cases.yaml` three times through the
+app's own pipeline and scores the answers. **It calls paid models**: about $0.05
+to $0.10 for 20 questions, an estimate nobody has checked yet. It reads the
+cluster's database without writing to it
+([ADR 0021](docs/decisions/0021-evals-run-from-a-working-tree.md)).
+
+In two other terminals, forward the database and the gateway:
+
+```bash
+kubectl -n directive-copilot port-forward svc/postgres 5432:5432
+kubectl -n directive-copilot port-forward svc/litellm 4000:4000
+```
+
+Set `DATABASE_URL`, `LLM_BASE_URL` and `LLM_API_KEY` in the shell, with
+`127.0.0.1` as the host of both URLs. `make eval` sets every other setting to the
+homelab's value. Commit first, or the run is recorded as having uncommitted
+changes. Then:
+
+```bash
+make eval                                             # a full run
+make eval REPEAT=1                                    # ask each question once
+make eval AGAINST=evals/results/baseline-1.json       # run, then compare
+make eval-compare OLD=evals/results/a.json NEW=evals/results/b.json
+```
+
+It checks the case file, the database and the gateway before the first paid call,
+and prints where it saved the run, as `evals/results/<time>.json`. Git ignores
+those files, except a baseline:
+
+```bash
+cp evals/results/<time>.json evals/results/baseline-1.json
+```
+
+It exits 0 for a complete run, 1 for an incomplete one (an outage, or Ctrl-C),
+which is saved but cannot be compared, and 2 if it did not start.
 
 ## Model and dependency supply chain
 

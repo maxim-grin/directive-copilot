@@ -123,8 +123,8 @@ Load-bearing, not enforced by a tool. Breaking one breaks the demo's claims.
 
 - `make test` is the unit suite: fake LLM, fake judge, no DB, no network.
   `@pytest.mark.integration` tests need Postgres + pgvector (`DATABASE_URL`).
-- `@pytest.mark.eval` calls real models and costs money. **Never run
-  `make eval` unless asked.**
+- `make eval` scores the question set with real models and costs money.
+  **Never run it unless asked.** `make eval-compare` is free.
 - Test names are full sentences: `test_quote_missing_from_chunk_zeroes_confidence`.
 
 ## Examining content
