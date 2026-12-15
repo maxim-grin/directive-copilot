@@ -59,7 +59,7 @@ export default function LoginPage() {
             />
           </label>
         </p>
-        <button type="submit" disabled={pending}>
+        <button className="btn btn-primary" type="submit" disabled={pending}>
           Log in
         </button>
         {error && <p role="alert">{error}</p>}

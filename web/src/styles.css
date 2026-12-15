@@ -1,0 +1,137 @@
+:root {
+  color-scheme: light;
+  --fg: #1b1b1b;
+  --bg: #fafafa;
+  --muted: #5c5c5c;
+  --border: #8a8a8a;
+  --surface: #ececec;
+  --accent: #0b5fd6;
+  --accent-fg: #ffffff;
+  --danger: #b3261e;
+  --danger-fg: #ffffff;
+  --focus: #0b5fd6;
+  --mark: #ffe58a;
+}
+
+/* Dark follows the system unless the user picked Light; the second block is the explicit pick. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --fg: #eaeaea;
+    --bg: #161616;
+    --muted: #a8a8a8;
+    --border: #8a8a8a;
+    --surface: #2a2a2a;
+    --accent: #6ea8fe;
+    --accent-fg: #0b1b33;
+    --danger: #f28b82;
+    --danger-fg: #2a0a08;
+    --focus: #8ab4ff;
+    --mark: #6b5a00;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --fg: #eaeaea;
+  --bg: #161616;
+  --muted: #a8a8a8;
+  --border: #8a8a8a;
+  --surface: #2a2a2a;
+  --accent: #6ea8fe;
+  --accent-fg: #0b1b33;
+  --danger: #f28b82;
+  --danger-fg: #2a0a08;
+  --focus: #8ab4ff;
+  --mark: #6b5a00;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, sans-serif;
+}
+
+main {
+  padding: 16px;
+  max-width: 40rem;
+}
+
+footer {
+  padding: 16px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+button {
+  font: inherit;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+button.btn-primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+button.btn-danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--danger-fg);
+}
+
+button.btn-quiet {
+  background: transparent;
+  border-color: transparent;
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  padding: 0;
+  accent-color: var(--accent);
+}
+
+mark {
+  background: var(--mark);
+  color: var(--fg);
+}
+
+blockquote {
+  margin: 8px 0;
+  padding-left: 12px;
+  border-left: 3px solid var(--border);
+  color: var(--fg);
+}

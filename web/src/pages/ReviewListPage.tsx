@@ -95,7 +95,7 @@ export default function ReviewListPage() {
       {items === null && error && (
         <>
           <p role="alert">{error}</p>
-          <button type="button" onClick={retryFirst}>
+          <button className="btn btn-quiet" type="button" onClick={retryFirst}>
             Retry
           </button>
         </>
@@ -123,7 +123,12 @@ export default function ReviewListPage() {
       )}
       {items !== null && error && <p role="alert">{error}</p>}
       {items !== null && (next !== null || error) && (
-        <button type="button" disabled={loading} onClick={loadMore}>
+        <button
+          className="btn btn-quiet"
+          type="button"
+          disabled={loading}
+          onClick={loadMore}
+        >
           {error ? "Retry" : "Load more"}
         </button>
       )}

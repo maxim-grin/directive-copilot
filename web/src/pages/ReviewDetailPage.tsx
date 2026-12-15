@@ -226,6 +226,7 @@ function Detail({ id }: { id: number }) {
       <p>
         {valid.length > 0 && (
           <button
+            className="btn btn-primary"
             type="button"
             disabled={busy}
             onClick={() => submit(withNote({ decision: "approve" }))}
@@ -235,6 +236,7 @@ function Detail({ id }: { id: number }) {
         )}{" "}
         {valid.length > 0 && (
           <button
+            className="btn"
             type="button"
             disabled={busy || kept.length === 0 || edited.trim() === ""}
             onClick={() =>
@@ -251,6 +253,7 @@ function Detail({ id }: { id: number }) {
           </button>
         )}{" "}
         <button
+          className="btn btn-danger"
           type="button"
           disabled={busy}
           onClick={() => submit(withNote({ decision: "reject" }))}

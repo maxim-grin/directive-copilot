@@ -97,7 +97,11 @@ export default function AskPage() {
           style={{ width: "100%" }}
         />
         <p>
-          <button type="submit" disabled={pending || !valid}>
+          <button
+            className="btn btn-primary"
+            type="submit"
+            disabled={pending || !valid}
+          >
             Ask
           </button>{" "}
           <small>
@@ -134,7 +138,7 @@ export default function AskPage() {
       )}
       {!pending && (result || failure) && (
         <p>
-          <button type="button" onClick={askAnother}>
+          <button className="btn btn-quiet" type="button" onClick={askAnother}>
             Ask another question
           </button>
         </p>

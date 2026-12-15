@@ -31,7 +31,7 @@ function LogoutButton() {
 
   return (
     <>
-      <button type="button" onClick={onClick}>
+      <button className="btn btn-quiet" type="button" onClick={onClick}>
         Log out
       </button>
       {failed && <span role="alert"> Log out failed. Try again</span>}

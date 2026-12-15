@@ -81,7 +81,11 @@ export default function AdminUsersPage() {
             <code>{secret.temporary_password}</code>
           </p>
           <p>Shown once. Copy it now.</p>
-          <button type="button" onClick={() => setSecret(null)}>
+          <button
+            className="btn btn-quiet"
+            type="button"
+            onClick={() => setSecret(null)}
+          >
             Dismiss
           </button>
         </div>
@@ -106,7 +110,7 @@ export default function AdminUsersPage() {
             ))}
           </select>
         </label>{" "}
-        <button type="submit" disabled={busy}>
+        <button className="btn" type="submit" disabled={busy}>
           Create user
         </button>
       </form>
@@ -140,6 +144,7 @@ export default function AdminUsersPage() {
               <td>{u.disabled ? "Disabled" : "Active"}</td>
               <td>
                 <button
+                  className="btn btn-quiet"
                   type="button"
                   disabled={busy}
                   onClick={() => void patch(u.id, { disabled: !u.disabled })}
@@ -147,6 +152,7 @@ export default function AdminUsersPage() {
                   {u.disabled ? "Enable" : "Disable"}
                 </button>{" "}
                 <button
+                  className="btn btn-quiet"
                   type="button"
                   disabled={busy}
                   onClick={() =>
