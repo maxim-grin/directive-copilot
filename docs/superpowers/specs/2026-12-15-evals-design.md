@@ -192,7 +192,11 @@ Three numbers, never blended:
   uncovered ones say which document to add next; when it is added, the owner
   gives the case a real key and drops the field.
 
-The same paid judge alias marks the answers and grades them live, so a blind
+The judge that marks the evals is always the `judge` alias, whatever judge the
+app uses. A later run with GLiNER2.5-Decide as the app's judge then stays
+comparable: only the live grading changed, not the marking.
+
+For now both are the same paid alias, so a blind
 spot could hide twice. The fact checks are the independent half; the owner
 reads every baseline answer once.
 
