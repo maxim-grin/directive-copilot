@@ -76,20 +76,22 @@ def score(
             any(_holds(target, chunk) for target in entry for chunk in chunks)
             for entry in case.expected_sections
         )
-    if draft is None:
+    if draft is None or outcome == "failed":
         return Checks(found, total, None, None, None, False)
     quotes = None
     if outcome != "refused":
         quotes = bool(draft.citations) and all(
             citation_is_valid(citation, chunks) for citation in draft.citations
         )
-    facts = all(
-        any(contains(draft.answer, form) for form in entry)
-        for entry in case.must_include
-    ) and not any(contains(draft.answer, entry) for entry in case.must_not_include)
+    facts = None
+    if case.must_include or case.must_not_include:
+        facts = all(
+            any(contains(draft.answer, form) for form in entry)
+            for entry in case.must_include
+        ) and not any(contains(draft.answer, entry) for entry in case.must_not_include)
     right_outcome = outcome == ("answered" if case.answerable else "refused")
     # Search and quotes explain a failure; they do not decide one.
-    passed = correct if right_outcome and facts else False
+    passed = correct if right_outcome and facts is not False else False
     return Checks(found, total, quotes, facts, correct, passed)
 
 

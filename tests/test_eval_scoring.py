@@ -92,6 +92,23 @@ def test_a_missing_or_forbidden_fact_fails_the_attempt(answer: str) -> None:
     )
 
 
+@pytest.mark.parametrize("answer", ["Above 5%.", "Get a permit."])
+def test_every_required_fact_is_needed(answer: str) -> None:
+    both = case(must_include=["5%", "permit"])
+    assert score(both, "answered", draft(answer), [CHUNK], True).facts is False
+
+
+def test_a_case_without_facts_has_no_fact_check() -> None:
+    plain = case(must_include=[], must_not_include=[])
+    checks = score(plain, "answered", draft(), [CHUNK], True)
+    assert (checks.facts, checks.passed) == (None, True)
+
+
+@pytest.mark.parametrize("outcome", ["answered", "held", "failed"])
+def test_only_a_refusal_passes_an_unanswerable_case(outcome: Outcome) -> None:
+    assert score(unanswerable(), outcome, draft(), [CHUNK], True).passed is False
+
+
 def test_a_no_from_the_judge_fails_the_attempt() -> None:
     assert score(case(), "answered", draft(), [CHUNK], False) == Checks(
         1, 1, True, True, False, False
@@ -170,6 +187,12 @@ def test_an_outage_is_not_scored() -> None:
 
 def test_a_failed_attempt_fails_and_keeps_only_its_search_check() -> None:
     assert score(case(), "failed", None, [CHUNK], None) == Checks(
+        1, 1, None, None, None, False
+    )
+
+
+def test_a_failed_attempt_ignores_a_draft() -> None:
+    assert score(case(), "failed", draft(), [CHUNK], True) == Checks(
         1, 1, None, None, None, False
     )
 

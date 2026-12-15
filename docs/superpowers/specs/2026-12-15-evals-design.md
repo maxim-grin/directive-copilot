@@ -224,7 +224,8 @@ The same rules apply to the text and to the case file's entry:
   plain digits, so `m³`, `m^3` and `m3` are equal.
 - Every hyphen and dash character reads as `-`, and curly quotes as straight
   ones.
-- Commas and no-break or thin spaces between digits are dropped: `2,000` equals
+- Commas and spaces (plain, no-break or thin) that separate the thousands of one
+  whole number are dropped; the directives write `Cdn$55 000`: `2,000` equals
   `2000`.
 - `m3` equals "cubic metres", `km` equals "kilometres", and `%` equals "per cent"
   and "percent", with singular and American spellings.

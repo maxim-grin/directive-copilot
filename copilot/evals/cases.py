@@ -5,6 +5,7 @@ import json
 import re
 from collections.abc import Hashable
 from dataclasses import asdict, dataclass
+from itertools import pairwise
 from pathlib import Path
 from typing import Annotated, Any, Literal, Self
 
@@ -19,7 +20,7 @@ from pydantic import (
 )
 
 from copilot import language
-from copilot.evals.matching import normalize
+from copilot.evals.matching import contains, normalize
 from copilot.questions import Question
 
 OFF_TOPIC = "off_topic"
@@ -42,7 +43,7 @@ class Target:
 def _text(value: Any) -> str:
     """Return ``value``; ``ValueError`` unless it is text with something in it."""
     if not isinstance(value, str):
-        raise ValueError(f"{value!r} is not text; put it in quotes")
+        raise ValueError(f"YAML read an entry as {value!r}, not text; put it in quotes")
     if not normalize(value):
         raise ValueError("an entry is empty")
     return value
@@ -73,6 +74,16 @@ def _facts(value: Any) -> tuple[tuple[str, ...], ...]:
     return tuple(
         tuple(_text(form) for form in _alternatives(entry)) for entry in _listed(value)
     )
+
+
+def _tags(value: Any) -> tuple[str, ...]:
+    """Read the tags; ``ValueError`` for a misspelled ``off_topic``."""
+    tags = _texts(value)
+    for tag in tags:
+        if tag != OFF_TOPIC and re.sub(r"[\s_-]", "", tag).casefold() == "offtopic":
+            # It would count the case in the wrong refusal rate.
+            raise ValueError(f"{tag!r} must be written {OFF_TOPIC}")
+    return tags
 
 
 def _target(value: Any) -> Target:
@@ -124,7 +135,7 @@ class Case(BaseModel):
     expected_sections: Annotated[
         tuple[tuple[Target, ...], ...], BeforeValidator(_targets)
     ] = ()
-    tags: _Texts = ()
+    tags: Annotated[tuple[str, ...], BeforeValidator(_tags)] = ()
 
     @model_validator(mode="after")
     def _fields_agree(self) -> Self:
@@ -137,6 +148,12 @@ class Case(BaseModel):
             raise ValueError(
                 f"tags: {OFF_TOPIC} needs answerable: false and no missing_source"
             )
+        for entry in self.must_include:
+            if all(
+                any(contains(form, banned) for banned in self.must_not_include)
+                for form in entry
+            ):
+                raise ValueError(f"must_not_include: forbids the required {entry[0]!r}")
         return self
 
     @property
@@ -159,7 +176,7 @@ class Case(BaseModel):
 
 
 class _Loader(yaml.SafeLoader):
-    """A YAML loader that refuses a key given twice in one mapping."""
+    """A YAML loader that refuses two slips YAML would accept in silence."""
 
     def construct_mapping(self, node: Any, deep: bool = False) -> dict[Hashable, Any]:
         """Build the mapping; by default the first of two values is lost unseen."""
@@ -171,6 +188,26 @@ class _Loader(yaml.SafeLoader):
                 )
         return super().construct_mapping(node, deep)
 
+    def construct_sequence(self, node: Any, deep: bool = False) -> list[Any]:
+        """Build the list; by default ``[$10,500 fine]`` is ``$10``, ``500 fine``."""
+        for one, two in pairwise(node.value):
+            if (
+                isinstance(one, yaml.ScalarNode)
+                and isinstance(two, yaml.ScalarNode)
+                and one.style is None
+                and two.style is None
+                and two.start_mark.index - one.end_mark.index == 1
+                and one.value[-1:].isdigit()
+                and two.value[:1].isdigit()
+            ):
+                raise yaml.constructor.ConstructorError(
+                    None,
+                    None,
+                    "a comma inside a number splits the entry; put it in quotes",
+                    two.start_mark,
+                )
+        return super().construct_sequence(node, deep)
+
 
 def load_cases(path: Path) -> tuple[list[Case], str]:
     """Return the cases in ``path`` and the file's SHA-256; raise ``CaseError``."""
@@ -178,7 +215,7 @@ def load_cases(path: Path) -> tuple[list[Case], str]:
         content = path.read_bytes()
         # A SafeLoader subclass, so it builds plain data only.
         entries = yaml.load(content, Loader=_Loader)
-    except (OSError, yaml.YAMLError) as error:
+    except (OSError, ValueError, yaml.YAMLError) as error:
         raise CaseError(f"{path}: {error}") from None
     if not isinstance(entries, list) or not entries:
         raise CaseError(f"{path}: must be a list of cases")

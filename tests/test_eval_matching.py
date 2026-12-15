@@ -40,6 +40,18 @@ from copilot.evals.matching import contains
         ("the\n AER  Field Centre", "AER field centre", True),
         ("no permits needed", "permit", False),
         ("", "permit", False),
+        ("16 900 m³/day", "900 m3/day", False),
+        ("the fine is $55 000", "$55,000", True),
+        ("10,000 ppm", "10 000 ppm", True),
+        ("in 2025 100 wells flared", "100 wells", True),
+        ("Directive 060 500 m away", "500 m", True),
+        ("10 0000 wells", "100000 wells", False),
+        ("a fine of Cdn$10,000", "$", True),
+        ("5-20 °C", "-20 °C", False),
+        ("at -20 °C", "-20 °C", True),
+        ("Petrinex™ reports", "Petrinex", True),
+        ("within 1½ km", "2 km", False),
+        ("within 1½ km", "1½ km", True),
     ],
 )
 def test_an_entry_is_found_by_meaning_not_spelling(

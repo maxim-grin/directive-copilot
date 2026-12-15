@@ -87,6 +87,11 @@ def test_a_section_may_be_an_appendix(tmp_path: Path) -> None:
         ({"tags": ["off_topic"]}, "tags"),
         (UNANSWERABLE | {"missing_source": "D", "tags": ["off_topic"]}, "tags"),
         ({"tags": [1]}, "tags"),
+        *[
+            (UNANSWERABLE | {"tags": [tag]}, "tags")
+            for tag in ("off-topic", "Off_topic", "offtopic", "off_topic ", "off topic")
+        ],
+        ({"must_include": ["$10,000"], "must_not_include": ["$"]}, "must_not_include"),
         ({"must_inlcude": ["x"]}, "must_inlcude"),
     ],
 )
@@ -105,6 +110,44 @@ def test_an_unquoted_number_is_rejected_by_field(tmp_path: Path) -> None:
     path.write_text(text.replace('["Directive 060"]', "[900]"), encoding="utf-8")
     with pytest.raises(CaseError, match="flare-legal.*must_include"):
         load_cases(path)
+
+
+@pytest.mark.parametrize(
+    "entry", ["$10,000 fine", "$10,500 fine", "above 10,000 m3", "$10,000"]
+)
+def test_an_unquoted_comma_inside_a_number_is_rejected(
+    tmp_path: Path, entry: str
+) -> None:
+    path = tmp_path / "cases.yaml"
+    text = FIXTURE.read_text(encoding="utf-8")
+    path.write_text(text.replace('["$"]', f"[{entry}]"), encoding="utf-8")
+    with pytest.raises(CaseError, match="comma.*quotes"):
+        load_cases(path)
+    path.write_text(text.replace('["$"]', f'["{entry}","20"]'), encoding="utf-8")
+    assert load_cases(path)[0][2].must_not_include == (entry, "20")
+
+
+def test_an_impossible_date_is_a_case_error(tmp_path: Path) -> None:
+    path = tmp_path / "cases.yaml"
+    path.write_text("- slug: a\n  tags: [2020-02-30]\n", encoding="utf-8")
+    with pytest.raises(CaseError, match=r"cases\.yaml"):
+        load_cases(path)
+
+
+def test_a_fact_may_have_an_allowed_wording_beside_a_forbidden_one(
+    tmp_path: Path,
+) -> None:
+    case = one(tmp_path, must_include=[["$5", "five dollars"]], must_not_include=["$"])
+    assert case.must_not_include == ("$",)
+
+
+def test_answerable_and_missing_source_change_the_fingerprint(tmp_path: Path) -> None:
+    plain = one(tmp_path, **UNANSWERABLE)
+    sourced = one(tmp_path, **UNANSWERABLE, missing_source="Directive 007")
+    answerable = one(tmp_path, answerable=True)
+    unanswerable = one(tmp_path, answerable=False)
+    assert plain.fingerprint != sourced.fingerprint
+    assert answerable.fingerprint != unanswerable.fingerprint
 
 
 def test_a_case_without_a_slug_is_named_by_position(tmp_path: Path) -> None:
