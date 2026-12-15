@@ -29,14 +29,17 @@ sure and hand the question to a person instead of guessing.
 
 ## What it does
 
-> **Status:** in progress. Release 0.6.0 runs on the homelab cluster
-> (migrations through 0007 applied): accounts, ingestion of both directives,
+> **Status:** in progress. Release 0.6.0 was confirmed running on the homelab
+> cluster (migrations through 0007 applied): accounts, ingestion of both directives,
 > and asking a question. An answer comes with its quotes checked against the
 > source, token counts and cost, and links to the AER PDF; the page greets the
 > user and answers in English only. Doubtful answers are held for review, with
 > a reviewer queue page, and expire with a notice to the customer. The queue
 > and detail pages have been opened on the cluster with real held answers; the
 > approve and edit paths have not.
+> Release 0.7.1 adds wrapped PDF lines joined at ingest, an answer card that
+> lists each source once, and a restyled interface with a light, dark and auto
+> theme; it has not been checked on the cluster.
 > The `judge` alias has been called on the real gateway with six synthetic
 > cases ([ADR 0018](docs/decisions/0018-the-live-judge-returns-a-verdict-not-a-probability.md));
 > nothing has measured it on real directives yet. Not built yet: the eval set
@@ -212,12 +215,24 @@ is held for review, and only citations that pass are released.
 
 A reviewer's home is the paged queue of held answers at `/review`, oldest
 first, with a "Load more" button. Each opens at `/review/:id`, showing the
-draft, the judge's grade, and each citation with its source text and PDF link.
+draft, the judge's grade, and each cited chunk once, with every quote from it
+highlighted, the directive's PDF link once, and a note for each quote that is
+checked or not found. The queue shows the first 200 characters of each draft,
+cut at a word.
 A reviewer approves, edits or rejects, with an optional internal note that
 customers never see. An edit may drop citations but never add one, and the
 edited text is not re-checked. `GET /api/reviews` returns
 `{items, total, next_cursor}` and `GET /api/reviews/{run_id}` returns one held
 run with chunk text; both are reviewer-only.
+
+## Web app
+
+All styles are in `web/src/styles.css`, with the rules for new screens in
+[web/DESIGN.md](web/DESIGN.md). There is no CSS framework and no web font. The
+header has an Auto / Light / Dark switch; Auto follows the system, and the
+choice is remembered in the browser. `make check-web` checks formatting, types
+and the build; there is no browser test suite, so look at a new screen in light
+and dark and at phone width.
 
 ## Source documents
 
@@ -305,5 +320,6 @@ which deploys the app.
 | ------------------------------------------- | ------------------------------------------------------------------- |
 | [PLAN.md](PLAN.md)                          | Design contract: architecture, data model, evals, costs, milestones |
 | [CLAUDE.md](CLAUDE.md)                      | How agents (and people) work on the repo                            |
+| [web/DESIGN.md](web/DESIGN.md)              | Web design rules: tokens, type, components, states                  |
 | [docs/decisions/](docs/decisions/README.md) | Architecture decision records                                       |
 | [REFERENCES.md](REFERENCES.md)              | Sources: regulations, frameworks, models, cloud docs                |
