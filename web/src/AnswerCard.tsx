@@ -1,4 +1,6 @@
+import { Fragment } from "react";
 import type { Citation, Cost } from "./api/client";
+import { groupCitations } from "./groupCitations";
 import { formatCost } from "./runStatus";
 
 type Props = {
@@ -8,6 +10,14 @@ type Props = {
   cost: Cost;
 };
 
+function Quotes({ quotes }: { quotes: string[] }) {
+  return quotes.map((quote, i) => (
+    <blockquote key={i} style={{ whiteSpace: "pre-wrap" }}>
+      {quote}
+    </blockquote>
+  ));
+}
+
 /** Shows an answer and its citations. Everything is text, so model output cannot inject markup. */
 export default function AnswerCard({
   answer,
@@ -15,6 +25,7 @@ export default function AnswerCard({
   citations,
   cost,
 }: Props) {
+  const { directives, unsourced } = groupCitations(citations);
   return (
     <section>
       <h2>
@@ -31,36 +42,58 @@ export default function AnswerCard({
       )}
       {citations.length > 0 && (
         <>
-          <h3>Citations</h3>
-          <ul>
-            {citations.map((c, i) => (
-              <li key={i}>
-                <blockquote style={{ whiteSpace: "pre-wrap" }}>
-                  {c.quote}
-                </blockquote>
-                <p>
-                  {c.directive === null
-                    ? "Source not among the retrieved text"
-                    : `Directive ${c.directive}, section ${c.section ?? "unknown"}, edition ${c.edition ?? "unknown"}`}
-                </p>
-                {c.directive !== null &&
-                  c.source_url?.startsWith("https://") && (
-                    <p>
-                      <a
-                        href={c.source_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Open Directive {c.directive} (PDF)
-                      </a>
-                    </p>
+          {directives.length > 0 && (
+            <p>
+              Sources:
+              {directives.map((d, i) => (
+                <Fragment key={d.directive}>
+                  {i > 0 ? "; " : " "}
+                  {d.url === null ? (
+                    `Directive ${d.directive} (PDF)`
+                  ) : (
+                    <a href={d.url} target="_blank" rel="noopener noreferrer">
+                      Directive {d.directive} (PDF)
+                    </a>
                   )}
-                {c.directive !== null && c.section && (
-                  <p>In the PDF, search for section {c.section}</p>
-                )}
-              </li>
+                  {d.sections.map(
+                    (s) =>
+                      s.section && (
+                        <Fragment key={s.section}>
+                          {" "}
+                          <span>§{s.section}</span>
+                        </Fragment>
+                      ),
+                  )}
+                </Fragment>
+              ))}
+            </p>
+          )}
+          <details>
+            <summary>Show the quoted text ({citations.length})</summary>
+            {directives.map((d) => (
+              <Fragment key={d.directive}>
+                <h3>
+                  Directive {d.directive}, edition {d.edition ?? "unknown"}
+                </h3>
+                {d.sections.map((s) => (
+                  <Fragment key={s.section}>
+                    <p>
+                      {s.section
+                        ? `§${s.section}: search for section ${s.section} in the PDF`
+                        : "Section unknown"}
+                    </p>
+                    <Quotes quotes={s.quotes} />
+                  </Fragment>
+                ))}
+              </Fragment>
             ))}
-          </ul>
+            {unsourced.length > 0 && (
+              <>
+                <h3>Source not among the retrieved text</h3>
+                <Quotes quotes={unsourced} />
+              </>
+            )}
+          </details>
         </>
       )}
       <p>
