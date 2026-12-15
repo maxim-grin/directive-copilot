@@ -49,6 +49,7 @@ words, yet Directive 060 covers all four (see Starter cases).
 - The `/evals` page, its tables, routes and human labels (`PLAN.md`).
 - A cluster Job, a CI gate on scores, the decision judge.
 - Any change to retrieval, prompts, parsing or sources.
+- An off-topic classifier or pre-check.
 
 ## Anti-goals
 
@@ -177,6 +178,12 @@ left out of its rate:
 5. **Outcome:** `answered`, `held`, `refused`, `failed` or `error`.
 
 The app's own grade (supported, on topic, confidence) is recorded beside them.
+
+So is the cosine distance from the question to the closest stored chunk, for
+information only: no check, rate or threshold uses it. It may later show whether
+off-topic questions can be told apart before the answer call. The hybrid score
+cannot show that, being built from ranks. The app does not change: the evals
+look the distance up themselves, and a failed lookup leaves it empty.
 
 An attempt **passes** when the customer would have got a right answer:
 
@@ -394,6 +401,8 @@ With the fake model and judge:
 - a failed extra judge call keeps the answer and its outcome;
 - an alias priced for another model gives an unknown cost;
 - judge inputs are saved for an answer held before its judge was asked;
+- every attempt has the closest chunk's distance, and a failed lookup changes
+  nothing else;
 - an alias that resolves to a `:free` model stops the run.
 
 By hand, when the owner asks: the baseline run on 0.7.1's pipeline.
