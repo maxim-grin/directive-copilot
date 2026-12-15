@@ -5,13 +5,13 @@ One stylesheet, `src/styles.css`. These rules keep new screens consistent.
 ## Tokens
 
 - Colour comes from CSS variables only (`--fg --bg --muted --border --surface --accent --danger --focus`). Never a literal hex in a component. Values use `light-dark()`; the theme switch only sets `color-scheme`.
-- One accent (forest green) plus the red used for Reject. No other brand colours.
-- Every text, link and button pair must reach 4.5:1 at the worst tint behind the glass; UI borders 3:1.
+- One accent (calm blue) plus the red used for Reject. No other brand colours. No gradients, blur or transparency.
+- Every text, link and button pair must reach 4.5:1; UI borders 3:1.
 
 ## Type and space
 
-- Body: `system-ui`. Headings (`h1`, `h2`): `ui-serif` / Georgia, weight 600. No web fonts: the app makes no third-party requests.
-- Spacing on a 0.25rem step (4px multiples); radius 0.5rem for controls, 0.75rem for the header, 1rem for cards.
+- `system-ui` throughout; headings bold with tight tracking. No web fonts: the app makes no third-party requests.
+- Spacing on a 0.25rem step (4px multiples); radius 0.5rem for controls, 0.75rem for cards.
 - Hierarchy comes from type size and whitespace first, borders second.
 
 ## Components

@@ -122,29 +122,26 @@ what was not checked in a browser.
 
 ## Visual direction (added 2026-12-15)
 
-The owner asked for a modern, liquid look and for current web practice, checked
-against Modern Web Guidance (dark-mode, dark-mode-toggle, color, typography,
-motion, visual-effects, natural-interactions, css-layout, accessibility, forms,
-responsive-table). All CSS, no new dependency.
+The owner asked for a modern look and for current web practice. A first glass
+and gradient pass was dropped on 2026-12-15 in favour of a flat, calm SaaS look.
+All CSS, no new dependency.
 
 - Tokens use `light-dark()` under `color-scheme: light dark`; `data-theme` only
   sets `color-scheme`. This replaces the duplicated dark token blocks above.
-- Header and `main` are glass: translucent `--glass`, `backdrop-filter`, hairline
-  edge, layered shadow. Background is static soft gradients (interpolated in
-  oklab). Worst-case text contrast over any gradient tint is at least 6:1.
-- Pill buttons with hover lift and press scale only under
-  `prefers-reduced-motion: no-preference`; colour transitions stay on.
-- No ambient animation: moving background content lasting over five seconds would
-  need a pause control (WCAG 2.2.2).
-- Opaque glass under `prefers-reduced-transparency` and `prefers-contrast: more`;
-  forced-colors gets Canvas surfaces with a CanvasText edge.
-- Fluid `h1` with `clamp()`, `text-wrap: balance` on headings, `pretty` on prose.
-- Coarse pointers get 44px targets.
+- Warm cream page, white cards with a hairline border and almost no shadow, a
+  compact full-width header bar aligned to the 40rem column, 8px controls, 12px
+  cards, bold system-sans headings, one calm blue accent (red only for Reject).
+  Dark mode is a blue-tinted near-black. No gradients, blur or transparency.
+- Contrast: text 5.7:1 or better, links and primary buttons 6.5:1 or better,
+  control borders 3.4:1 or better, in both themes.
+- Buttons and form controls follow `web/DESIGN.md`; forms stack label over a
+  full-width control so fields line up.
+- Press scale only under `prefers-reduced-motion: no-preference`; no ambient
+  animation, which would need a pause control (WCAG 2.2.2).
+- `prefers-contrast: more` swaps hairlines for solid borders; forced colours get a
+  `CanvasText` edge on the header and cards.
+- Coarse pointers get 44px targets. Tables scroll sideways inside a named region
+  on a phone instead of crushing their columns.
 - Audit fixes: `color-scheme` meta, table captions and `scope`, labelled
   `for`/`id` fields, per-route titles, primary `nav`, skip link, no live region on
   "Loading…", cross-tab theme sync.
-- Palette and shape: warm cream background, forest-green accent, near-flat white cards with a
-  hairline edge, 8px buttons and inputs, 12px header, serif headings
-  (`ui-serif`, Georgia). The gradient tints stay very faint; dark mode is a
-  green-tinted near-black. All text, link and button pairs checked at 4.9:1 or
-  better at the worst tint behind the glass.
