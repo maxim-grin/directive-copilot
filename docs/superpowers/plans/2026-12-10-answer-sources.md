@@ -59,7 +59,7 @@ export function groupCitations(citations: Citation[]): {
 
 Duplicate quotes are kept: `N` is `citations.length`.
 
-- [ ] **Step 1: Write a scratch check** outside the repo (`$SCRATCH/group.check.ts`, not committed), importing `groupCitations` by absolute path
+- [x] **Step 1: Write a scratch check** outside the repo (`$SCRATCH/group.check.ts`, not committed), importing `groupCitations` by absolute path
 
 ```ts
 import assert from "node:assert/strict";
@@ -86,10 +86,10 @@ assert.deepEqual(groupCitations([]), { directives: [], unsourced: [] });
 console.log("ok");
 ```
 
-- [ ] **Step 2: Run** `node $SCRATCH/group.check.ts`. Expected: FAIL, module not found.
-- [ ] **Step 3: Implement `groupCitations`.**
-- [ ] **Step 4: Run** it again. Expected: `ok`.
-- [ ] **Step 5: Rewrite the citations block of `AnswerCard`**, keeping props and the rest of the component
+- [x] **Step 2: Run** `node $SCRATCH/group.check.ts`. Expected: FAIL, module not found.
+- [x] **Step 3: Implement `groupCitations`.**
+- [x] **Step 4: Run** it again. Expected: `ok`.
+- [x] **Step 5: Rewrite the citations block of `AnswerCard`**, keeping props and the rest of the component
 
 Structure, shown only when `citations.length > 0`:
 1. When `directives` is non-empty, one `<p>`: `Sources:`, then per directive the link (or plain text) `Directive {n} (PDF)` followed by one `<span>` chip `§{section}` per non-null section.
@@ -99,9 +99,9 @@ Structure, shown only when `citations.length > 0`:
 
 The `<h3>Citations</h3>` heading goes. Keys must be unique for duplicate quotes (index is fine; the list never reorders).
 
-- [ ] **Step 6: Render the four samples** with a scratch script (run from `web/`, not committed): Vite's `createServer({ server: { middlewareMode: true }, appType: "custom" })`, `ssrLoadModule("/src/AnswerCard.tsx")`, `renderToStaticMarkup`. Samples: three quotes from 060 §3.2; the 017 §4.3.3.1 twice, §7.5.4.2 and 060 §6.3 draft; one citation; one with `directive: null`. Also `citations: []`. Read the markup and check: each link once per directive, each chip once, count `N`, no `null` or `undefined` text, no `Sources:` in the last two cases. Put the markup in the report and say it was not seen in a browser.
-- [ ] **Step 7: Run** `make lint-web && npm --prefix web run build`. Expected: PASS. `git status` shows only the two files.
-- [ ] **Step 8: Commit** `feat: list each answer source once`
+- [x] **Step 6: Render the four samples** with a scratch script (run from `web/`, not committed): Vite's `createServer({ server: { middlewareMode: true }, appType: "custom" })`, `ssrLoadModule("/src/AnswerCard.tsx")`, `renderToStaticMarkup`. Samples: three quotes from 060 §3.2; the 017 §4.3.3.1 twice, §7.5.4.2 and 060 §6.3 draft; one citation; one with `directive: null`. Also `citations: []`. Read the markup and check: each link once per directive, each chip once, count `N`, no `null` or `undefined` text, no `Sources:` in the last two cases. Put the markup in the report and say it was not seen in a browser.
+- [x] **Step 7: Run** `make lint-web && npm --prefix web run build`. Expected: PASS. `git status` shows only the two files.
+- [x] **Step 8: Commit** `feat: list each answer source once`
 
 ## After release (owner)
 
