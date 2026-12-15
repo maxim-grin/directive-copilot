@@ -37,7 +37,7 @@ export default function LoginPage() {
   return (
     <main id="content">
       <h1>Log in</h1>
-      <form onSubmit={submit}>
+      <form className="stack" onSubmit={submit}>
         <p>
           <label htmlFor="username">Username</label>{" "}
           <input

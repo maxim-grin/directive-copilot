@@ -92,7 +92,7 @@ export default function AdminUsersPage() {
           </button>
         </div>
       )}
-      <form onSubmit={create}>
+      <form className="stack" onSubmit={create}>
         <label htmlFor="new-username">Username</label>{" "}
         <input
           id="new-username"

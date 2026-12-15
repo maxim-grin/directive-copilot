@@ -3,20 +3,21 @@
   color-scheme: light dark;
   --fg: light-dark(#1b1b1b, #eaeaea);
   --bg: light-dark(#fafafa, #161616);
-  --muted: light-dark(#5c5c5c, #a8a8a8);
+  --muted: light-dark(#5c5c5c, #bcbcbc);
   --border: light-dark(#8a8a8a, #8a8a8a);
   --surface: light-dark(#ececec, #2a2a2a);
-  --accent: light-dark(#0b5fd6, #6ea8fe);
+  --accent: light-dark(#0b5fd6, #86b6ff);
   --accent-fg: light-dark(#ffffff, #0b1b33);
   --danger: light-dark(#b3261e, #f28b82);
   --danger-fg: light-dark(#ffffff, #2a0a08);
   --focus: light-dark(#0b5fd6, #8ab4ff);
   --mark: light-dark(#ffe58a, #6b5a00);
   /* Background tints behind the glass; kept pale so text over any of them still passes AA. */
-  --blob-1: light-dark(#cfe0ff, #1d2b4d);
-  --blob-2: light-dark(#ecd9ff, #2d1d4a);
-  --blob-3: light-dark(#d2f5ec, #123a3a);
-  --glass: color-mix(in oklab, var(--bg) 74%, transparent);
+  --blob-1: light-dark(#cfe0ff, #1f3566);
+  --blob-2: light-dark(#ecd9ff, #35235f);
+  --blob-3: light-dark(#d2f5ec, #143c3d);
+  /* Dark glass is a faint white veil so the panel lifts off the page. */
+  --glass: light-dark(rgb(250 250 250 / 0.74), rgb(255 255 255 / 0.05));
   --glass-edge: color-mix(in oklab, var(--fg) 16%, transparent);
   --shadow: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.08);
   --radius: 1.25rem;
@@ -132,6 +133,23 @@ h1,
 h2,
 th {
   text-wrap: balance;
+}
+
+main > :first-child {
+  margin-block-start: 0;
+}
+
+main h2 {
+  margin-block: 1.75rem 0.5rem;
+  font-size: 1.25rem;
+}
+
+main ul {
+  padding-inline-start: 1.25rem;
+}
+
+main li + li {
+  margin-block-start: 0.5rem;
 }
 
 h1 {
@@ -265,6 +283,7 @@ blockquote {
 }
 
 .table-wrapper {
+  margin-block-start: 1.5rem;
   overflow: auto;
   max-inline-size: 100%;
 }
@@ -284,9 +303,69 @@ blockquote {
   border-block-start: 1px solid var(--glass-edge);
 }
 
+/* Segmented control: radios stay in the DOM for keyboard and screen readers, the label is the pill. */
+.theme-switch {
+  display: inline-flex;
+  margin-inline-start: auto;
+  padding: 2px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--bg) 55%, transparent);
+}
+
 .theme-switch label {
-  margin-inline-start: 0.5rem;
+  padding: 0.125rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
   white-space: nowrap;
+  cursor: pointer;
+}
+
+.theme-switch input[type="radio"] {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+}
+
+.theme-switch label:has(input:checked) {
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-weight: 600;
+}
+
+.theme-switch label:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Stacked form: label above a full-width control, so fields line up. */
+form.stack {
+  display: grid;
+  gap: 1rem;
+  max-inline-size: 24rem;
+}
+
+form.stack p {
+  margin: 0;
+}
+
+form.stack label {
+  display: block;
+  margin-block-end: 0.25rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+form.stack input:not([type="checkbox"], [type="radio"]),
+form.stack select {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: 2.25rem;
+}
+
+form.stack button {
+  justify-self: start;
 }
 
 .visually-hidden:where(:not(:focus-within, :active)) {
@@ -318,8 +397,8 @@ blockquote {
     min-block-size: 2.75rem;
   }
 
-  input[type="checkbox"],
-  input[type="radio"] {
+  main input[type="checkbox"],
+  main input[type="radio"] {
     inline-size: 1.5rem;
     block-size: 1.5rem;
   }
