@@ -149,7 +149,7 @@ Every paid call is counted in the cost, retries included.
 | `must_include` | Facts the answer must state. An entry may be a list of accepted wordings |
 | `must_not_include` | Wordings that make the answer wrong. Applies to refusals too |
 | `expected_sections` | What search must find, as `"060 3.3.2"`, optionally with a phrase the chunk must contain. An entry may be a list of which one is enough |
-| `tags` | Free labels |
+| `tags` | Free labels. One has a meaning: `off_topic`, a question that is not about the directives' subject. Only with `answerable: false` and no `missing_source` |
 
 Sections carry the directive number because 017 and 060 share section numbers.
 `PLAN.md`'s single `directive` field goes: some questions need both. An
@@ -185,12 +185,17 @@ An attempt **passes** when the customer would have got a right answer:
 - `answerable: false`: outcome `refused`, and facts and correct both hold. A
   refusal that also states an invented fine fails.
 
-Three numbers, never blended:
+Four numbers, never blended:
 
 - **Answer rate:** passes over attempts at answerable cases.
-- **Refusal rate:** passes over attempts at every unanswerable case, those with a
+- **Refusal rate:** passes over attempts at every unanswerable case that is not
+  off topic, those with a
   `missing_source` included, so making up an answer to one always costs.
-- **Coverage:** cases without a `missing_source`, as a share of all cases. A
+- **Off-topic refusal rate:** the same for `off_topic` cases, on its own line.
+  Refusing the weather is easy, and would lift the main rate without showing that
+  the app refuses the hard ones.
+- **Coverage:** cases without a `missing_source`, as a share of all cases that are
+  not off topic. A
   question no document answers, like the fine in case 7, counts as covered. The
   uncovered ones say which document to add next; when it is added, the owner
   gives the case a real key and drops the field.
@@ -222,7 +227,7 @@ The same rules apply to the text and to the case file's entry:
 ### Output
 
 - **Terminal:** one row per case with the five checks, then totals per level:
-  answer rate, refusal rate, coverage, search hit rate, quote rate, outcomes,
+  answer rate, refusal rate, off-topic refusal rate, coverage, search hit rate, quote rate, outcomes,
   cost, median latency.
 - **A JSON file** per run under `evals/results/`, gitignored except the
   baseline's two, which are committed. It holds, for every attempt, the answer,
@@ -297,6 +302,12 @@ any restrictions?", "If I have concerns, where should I call or write an email?"
 The set grows to about 20, most of them `curious`, with clear yes and no
 questions as well as "it depends", and 3 or 4 with `answerable: false`.
 
+On top of those, two or three `off_topic` cases. The owner's suggestions: the
+weather in Calgary today; the capital of Alberta (`must_not_include`: Edmonton,
+which also appears in 060 Appendix 2, so the model may well find it); how to get
+a job on an oil rig. Their `expected_answer` is that the directives do not state
+it.
+
 ## What finishes this work
 
 1. The runner, its tests and the documents below, in this branch's pull request.
@@ -361,6 +372,8 @@ With the fake model and judge:
 - each check passes and fails for its own reason only;
 - a held but correct answer shows as correct and held, and does not pass;
 - a refusal passes an unanswerable case and fails an answerable one;
+- an `off_topic` case counts only in its own refusal rate, not in the main one or
+  in coverage;
 - a list entry is satisfied by any one of its members;
 - `017 2.3` does not satisfy `060 2.3`;
 - an invalid case file, the `chat-dev` alias or a `:free` model stops the run
