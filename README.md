@@ -37,9 +37,9 @@ sure and hand the question to a person instead of guessing.
 > a reviewer queue page, and expire with a notice to the customer. The queue
 > and detail pages have been opened on the cluster with real held answers; the
 > approve and edit paths have not.
-> Release 0.7.1 adds wrapped PDF lines joined at ingest, an answer card that
-> lists each source once, and a restyled interface with a light, dark and auto
-> theme; it has not been checked on the cluster.
+> Release 0.7.0 added wrapped PDF lines joined at ingest and an answer card
+> that lists each source once; 0.7.1 adds a restyled interface with a light,
+> dark and auto theme. Neither has been checked on the cluster.
 > The `judge` alias has been called on the real gateway with six synthetic
 > cases ([ADR 0018](docs/decisions/0018-the-live-judge-returns-a-verdict-not-a-probability.md));
 > nothing has measured it on real directives yet. Not built yet: the eval set
