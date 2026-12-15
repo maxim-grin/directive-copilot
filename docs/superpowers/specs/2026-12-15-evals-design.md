@@ -116,11 +116,13 @@ alias. It refuses `chat-dev`, any alias that resolves to a `:free` model, and th
 
 ### When a call fails
 
-An infrastructure error (connection, timeout, HTTP 429 or 5xx) says nothing
-about the answer, so it is never scored as a wrong one. The app's chat client
+An infrastructure error (connection, timeout, any HTTP error, any database error)
+says nothing about the answer, so it is never scored as a wrong one. The app's chat client
 does not retry, and `AskFailed` hides the cause, so the wrappers record it.
 
-- The attempt is tried once more. If that fails too, its outcome is `error`.
+- HTTP 401, 402 or 403 (bad key, no credits, refused) stops the run at once: a
+  retry cannot help.
+- Otherwise the attempt is tried once more. If that fails too, its outcome is `error`.
 - Three attempts in a row ending in `error` stop the run.
 - A run with any `error`, or stopped early, is marked **incomplete**. It is saved
   and printed, but the comparison refuses it and it cannot be a baseline.
@@ -140,7 +142,7 @@ Every paid call is counted in the cost, retries included.
 | `level` | `curious` or `newhire` |
 | `question` | What is asked: the original plus the minimum context to stand alone |
 | `original_question` | Optional. As first typed, when `question` adds context. Not asked |
-| `expected_answer` | The key, in one to three sentences |
+| `expected_answer` | The key, in one to three sentences. For `answerable: false`, with or without a `missing_source`: that the directives do not state it, plus any pointer they give. Never the real answer, or the judge would mark an honest refusal wrong |
 | `answerable` | `false` when the loaded directives state no answer |
 | `missing_source` | Optional. The document that would answer it, e.g. `Directive 007`. Only with `answerable: false` |
 | `must_include` | Facts the answer must state. An entry may be a list of accepted wordings |
@@ -210,8 +212,10 @@ The same rules apply to the text and to the case file's entry:
   `2000`.
 - `m3` equals "cubic metres", `km` equals "kilometres", and `%` equals "per cent"
   and "percent", with singular and American spellings.
-- A match may not touch a letter or digit, nor a decimal part: `5%` matches
-  neither `15%` nor `1.5%`, and `900 m3` does not match `1900 m3`.
+- At an end of the entry that is itself a letter or digit, a match may not touch
+  another letter or digit, nor a decimal part: `5%` matches neither `15%` nor
+  `1.5%`, and `900 m3` does not match `1900 m3`. An end that is a symbol has no
+  such rule, so `$` matches `$10,000`.
 - Any other wording is an accepted alternative the owner lists in the case.
 
 ### Output
@@ -312,12 +316,18 @@ judge and marks the baseline. Then:
    answers as well as right ones, or a judge that always says yes looks perfect;
    if the baseline has too few, wrong ones are written by hand.
 2. A throwaway script gives the saved inputs to the other judges and compares
-   each with the labels, number questions apart.
+   each with the labels, number questions apart, and handwritten wrong answers
+   reported separately from real ones.
 3. `services/decision/` is built only if GLiNER2.5-Decide does well there.
    `PLAN.md` milestone 7 has the service built before it is measured; this
    reverses that.
 
-A hosted decision model such as Jev may be tried this way. Using one live breaks
+Candidates: GLiNER2.5-Decide; `typesafe/jev-1.14` through OpenRouter's Decisions
+API, not `jev-router`, which is not one pinned model; optionally GLM 5.3 Flash,
+whose reasoning cannot be turned off, so what its logprobs cover is checked
+first.
+
+Jev is hosted. Using it live breaks
 the `CLAUDE.md` rule that the decision judge runs inside the cluster, so it needs
 a decision record and a change to that rule first.
 
@@ -362,8 +372,10 @@ With the fake model and judge:
   `missing_source`;
 - an answer with no citations fails the quote check; a refusal is `n/a`;
 - the wrong chunk of the right section misses an entry that has a phrase;
-- each matching rule, with `5%` against `15%` and `m3` against "cubic metres";
-- one connection error is retried, three failed attempts in a row stop the run,
+- each matching rule, with `5%` against `15%`, `m3` against "cubic metres",
+  and `$` matching `$10,000`;
+- one connection error is retried, three `error` attempts in a row stop the run,
+  an HTTP 402 stops it at once,
   and an incomplete run is refused by the comparison;
 - a failed extra judge call keeps the answer and its outcome;
 - an alias priced for another model gives an unknown cost;
