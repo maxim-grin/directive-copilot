@@ -24,9 +24,25 @@ has() { grep -Eq -- "$1" <<<"$cmd"; }
 
 # Git: main receives finished work only, through a PR the owner merges.
 if has '(^|[;&|[:space:]])git[[:space:]]'; then
-  branch=$(git -C "$root" branch --show-current 2>/dev/null || true)
-  if [[ "$branch" == "main" ]] && has 'git[[:space:]]+(commit|merge|cherry-pick|rebase)([[:space:]]|$)'; then
-    deny "you're on main. Create a feature branch first: git checkout -b <feature-name>"
+  # Test the branch the command lands on, not the root's: agents commit from
+  # worktrees while the root sits on main. Order: git -C, last cd before the
+  # git command, hook input cwd, root. Quoted paths and ~ are not handled.
+  mut='git[[:space:]]+(-C[[:space:]]+([^[:space:]]+)[[:space:]]+)?(commit|merge|cherry-pick|rebase)([[:space:]]|$)'
+  if [[ "$cmd" =~ (.*)$mut ]]; then
+    prefix="${BASH_REMATCH[1]}"
+    gitc="${BASH_REMATCH[3]}"
+    cdto=""
+    [[ "$prefix" =~ (^|[;\&|[:space:]])cd[[:space:]]+([^[:space:];\&|]+) ]] && cdto="${BASH_REMATCH[2]}"
+    # Relative paths resolve against cwd; git applies repeated -C in order.
+    # Not a repo (git fails) falls back to the root.
+    args=(-C "$(jq -r '.cwd // empty' <<<"$input")")
+    [[ -z "${args[1]}" ]] && args=(-C "$root")
+    [[ -n "$cdto" ]] && args+=(-C "$cdto")
+    [[ -n "$gitc" ]] && args+=(-C "$gitc")
+    branch=$(git "${args[@]}" branch --show-current 2>/dev/null) \
+      || branch=$(git -C "$root" branch --show-current 2>/dev/null || true)
+    [[ "$branch" == "main" ]] \
+      && deny "you're on main. Create a feature branch first: git checkout -b <feature-name>"
   fi
   # [^;&|]* stops at a separator, so `git push ...; gh pr create --base main`
   # isn't read as a push to main. The optional `x:` and `+` catch a refspec
