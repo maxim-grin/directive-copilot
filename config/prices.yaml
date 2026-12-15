@@ -1,13 +1,14 @@
 # USD per 1M tokens, keyed by the model name a reply reports. The gateway
-# reports its alias, so repointing an alias means editing this file.
+# reports its alias, so repointing an alias means editing this file. `model` is
+# what the alias was when priced: evals report an unknown cost if it has moved.
 
 # openai/gpt-6-luna, list price on 2026-12-05 up to 272K input tokens (above
 # that the whole request costs input 0.20, output 0.75; a prompt is six chunks).
-chat: {input: 0.10, output: 0.50}
+chat: {input: 0.10, output: 0.50, model: openrouter/openai/gpt-6-luna}
 # Claude Haiku 5.5, list price on 2026-12-07 for prompts up to 100,000 tokens
 # (above that: input 0.50, output 2.50). A judge prompt is a chunk or two, far
 # under it, so the base rate applies.
-judge: {input: 0.10, output: 0.50}
+judge: {input: 0.10, output: 0.50, model: openrouter/anthropic/claude-haiku-5.5}
 # A free model.
 chat-dev: {input: 0, output: 0}
 # The offline fake.

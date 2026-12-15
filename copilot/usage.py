@@ -21,10 +21,11 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True)
 class Price:
-    """USD per million tokens."""
+    """USD per million tokens, of the real ``model`` behind the alias if known."""
 
     input_per_million: Decimal
     output_per_million: Decimal
+    model: str | None = None
 
 
 def load_prices(path: Path = PRICES_PATH) -> dict[str, Price]:
@@ -35,8 +36,12 @@ def load_prices(path: Path = PRICES_PATH) -> dict[str, Price]:
     entries = yaml.safe_load(path.read_text(encoding="utf-8"))
     # Through str: Decimal(0.1) would keep the float's binary error.
     return {
-        model: Price(Decimal(str(entry["input"])), Decimal(str(entry["output"])))
-        for model, entry in entries.items()
+        alias: Price(
+            Decimal(str(entry["input"])),
+            Decimal(str(entry["output"])),
+            entry.get("model"),
+        )
+        for alias, entry in entries.items()
     }
 
 

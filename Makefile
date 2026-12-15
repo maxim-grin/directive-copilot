@@ -44,9 +44,22 @@ test-integration: ## Integration tests; needs DATABASE_URL pointing at Postgres 
 	@# Exit 5 means no integration tests were collected yet; that's not a failure.
 	uv run pytest -q -m integration || [ $$? -eq 5 ]
 
+REPEAT ?= 3
+# The homelab app's values, which the shell must not change. A missing trailing
+# space in a prefix would lower search scores without any error.
+EVAL_ENV := LLM_PROVIDER=openai_compatible CHAT_MODEL=chat JUDGE=llm \
+  JUDGE_MODEL=judge CONFIDENCE_THRESHOLD=0.5 EMBED_MODEL=embed \
+  EMBED_MODEL_NAME=nomic-embed-text:v1.5 EMBED_DIM=768 \
+  EMBED_DOC_PREFIX='search_document: ' EMBED_QUERY_PREFIX='search_query: ' \
+  PROFILE=homelab-openrouter
+
 .PHONY: eval
-eval: ## Run the eval set against real models (costs money). JUDGE=llm|decision
-	uv run pytest -q -m eval --allow-hosts=*
+eval: ## Score the question set with real models (costs money). REPEAT=3 AGAINST=file
+	$(EVAL_ENV) uv run python -m copilot.evals --repeat $(REPEAT)$(if $(AGAINST), --against '$(AGAINST)')
+
+.PHONY: eval-compare
+eval-compare: ## Compare two saved eval runs, calling nothing. OLD=file NEW=file
+	uv run python -m copilot.evals --compare '$(OLD)' '$(NEW)'
 
 # --- Web ----------------------------------------------------------------------
 

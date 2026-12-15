@@ -3,7 +3,7 @@
 from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from typing import Literal
+from typing import Literal, Protocol
 
 from copilot.evals.cases import Case, Target
 from copilot.evals.matching import contains
@@ -18,6 +18,30 @@ CORRECT_Q = (
     "Does the answer agree with the expected answer? Extra true detail is fine. "
     "A contradiction, or a missing main point of the expected answer, is not."
 )
+
+
+class Scored(Protocol):
+    """What the totals need of a case, whether loaded or read from a result."""
+
+    @property
+    def slug(self) -> str:
+        """The case's unique name."""
+        ...
+
+    @property
+    def answerable(self) -> bool:
+        """Whether the directives state an answer."""
+        ...
+
+    @property
+    def missing_source(self) -> str | None:
+        """The document that would answer it, if a known one would."""
+        ...
+
+    @property
+    def off_topic(self) -> bool:
+        """Whether the question is not about the directives' subject."""
+        ...
 
 
 @dataclass(frozen=True)
@@ -102,7 +126,7 @@ def _holds(target: Target, chunk: Passage) -> bool:
     )
 
 
-def totals(results: Sequence[tuple[Case, Outcome, Checks]]) -> Totals:
+def totals(results: Sequence[tuple[Scored, Outcome, Checks]]) -> Totals:
     """Add up attempts; each rate leaves out those its check says nothing about."""
     on_topic = {case.slug: case for case, _, _ in results if not case.off_topic}
     covered = [case for case in on_topic.values() if case.missing_source is None]

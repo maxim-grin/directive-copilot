@@ -12,6 +12,7 @@ import openai
 import pytest
 from langchain_core.messages import BaseMessage
 from langchain_core.outputs import ChatResult
+from langsmith.utils import get_env_var, tracing_is_enabled
 from pydantic import Field
 from sqlalchemy.exc import OperationalError
 
@@ -393,6 +394,32 @@ def test_no_stored_chunk_leaves_the_distance_empty(
     result = run()
     assert result.attempts[0].closest_distance is None
     assert result.complete
+
+
+def test_the_marker_is_never_traced(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("LANGSMITH_TRACING", "true")
+    get_env_var.cache_clear()  # type: ignore[attr-defined]
+    traced: list[Any] = []
+
+    class Watcher(Marker):
+        def decide(self, question: str, fields: dict[str, str]) -> Decision:
+            traced.append(tracing_is_enabled())
+            return super().decide(question, fields)
+
+    try:
+        run(marker=Watcher())
+    finally:
+        get_env_var.cache_clear()  # type: ignore[attr-defined]
+    assert traced == [False]
+
+
+def test_a_crash_keeps_the_paid_attempts() -> None:
+    def progress(attempt: Attempt) -> None:
+        raise BrokenPipeError("secret")
+
+    result = run(repeat=2, progress=progress)
+    assert len(result.attempts) == 1
+    assert (result.complete, result.stopped) == (False, "BrokenPipeError")
 
 
 def test_runs_in_memory_have_no_hourly_cap_and_no_reviews() -> None:

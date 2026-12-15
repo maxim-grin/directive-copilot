@@ -10,6 +10,7 @@ from typing import Any
 from uuid import UUID
 
 from langgraph.checkpoint.memory import InMemorySaver
+from langsmith import tracing_context
 
 from copilot.evals.cases import Case
 from copilot.evals.scoring import Checks, Outcome, correct_input, score
@@ -143,8 +144,8 @@ def run_cases(
 ) -> RunResult:
     """Ask each case ``repeat`` times; ``marker`` compares answers with the key.
 
-    ``progress`` is called with each finished attempt. An interrupt returns the
-    attempts so far.
+    ``progress`` is called with each finished attempt. An interrupt or a crash
+    returns the attempts so far.
     """
     asker = _Asker(parts, marker)
     attempts: list[Attempt] = []
@@ -166,6 +167,9 @@ def run_cases(
                     return RunResult(attempts, False, stopped)
     except KeyboardInterrupt:
         return RunResult(attempts, False, "interrupted")
+    except Exception as error:
+        # The attempts so far are paid for; the text may quote a secret.
+        return RunResult(attempts, False, type(error).__name__)
     complete = not any(
         a.outcome == "error" or (a.answer is not None and a.checks.correct is None)
         for a in attempts
@@ -280,7 +284,9 @@ class _Asker:
         """Return the marker's P(yes), and the status that must stop the run."""
         for _ in range(TRIES):
             try:
-                decision = self._marker.decide(asked.question, asked.fields)
+                # As in Pipeline.ask: tracing would send the answer elsewhere.
+                with tracing_context(enabled=False):
+                    decision = self._marker.decide(asked.question, asked.fields)
             except Exception as error:
                 # Any of them: the paid answer must survive a broken marker.
                 if isinstance(error, JudgeError):
