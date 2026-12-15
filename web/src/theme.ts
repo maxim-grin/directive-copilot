@@ -28,8 +28,3 @@ export function setTheme(theme: Theme): void {
     // Private mode: the choice holds for this page only.
   }
 }
-
-/** Applies the stored choice without writing; call before the first render to avoid a flash. */
-export function applyStoredTheme(): void {
-  apply(getTheme());
-}
