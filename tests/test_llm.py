@@ -199,6 +199,13 @@ def test_a_refused_keys_error_body_is_left_out(gateway: Gateway, status: int) ->
     assert str(caught.value) == f"embedding request failed: HTTP {status}"
 
 
+def test_a_refused_request_keeps_its_status(gateway: Gateway) -> None:
+    gateway.status = 402
+    with pytest.raises(EmbeddingError) as caught:
+        client(gateway.url).embed(["a"])
+    assert caught.value.status_code == 402
+
+
 @pytest.mark.parametrize("hangs", [False, True], ids=["cut short", "stalls"])
 def test_an_error_body_that_cannot_be_read_still_names_the_status(
     gateway: Gateway, hangs: bool

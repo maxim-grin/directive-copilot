@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from copilot.judges.base import Judge, JudgeError
 from copilot.runs import UsageRow
@@ -46,6 +46,36 @@ class Grade:
         return d
 
 
+@dataclass(frozen=True)
+class JudgeInput:
+    """One yes/no question and the quoted fields it is asked about."""
+
+    name: Literal["supported", "on_topic", "correct"]
+    question: str
+    fields: dict[str, str]
+
+
+def judge_inputs(
+    question: str, draft: Draft, chunks: list[Passage]
+) -> tuple[JudgeInput, JudgeInput]:
+    """Return what the judge is asked of ``draft``: supported, then on topic."""
+    text = {c.chunk_id: c.text for c in chunks}
+    cited = [text.get(c.chunk_id) for c in draft.citations]
+    # The question is hostile input: the supported call never sees it.
+    supported = JudgeInput(
+        "supported",
+        SUPPORTED_Q,
+        {
+            "answer": draft.answer,
+            "cited text": "\n\n".join(dict.fromkeys(t for t in cited if t)),
+        },
+    )
+    on_topic = JudgeInput(
+        "on_topic", ON_TOPIC_Q, {"question": question, "answer": draft.answer}
+    )
+    return supported, on_topic
+
+
 def citation_is_valid(citation: Citation, chunks: list[Passage]) -> bool:
     """Whether the cited chunk was retrieved and the quote is an exact substring."""
     return any(
@@ -73,24 +103,14 @@ def grade(
     # Refusals are exempt from grading; the graph releases them with no citations.
     if not draft.answerable:
         return done(True, None, None, 1.0)
-    text = {c.chunk_id: c.text for c in chunks}
-    cited = [text.get(c.chunk_id) for c in draft.citations]
     if not draft.citations or not all(
         citation_is_valid(c, chunks) for c in draft.citations
     ):
         return done(False, None, None, 0.0)
-    # The question is hostile input: the supported call never sees it.
-    first = judge.decide(
-        SUPPORTED_Q,
-        {
-            "answer": draft.answer,
-            "cited text": "\n\n".join(dict.fromkeys(t for t in cited if t)),
-        },
-    )
+    supported, on_topic = judge_inputs(question, draft, chunks)
+    first = judge.decide(supported.question, supported.fields)
     try:
-        second = judge.decide(
-            ON_TOPIC_Q, {"question": question, "answer": draft.answer}
-        )
+        second = judge.decide(on_topic.question, on_topic.fields)
     except JudgeError as e:
         raise JudgeError(str(e), first.usage + e.usage, e.status_code) from e
     return done(

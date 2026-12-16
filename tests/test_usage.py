@@ -90,7 +90,10 @@ def test_the_shipped_price_file_loads_and_prices_the_chat_model_from_the_probe()
     None
 ):
     prices = load_prices()
-    assert prices["chat"] == Price(Decimal("0.10"), Decimal("0.50"))
+    assert prices["chat"] == Price(
+        Decimal("0.10"), Decimal("0.50"), "openrouter/openai/gpt-6-luna"
+    )
+    assert prices["judge"].model == "openrouter/anthropic/claude-haiku-5.5"
     assert prices["chat-dev"] == prices["fake"] == Price(Decimal(0), Decimal(0))
     # The probed call: OpenRouter billed 0.0000329, stored to six decimals.
     assert tracked(prices, reply("chat", 104, 45)).cost_usd == Decimal("0.000033")

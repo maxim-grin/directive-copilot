@@ -1,7 +1,7 @@
 [project]
 name = "directive-copilot"
 # CI's `image` job checks that a `v*` tag matches this version.
-version = "0.7.1"
+version = "0.8.0"
 description = "RAG + human-in-the-loop Q&A over AER directives"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -41,20 +41,18 @@ scan = ["modelaudit==0.2.59"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-# The default run is the unit suite. `-m integration` or `-m eval` on the
-# command line replaces this -m, since pytest keeps the last one.
+# The default run is the unit suite. `-m integration` on the command line
+# replaces this -m, since pytest keeps the last one.
 # --allow-hosts blocks every connection that isn't loopback: unit and
 # integration tests must never reach the network (a local Postgres is fine).
-# `make eval` lifts it, because evals call real models.
 addopts = [
     "--strict-markers",
-    "-m", "not integration and not eval and not test_slow",
+    "-m", "not integration and not test_slow",
     "--allow-hosts=127.0.0.1,::1",
 ]
 # Unmarked tests are unit tests: fake LLM, fake judge, no DB.
 markers = [
     "integration: needs Postgres + pgvector (DATABASE_URL); runs in CI",
-    "eval: runs the eval set against real models; costs money, run on demand",
     "test_slow: parses the real directive PDFs (about 90 s); runs in CI as test-slow",
 ]
 

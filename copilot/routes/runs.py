@@ -8,11 +8,12 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict
 
 from copilot import language
 from copilot.graph import AskFailed, Pipeline
 from copilot.parse import source_url
+from copilot.questions import NO_NUL, Question
 from copilot.routes.deps import Runs, get_pipeline, require_role
 from copilot.runs import OUTCOME_STATUSES, RateLimited, Run, Status
 from copilot.users import User
@@ -23,15 +24,10 @@ router = APIRouter(prefix="/api", tags=["runs"])
 
 Customer = Annotated[User, Depends(require_role("customer"))]
 Reader = Annotated[User, Depends(require_role("customer", "admin"))]
-# Postgres refuses a NUL in text, which would surface as a 500.
-NO_NUL = r"^[^\x00]*$"
 # A string detail, unlike FastAPI's validation list, so clients can show it as is.
 NOT_UNDERSTOOD = (
     "Sorry, I couldn't understand your question. Could you please rephrase it?"
 )
-
-
-MIN_QUESTION, MAX_QUESTION = 10, 500
 
 
 class AskIn(BaseModel):
@@ -39,15 +35,7 @@ class AskIn(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    question: Annotated[
-        str,
-        StringConstraints(
-            strip_whitespace=True,
-            min_length=MIN_QUESTION,
-            max_length=MAX_QUESTION,
-            pattern=NO_NUL,
-        ),
-    ]
+    question: Question
 
 
 class CitationOut(BaseModel):

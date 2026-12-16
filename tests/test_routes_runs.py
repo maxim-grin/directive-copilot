@@ -294,7 +294,12 @@ def test_ask_without_chat_settings_is_503_and_stores_no_run(
     caplog: pytest.LogCaptureFixture,
     missing: dict[str, Any],
     variable: str,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    pools: list[Any] = []
+    monkeypatch.setattr(
+        "copilot.routes.deps.ConnectionPool", lambda *a, **k: pools.append(a)
+    )
     settings = CONFIGURED | {
         "llm_provider": "openai_compatible",
         "llm_base_url": "http://127.0.0.1:1",
@@ -305,6 +310,8 @@ def test_ask_without_chat_settings_is_503_and_stores_no_run(
     assert response.json() == {"detail": "Asking is not configured"}
     assert variable in caplog.text
     assert runs.newest() == []
+    # Every retry would leak another one.
+    assert pools == []
 
 
 def test_the_built_pipeline_searches_with_the_prefixed_embedding_and_is_kept(
@@ -318,7 +325,7 @@ def test_the_built_pipeline_searches_with_the_prefixed_embedding_and_is_kept(
         searches.append((url, question, vector, model_name))
         return [PASSAGE]
 
-    monkeypatch.setattr("copilot.routes.deps.hybrid", hybrid)
+    monkeypatch.setattr("copilot.wiring.hybrid", hybrid)
     # No database here: the real saver would time out on its first checkpoint.
     monkeypatch.setattr(
         "copilot.routes.deps.PostgresSaver", lambda pool: InMemorySaver()

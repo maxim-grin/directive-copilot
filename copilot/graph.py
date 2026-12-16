@@ -17,9 +17,10 @@ from langgraph.types import Command, interrupt
 from langsmith import tracing_context
 from pydantic import BaseModel, ValidationError
 
+from copilot.failures import ModelCallError, http_status, is_infrastructure
 from copilot.grading import Grade, citation_is_valid, grade
 from copilot.judges.base import Judge, JudgeError
-from copilot.runs import Decision, RunStore, Status, UsageRow
+from copilot.runs import Decision, PipelineRuns, Status, UsageRow
 from copilot.search import Passage
 from copilot.usage import Price, UsageTracker
 
@@ -70,10 +71,24 @@ Retriever = Callable[[str], list[Passage]]
 class AskFailed(Exception):
     """No answer came of the ask; ``run_id`` names the run."""
 
-    def __init__(self, run_id: int) -> None:
-        """Remember which run failed."""
+    def __init__(
+        self,
+        run_id: int,
+        infrastructure: bool = False,
+        status: int | None = None,
+        kind: str | None = None,
+    ) -> None:
+        """Remember which run failed and what sort of failure it was.
+
+        ``infrastructure`` is an outage rather than a bad answer, ``status`` its
+        HTTP status and ``kind`` the error's type name. Never the error itself:
+        its text can quote the database URL, key or reply.
+        """
         super().__init__(f"run {run_id} failed")
         self.run_id = run_id
+        self.infrastructure = infrastructure
+        self.status = status
+        self.kind = kind
 
 
 class NotResumable(Exception):
@@ -108,7 +123,7 @@ class Pipeline:
 
     def __init__(
         self,
-        runs: RunStore,
+        runs: PipelineRuns,
         retrieve: Retriever,
         model: BaseChatModel,
         prices: Mapping[str, Price],
@@ -196,11 +211,14 @@ class Pipeline:
         except Exception as exc:
             # A judge that failed after paid calls still owes their cost.
             extra = exc.usage if isinstance(exc, JudgeError) else ()
-            self._fail(run_id, exc, tracker, extra)
+            status = http_status(exc)
+            named = exc.__cause__ if isinstance(exc, ModelCallError) else exc
+            kind = type(named).__name__
+            self._fail(run_id, kind, status, tracker, extra)
             # No cause: its traceback can quote the database URL, key or reply.
-            raise AskFailed(run_id) from None
+            raise AskFailed(run_id, is_infrastructure(exc), status, kind) from None
         if state["draft"] is None:
-            raise AskFailed(run_id)
+            raise AskFailed(run_id, kind="InvalidOutput")
         return run_id
 
     def review(
@@ -276,15 +294,14 @@ class Pipeline:
     def _fail(
         self,
         run_id: int,
-        exc: Exception,
+        kind: str,
+        status: int | None,
         tracker: UsageTracker,
         extra: tuple[UsageRow, ...] = (),
     ) -> None:
-        """Log ``exc`` by type and HTTP status; store the run as failed with usage."""
-        kind = type(exc).__name__
-        # Tells a refused key from a rate limit. Only an int: text may quote secrets.
-        status = getattr(exc, "status_code", None)
-        if isinstance(status, int):
+        """Log the error's type and HTTP status; store the run as failed with usage."""
+        # Tells a refused key from a rate limit.
+        if status is not None:
             kind = f"{kind} status {status:d}"
         logger.error("run %d failed: %s", run_id, kind)
         try:
@@ -327,10 +344,13 @@ class Pipeline:
         prompt = f"{chunks}\n\nQuestion, as a JSON string: {quoted}"
         request = prompt
         for _ in range(ATTEMPTS):
-            result = self._model.invoke(
-                [SystemMessage(SYSTEM_PROMPT), HumanMessage(request)],
-                config={"callbacks": [config["configurable"]["tracker"]]},
-            )
+            try:
+                result = self._model.invoke(
+                    [SystemMessage(SYSTEM_PROMPT), HumanMessage(request)],
+                    config={"callbacks": [config["configurable"]["tracker"]]},
+                )
+            except Exception as failed:
+                raise ModelCallError from failed
             assert isinstance(result, dict)
             error: Exception | None = result["parsing_error"]
             if error is None:

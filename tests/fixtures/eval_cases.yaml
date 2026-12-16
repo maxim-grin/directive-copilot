@@ -1,0 +1,37 @@
+# Invented cases for the tests. The real set is evals/cases.yaml.
+- slug: flare-legal
+  level: curious
+  question: I saw a gas flare burning. Is it even legal?
+  original_question: Is it even legal?
+  expected_answer: Yes, when done in accordance with Directive 060.
+  answerable: true
+  must_include: ["Directive 060"]
+  expected_sections: ["060 2.5"]
+  tags: [legal]
+- slug: battery-reporting
+  level: newhire
+  question: Which reporting steps apply when a battery flares gas?
+  expected_answer: Report it in Petrinex as flared.
+  answerable: true
+  must_include: [Petrinex, [flared, flare gas]]
+  must_not_include: ["no report"]
+  expected_sections:
+    - ["060 6.1", {section: "017 4.3.3.1", contains: "Directive 007 and Manual 011"}]
+- slug: flaring-fine
+  level: newhire
+  question: What fine does the AER impose for too much flaring?
+  expected_answer: The directives do not state a fine.
+  answerable: false
+  must_not_include: ["$"]
+- slug: how-to-submit
+  level: newhire
+  question: How do I submit volumetric data to the AER?
+  expected_answer: The directives do not state it and point to Manual 011.
+  answerable: false
+  missing_source: Manual 011
+- slug: calgary-weather
+  level: curious
+  question: What is the weather in Calgary today?
+  expected_answer: The directives do not state it.
+  answerable: false
+  tags: [off_topic]

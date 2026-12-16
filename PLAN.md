@@ -184,7 +184,7 @@ runs      (id, question_id, user_id, thread_id, status, draft jsonb, grade jsonb
            -- user_id: who asked
 reviews   (id, run_id, decision, edited_answer, note, reviewer, created_at)
 
-eval_cases   (id, slug, directive, question, expected_answer, answerable bool,
+eval_cases   (id, slug, level, question, expected_answer, answerable bool,
               must_include text[], must_not_include text[],
               expected_sections text[], tags text[])
 eval_runs    (id, judge, profile, env, chat_model, embed_model, git_sha,
@@ -274,7 +274,7 @@ Example:
 
 ```yaml
 - slug: d060-notify-well-test-sour
-  directive: "060"
+  level: newhire                  # curious | newhire
   question: >
     We're planning to flare during a well test and the gas is about 2% H2S.
     Who do we have to notify, how far out, and how much notice do we need to give?
@@ -283,17 +283,31 @@ Example:
     24 hours before the flaring starts. (Below 1% H2S, the radius is 1.5 km.)
     Notification isn't required for flaring during an emergency.
   answerable: true
-  must_include: ["AER field centre", "3 km", "24 hours"]
+  must_include: ["AER field centre", "3 km", ["24 hours", "one day"]]
   must_not_include: ["1.5 km applies"]
-  expected_sections: ["TODO: from the ingested edition"]
+  expected_sections: ["060 0.0"]  # TODO: from the ingested edition
   tags: [notification, well-test, h2s-threshold]
 ```
 
+- An entry of `must_include` or `expected_sections` may be a list, of which one is enough. A section may ask for a phrase too: `{section: "060 0.0", contains: "..."}`.
+- Quote every entry: YAML reads `900` as a number and splits `$10,000 fine` at the comma.
+- `original_question`: optional, the question as first typed, when `question` adds context. Not asked.
+- `missing_source`: optional, the document that would answer an unanswerable question. Such cases lower coverage and say what to add next.
+- `tags` are free, except `off_topic`: a question not about the directives. Its refusals are counted apart, because they are easy.
+
 ### Scoring each case
-1. **Fact checks (deterministic, free):** each `must_include` item appears in the answer (normalised: case, units like "3 km"/"3 kilometres"), and no `must_not_include` item does. Fall back to a judge question per fact only when a string match is too strict.
-2. **Correctness (judge):** P(answer agrees with `expected_answer`). `correct = facts_ok AND p >= 0.5`.
-3. **Citation hit:** any cited section is in `expected_sections`.
-4. **Refusal accuracy** for `answerable: false` cases.
+Every case is asked three times. Each check is reported on its own, as a count such as 2/3:
+
+1. **Search:** every expected section is among the retrieved chunks.
+2. **Quotes:** there is a citation, and each passes the app's own check.
+3. **Facts (deterministic, free):** each `must_include` entry is in the answer (normalised: case, numbers, units like "3 km"/"3 kilometres"), and no `must_not_include` entry is.
+4. **Correct (judge):** yes or no to whether the answer agrees with `expected_answer`.
+5. **Outcome:** answered, held, refused, failed, or error for an outage, which is not scored.
+
+An answerable case passes when it is answered with facts and correct both right; an unanswerable one when it is refused with both right. Totals are the answer rate, the refusal rate, the off-topic refusal rate and coverage, never blended into one score.
+
+### Running it
+`make eval` runs from a checkout against the cluster's data ([ADR 0021](docs/decisions/0021-evals-run-from-a-working-tree.md)); `make eval-compare` compares two saved runs. The rule for keeping or dropping a change is written from two baseline runs on the same code. Still to come: the `eval_*` tables, `/evals`, and the Job.
 
 ### What `/evals` shows
 - Per run: correctness, citation hit rate, refusal accuracy, escalation rate, p50 latency, cost per question (average and p95) and total run cost, labelled with its judge and profile.
@@ -318,7 +332,7 @@ Example:
 
   In both tables, show the cases where the rows disagree. Those are the interesting ones to talk through.
 - **Evals only run on pinned paid models.** The runner refuses to start if `CHAT_MODEL` or `JUDGE_MODEL` is the `chat-dev` alias or any `:free` model: free models rotate and rate-limit, which would make runs incomparable.
-- `make eval JUDGE=llm|decision` runs it locally; `make eval-job` runs it as a Job in the current environment. CI fails if citation hit rate or correctness drops below a set threshold.
+- `make eval-job` (later) runs it as a Job in the current environment.
 
 ## Cost tracking
 
@@ -366,7 +380,10 @@ copilot/
   chunks.py       # sections -> overlapping chunks
   ingest.py       # python -m copilot.ingest: parse, chunk, embed, replace
   search.py       # python -m copilot.search: nearest chunks to a question
-  evals.py        # runner, fact checks, judge + profile comparison
+  questions.py    # question limits shared by the ask route and the eval cases
+  wiring.py       # builds the pipeline's parts for the app and the evals
+  failures.py     # tells an outage from a failure of the app
+  evals/          # python -m copilot.evals: cases, matching, scoring, runner, report
   usage.py        # UsageTracker callback + price lookup (keys are gateway aliases)
   costs.py        # infra cost refresh (estimate or Azure Cost Management)
 config/
@@ -395,7 +412,7 @@ deploy/             # Azure only; homelab manifests live in the homelab repo
 services/
   decision/       # FastAPI wrapper around gliner2 + GLiNER2.5-Decide: /decide, /healthz; own Dockerfile and pyproject
 data/raw/         # AER PDFs (committed or downloaded at build time; baked into the image)
-evals/cases.yaml
+evals/            # cases.yaml (written by hand) and results/ (saved runs)
 tests/            # unit tests for fact checks, citation checks, cost math; graph test with a fake LLM + fake judge
 Dockerfile        # multi-stage: node builds web/dist, python image serves API + static
 Makefile          # every check command (fmt, lint, test, check-web, check-infra, eval);
@@ -433,7 +450,7 @@ EMBED_DIM=768                     # default 768; must match EMBED_MODEL (1536 on
 EMBED_DOC_PREFIX="search_document: "    # default empty; nomic expects it; quote the trailing space
 EMBED_QUERY_PREFIX="search_query: "     # default empty; same
 
-CONFIDENCE_THRESHOLD=0.7
+CONFIDENCE_THRESHOLD=0.5
 JUDGE=llm                         # llm | decision | fake (tests)
 JUDGE_MODEL=judge                 # LiteLLM alias for the LLM judge (Claude Haiku 5.5)
 DECISION_URL=http://decision:8080 # JUDGE=decision
@@ -467,9 +484,9 @@ AZURE_RESOURCE_GROUP=...
 2a. **Accounts and roles (2h):** `users` table, login with an HttpOnly session cookie, `customer` / `reviewer` / `admin` roles, deny-by-default routes, admin page to create and disable users, `create-admin` command ([spec](docs/superpowers/specs/2026-12-02-accounts-design.md), [ADR 0011](docs/decisions/0011-accounts-built-in-the-app.md)). Lands before 3 so runs can record who asked.
 3. **Graph happy path (2h):** retrieve → answer → respond with citations on `/`, built against `chat-dev`; structured output + Pydantic validation + one retry; then switch to `chat` and check cost per answer. Runs are saved with who asked, token counts and cost; a "My questions" page lists them; `/api/ask` has an hourly cap ([spec](docs/superpowers/specs/2026-12-02-graph-happy-path-design.md)). Needs 2a.
 4. **Grading + HITL (2h):** deterministic citation checks, `Judge` interface + `LLMJudge`, interrupt, review queue page, resume.
-5. **Evals (2h):** write cases.yaml by hand, fact checks, runner (locally and as a Job), `/evals` page with human-label toggle.
+5. **Evals (2h):** write cases.yaml by hand, fact checks, runner, baseline; then the Job and the `/evals` page with human-label toggle.
 6. **Token tracking + homelab cost (2h):** `UsageTracker`, `llm_usage` table, prices.yaml, cost badge on answers, cost columns on evals, `infra.homelab.yaml` + costs CronJob, `/costs` page.
-7. **Decision judge + comparison (2h):** `services/decision/` (GLiNER2.5-Decide wrapper, its own small image) deployed as a CPU Deployment; `DecisionJudge`; run evals with both judges, label ~20 results, judge comparison by case tag on `/evals`. Also try a relevance pre-check that declines off-topic questions before the answer call: log the top retrieval score for every run and see whether it separates the eval set's off-topic cases; if not, ask the decision model "is this about AER directives?". Keep it only if it refuses no honest question on the eval set. GLiNER intake rules: pin the Hugging Face commit hash, not a branch; safetensors only; never `trust_remote_code`; pin the `gliner2` version; download the weights at image build and set `HF_HUB_OFFLINE=1` at runtime; record file hashes and the license in `MODELS.md`. The safetensors files are scanned at image build with the same pinned ModelAudit.
+7. **Decision judge + comparison (2h):** first try judges on the judge inputs saved by an eval run, against your own labels. Only if GLiNER2.5-Decide does well there: `services/decision/` (its wrapper, its own small image) deployed as a CPU Deployment; `DecisionJudge`; run evals with both judges, label ~20 results, judge comparison by case tag on `/evals`. Also try a relevance pre-check that declines off-topic questions before the answer call: log the cosine distance of the closest chunk for every run (not the hybrid score, which is built from ranks and cannot show relevance) and see whether it separates the eval set's off-topic cases; if not, ask the decision model "is this about AER directives?". Keep it only if it refuses no honest question on the eval set. GLiNER intake rules: pin the Hugging Face commit hash, not a branch; safetensors only; never `trust_remote_code`; pin the `gliner2` version; download the weights at image build and set `HF_HUB_OFFLINE=1` at runtime; record file hashes and the license in `MODELS.md`. The safetensors files are scanned at image build with the same pinned ModelAudit.
 
 **Stage 2: Azure**
 
