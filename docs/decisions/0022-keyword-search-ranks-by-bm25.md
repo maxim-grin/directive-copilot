@@ -19,8 +19,8 @@ expected section in the top 6 for:
 | `ts_rank` | 10 |
 | BM25 | 13 |
 
-The first full eval run found every expected section for 8 of the 21 with both
-sides joined. A question that used the directive's own words, "opacity" and
+The owner's first eval run, each question asked once on 0.8.0, found every
+expected section for 8 of the 21 with both sides joined. A question that used the directive's own words, "opacity" and
 "black smoke", missed its section.
 
 ## Decision
@@ -35,8 +35,9 @@ sides joined. A question that used the directive's own words, "opacity" and
 
 - Every search reads the words of every chunk. With 610 chunks the median search
   went from 14 to 61 ms on a local Postgres, against about 2.4 s for an answer.
-  The cost grows with the number of chunks: store word counts and lengths at
-  ingest if search passes about 250 ms.
+  The cost grows with the number of chunks, about 0.1 ms each. Store word counts
+  and lengths at ingest if search passes about 250 ms, which is near 2,500 chunks
+  on the same machine.
 - Adding a directive changes how rare each word is, so it can reorder results for
   questions about the others.
 - BM25 only matches shared words. Everyday wording that shares few with the
