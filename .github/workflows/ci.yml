@@ -2,9 +2,10 @@ name: CI
 
 on:
   push:
-    # Branch pushes run tests + lint. Tag pushes additionally run `image`,
-    # which is the only thing that publishes. See the `image` job below.
-    branches: ["**"]
+    # Other branches run through their pull request; a push trigger for them
+    # would run everything twice. Tag pushes additionally run `image`, which is
+    # the only thing that publishes. See the `image` job below.
+    branches: [main]
     tags: ["v*"]
   pull_request:
 
@@ -23,7 +24,7 @@ concurrency:
 jobs:
   # Path filtering happens at job level: `paths-ignore` on the trigger would
   # also skip lint and leave required checks pending. Anything unclear
-  # (tags, new branches, failed diff) counts as "everything changed".
+  # (tags, failed diff) counts as "everything changed".
   changes:
     runs-on: ubuntu-latest
     outputs:
