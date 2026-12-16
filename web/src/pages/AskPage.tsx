@@ -18,7 +18,7 @@ function failureOf(err: unknown): Failure {
   }
   if (err instanceof ApiError && err.status === 502) {
     return {
-      message: "The question could not be answered",
+      message: "Something went wrong on our side. Please try again.",
       runId: err.runId,
     };
   }
