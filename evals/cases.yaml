@@ -281,11 +281,14 @@
     (0.50 10^3 m3 a day). Estimates are enough only at or below that.
   answerable: true
   expected_sections:
-    - { section: "017 4.3.3.1", contains: "the flare/vent gas must be metered" }
-    - {
-        section: "017 1.7.2",
-        contains: "flared and vented volumes per facility exceed 0.5 10^3 m3/d",
-      }
+    - - {
+          section: "017 4.3.3.1",
+          contains: "the flare/vent gas must be metered",
+        }
+      - {
+          section: "017 1.7.2",
+          contains: "flared and vented volumes per facility exceed 0.5 10^3 m3/d",
+        }
   tags: ["measurement", "threshold"]
 
 # Check: 017 2.5.2, first bullet, page 58.
