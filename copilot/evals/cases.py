@@ -25,6 +25,7 @@ from copilot.questions import Question
 
 OFF_TOPIC = "off_topic"
 _SECTION = re.compile(r"(\d{3}) (\S.*)")
+_DOCUMENT = re.compile(r"\b(?:directive|manual)s?\s+\d{3}\b", re.IGNORECASE)
 
 
 class CaseError(Exception):
@@ -144,6 +145,12 @@ class Case(BaseModel):
             raise ValueError("expected_sections: an answerable case needs one")
         if self.answerable and self.missing_source:
             raise ValueError("missing_source: only with answerable: false")
+        if not self.answerable and _DOCUMENT.search(self.expected_answer):
+            raise ValueError(
+                "expected_answer: name the document in missing_source, not in the key,"
+                " because the judge marks honest refusals wrong at random when the key"
+                " has a pointer"
+            )
         if self.off_topic and (self.answerable or self.missing_source):
             raise ValueError(
                 f"tags: {OFF_TOPIC} needs answerable: false and no missing_source"

@@ -151,7 +151,7 @@ Every paid call is counted in the cost, retries included.
 | `level` | `curious`, `newhire` or `professional` |
 | `question` | What is asked: the original plus the minimum context to stand alone |
 | `original_question` | Optional. As first typed, when `question` adds context. Not asked |
-| `expected_answer` | The key, in one to three sentences. For `answerable: false`, with or without a `missing_source`: only that the directives do not state it. No pointer to another document: in the first two baseline runs, keys with one made the judge's verdict flip at random. Never the real answer, or the judge would mark an honest refusal wrong |
+| `expected_answer` | The key, in one to three sentences. For `answerable: false`, with or without a `missing_source`: only that the directives do not state it. No pointer to another document: in the first two baseline runs, keys with one made the judge's verdict flip at random. Loading the file refuses such a key if it names a Directive or Manual by number; the document goes in `missing_source`. Never the real answer, or the judge would mark an honest refusal wrong |
 | `answerable` | `false` when the loaded directives state no answer |
 | `missing_source` | Optional. The document that would answer it, e.g. `Directive 007`. Only with `answerable: false` |
 | `must_include` | Facts the answer must state. An entry may be a list of accepted wordings |

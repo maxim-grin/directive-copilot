@@ -104,6 +104,29 @@ def test_a_bad_field_is_named_with_its_case(
     assert field in str(caught.value)
 
 
+@pytest.mark.parametrize(
+    "key",
+    [
+        "The directives do not state it. They point to Directive 038: Noise Control.",
+        "The directives do not state it and point to Manual 011.",
+        "Neither of directives 017 and 060 states it.",
+    ],
+)
+def test_a_refusal_key_may_not_name_a_document(tmp_path: Path, key: str) -> None:
+    with pytest.raises(CaseError) as caught:
+        one(tmp_path, **UNANSWERABLE, missing_source="Manual 011", expected_answer=key)
+    assert "good" in str(caught.value)
+    assert (
+        "expected_answer: name the document in missing_source, not in the key, because"
+        " the judge marks honest refusals wrong at random when the key has a pointer"
+    ) in str(caught.value)
+
+
+def test_an_answerable_key_may_name_a_document(tmp_path: Path) -> None:
+    key = "Yes, when it follows Directive 060 and Manual 011."
+    assert one(tmp_path, expected_answer=key).expected_answer == key
+
+
 def test_an_unquoted_number_is_rejected_by_field(tmp_path: Path) -> None:
     path = tmp_path / "cases.yaml"
     text = FIXTURE.read_text(encoding="utf-8")
