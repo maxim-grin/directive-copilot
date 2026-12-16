@@ -17,8 +17,10 @@
 - `MAX_CHARS` (3,200), `OVERLAP_CHARS` (400), search, the prompt, the model and `citation_is_valid` do not change.
 - No text is dropped or reordered. Headings that the PDF repeats after a page break stay where they are.
 - A section without tables gives exactly the chunks it gives today.
-- `data/raw/` is read-only. No network in tests. No `make eval`.
+- `data/raw/` is read-only. No network in tests. Agents never run `make eval`; the owner measures the branch before it merges (last section).
+- `evals/cases.yaml` is frozen. **Stop and tell the owner if a section or phrase in it is no longer in any chunk.** Never edit the file.
 - `NORMALIZER_VERSION` goes from 1 to 2, once, in Task 3.
+- The pull request stays a draft until the owner has measured it.
 
 ## Review Focus
 
@@ -138,7 +140,9 @@ How a section is cut:
   - `test_real_field_names_stay_with_their_instructions`: for each of the 22 groups of table 11.3, its first and last box are in the same chunk. The last is `Contact` with `email address.`
   - `test_real_chunks_keep_every_box`: every box of every section is in some chunk, whole or over consecutive chunks, in order.
 
-- [ ] **Step 5: Run** `make test-slow`. Expected: pass. The same stop rule as in Task 1 applies.
+  - `test_real_chunks_hold_every_expected_section`: `check_targets` from `copilot/evals/preflight.py` raises nothing for the cases of `load_cases(CASES)` and a `Corpus` built from `chunk_sections` of both directives. `CASES` is the one in `copilot/evals/__main__.py`. `Corpus.documents` may be empty: `check_targets` reads only `sections`. This is the evals' own check, so the test must not match phrases itself.
+
+- [ ] **Step 5: Run** `make test-slow`. Expected: pass. The same stop rule as in Task 1 applies. If `test_real_chunks_hold_every_expected_section` fails, **stop and tell the owner** which case, section and phrase: the cases are frozen.
 
 - [ ] **Step 6: Compare with `main`.** For both PDFs: sections without tables give the same chunks; report the chunk count and the number of chunks under 200 characters, before and after. If there are more short ones, name them and say why in the pull request.
 
@@ -168,15 +172,98 @@ How a section is cut:
 
 - [ ] **Step 4: Run** `make lint test test-integration test-slow`. Expected: all pass.
 
-- [ ] **Step 5: Write the ADR** from `docs/decisions/template.md`. Context: the 0.5 km answer, 13 of 43 tables. Decision: the rules above, the pinned list, and that a repeated caption can be quoted next to a row it is not next to in the PDF. Consequences: both directives are embedded again at the next ingest; chunk ids change; a new directive with a table the rules cannot read fails CI once its PDF is in `data/raw`, and only logs a warning if it is ingested from elsewhere. In the README of decisions, mark 0020's chunk rules as amended by it.
+- [ ] **Step 5: Write the ADR** from `docs/decisions/template.md`. Context: the 0.5 km answer, 13 of 43 tables. Decision: the rules above, the pinned list, and that a repeated caption can be quoted next to a row it is not next to in the PDF. Consequences: both directives are embedded again at the next ingest; chunk ids change; a new directive with a table the rules cannot read fails CI once its PDF is in `data/raw`, and only logs a warning if it is ingested from elsewhere. Also say that a parser or chunking change can be measured before it is deployed: ingest it into a test database and point `make eval` there. 0021 says it cannot be; do not edit 0021, link the new record from its row in the index. In the README of decisions, mark 0020's chunk rules as amended by it.
 
 - [ ] **Step 6:** Commit: `feat: warn about tables ingest leaves as they were`.
 
-- [ ] **Step 7: Review and finish.** One fresh reviewer for the whole branch, asked to try their own tables and page breaks. Fix the findings. Remove the container and scratch files. Update the pull request and mark it ready.
+- [ ] **Step 7: Review.** One fresh reviewer for the whole branch, asked to try their own tables and page breaks. Fix the findings. Remove the container and scratch files. Update the pull request, leave it a draft, and ask the owner to measure it.
 
 ---
 
-## After the merge, for the owner
+## Before the merge: the owner measures it
 
-1. Release, deploy, then run ingest once. It rebuilds both directives, and the log must show no warning about a table.
-2. Run `make eval` against the run from just before this change. The comparison will say that the corpus changed. `notify-well-test-sour` must not answer 0.5 km.
+Run from the laptop, on this branch. Nothing here opens the live database: its Postgres is never forwarded. The gateway is the live one, so `make eval` costs about $0.06.
+
+| Terminal | Points at | Used for |
+| --- | --- | --- |
+| **A, gateway** | The cluster's LiteLLM, on port 4000. No database | The port-forward only |
+| **B, test database** | The local container, on port **55432** | Everything else |
+
+Close any terminal that has the live `DATABASE_URL`, and stop any port-forward of `svc/postgres`. Open both terminals new.
+
+**1. Terminal A: forward the gateway,** and leave it running.
+
+```bash
+kubectl -n directive-copilot port-forward svc/litellm 4000:4000
+```
+
+**2. Terminal B: start the test database.** Run it in the repository.
+
+```bash
+git fetch && git switch feat/split-tables && git pull
+git status --short        # expected: nothing, or the run counts as uncommitted
+docker run -d --name split-tables-db -p 127.0.0.1:55432:5432 \
+  -e POSTGRES_USER=copilot -e POSTGRES_PASSWORD=copilot \
+  -e POSTGRES_DB=copilot pgvector/pgvector:pg16
+export DATABASE_URL=postgresql+psycopg://copilot:copilot@127.0.0.1:55432/copilot
+export LLM_BASE_URL=http://127.0.0.1:4000
+read -rs LLM_API_KEY && export LLM_API_KEY    # paste the gateway key, then Enter
+```
+
+**3. Terminal B: check where it points.** Go on only if it prints `test database`.
+
+```bash
+case "$DATABASE_URL" in *@127.0.0.1:55432/*) echo "test database";; *) echo STOP;; esac
+```
+
+**4. Terminal B: migrate, then ingest both PDFs** through the gateway's `embed` alias, with the homelab's settings.
+
+```bash
+uv run python -m copilot.migrate    # if refused, the database is still starting
+LLM_PROVIDER=openai_compatible EMBED_MODEL=embed \
+  EMBED_MODEL_NAME=nomic-embed-text:v1.5 EMBED_DIM=768 \
+  EMBED_DOC_PREFIX='search_document: ' EMBED_QUERY_PREFIX='search_query: ' \
+  uv run python -m copilot.ingest
+```
+
+Expected: `directive 017 ingested` and `directive 060 ingested`, with the chunk counts from Task 2 Step 6, and no warning ending in `(left as it was)`.
+
+**5. Terminal B: run the evals** against the run that has #54's outcome in it. If #54 merged, that is its own eval run. If it was dropped, it is `evals/results/baseline-1.json`.
+
+```bash
+BEFORE=evals/results/<file>.json
+make eval AGAINST=$BEFORE
+```
+
+Expected: warnings that the stored chunks of 017 and 060 differ, with `normalizer_version` 1 before and 2 after. No other model or setting may differ.
+
+**6. Terminal B: read the answers about the sour well test.**
+
+```bash
+AFTER=evals/results/<new file>.json
+jq -r '.attempts[] | select(.slug == "notify-well-test-sour") | "\(.outcome): \(.answer)"' $AFTER
+```
+
+**7. Judge it** by [ADR 0023](../../decisions/0023-when-an-eval-result-justifies-a-change.md). If #54 became the new baseline, use the limits worked out for it, not 27 and 11.
+
+- [ ] No answer to `notify-well-test-sour` says 0.5 km.
+- [ ] Every case that lost a search hit is named and explained.
+- [ ] Answers passed are not in the "worse" range.
+- [ ] Refusals are 24 of 24 and off-topic 9 of 9.
+- [ ] Search hits went up, or answers passed reached the "better" range.
+
+If one fails, do not merge. Put the result in the pull request and decide there.
+
+**8. Terminal B: clean up,** then close both terminals.
+
+```bash
+docker rm -f -v split-tables-db
+```
+
+## Only then: merge, release, ingest into the live database
+
+1. Add the result to the pull request, mark it ready and merge it.
+2. Release, and deploy with the homelab version bump.
+3. Run ingest once, as a Job in the cluster: "Ingest the directives" in the homelab's `docs/runbooks/checks.md`. Never run it from terminal B. Expected: the same chunk counts as in step 4, and no warning about a table.
+
+Between 2 and 3 the app runs on the old chunks, which still works.

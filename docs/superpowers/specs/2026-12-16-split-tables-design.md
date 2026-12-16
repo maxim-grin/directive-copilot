@@ -142,9 +142,13 @@ Directive 060 has no lines between rows, so lines alone cannot find its groups.
   The trial predicts that it is empty for both directives.
 - On the real PDFs: every field name of table 11.3 is in the same chunk as the
   start and the end of its instruction.
-- `make eval`, compared with the run from just before this change. The comparison
-  will say the corpus changed, which is expected. `notify-well-test-sour` must not
-  answer 0.5 km.
+- Every section and phrase in `evals/cases.yaml` is still found in the new chunks, by
+  the evals' own check. The cases are frozen: if one goes missing, the work stops and
+  the owner decides.
+- Before merging, the owner runs `make eval` on both directives ingested into a local
+  test database, against the run with keyword ranking's outcome in it. The comparison
+  will say the corpus changed, which is expected. ADR 0023 decides, and
+  `notify-well-test-sour` must not answer 0.5 km.
 
 This does not promise that both notification questions pass: search must still
 return the chunk with the table. Keyword ranking is measured first for that reason.
