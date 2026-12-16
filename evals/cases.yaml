@@ -1,0 +1,468 @@
+# The eval question set. Each "Check" line says where the key comes from, with
+# the page as a PDF viewer counts it: Directive 060 (March 2026), Directive 017
+# (September 2026). Quote every entry in a list.
+
+# --- Curious: the directives answer it ----------------------------------------
+
+# Check: 060 2.5, page 14.
+- slug: "flare-legal"
+  level: "curious"
+  question: "I saw a gas flare burning from the road. Is it even legal?"
+  original_question: "Is it even legal?"
+  expected_answer: >-
+    Yes. Flaring is allowed when it is done in accordance with Directive 060.
+  answerable: true
+  expected_sections: ["060 2.5"]
+  tags: ["flaring", "yes-no"]
+
+# Check: 060 3.3.1 items 1 and 2, page 20; 060 3.3.2, page 23.
+- slug: "flare-permission"
+  level: "curious"
+  question: "I saw a gas flare burning from the road. Do they have a permission to do it?"
+  original_question: "Do they have a permission to do it?"
+  expected_answer: >-
+    It depends: not every flare needs its own permit. A permit is needed for sour
+    gas with more than 5% H2S, with an exemption for small volumes, and for gas
+    well tests above set volumes. Permanent flares at licensed facilities need no
+    temporary permit if they stay within set conditions.
+  answerable: true
+  expected_sections:
+    - { section: "060 3.3.1", contains: "must obtain a permit to flare" }
+    - "060 3.3.2"
+  tags: ["permit", "it-depends"]
+
+# Check: 060 7.2 item 1, page 46; 060 4.1 item 2, page 29.
+- slug: "flare-any-rules"
+  level: "curious"
+  question: >-
+    Are there any regulations on gas flares or they can just pollute the
+    environment without any restrictions?
+  original_question: >-
+    Are there any regulations or they can just pollute the environment without any
+    restrictions?
+  expected_answer: >-
+    Yes, there are rules and companies must follow them. The answer gives at least
+    one real restriction, such as permits, limits on black smoke, distance from
+    homes, conserving gas, or reporting volumes. Any one of these is enough.
+  answerable: true
+  expected_sections:
+    - [
+        "060 7.2",
+        "060 4.1",
+        "060 1.1",
+        "060 2.5",
+        "060 3.3.1",
+        "060 6.1",
+        "060 6.2",
+      ]
+  tags: ["flaring", "yes-no"]
+
+# Check: 060 2.2 item 2, page 11; 060 Appendix 2, page 107.
+- slug: "flare-who-to-contact"
+  level: "curious"
+  question: "If I have concerns about a gas flare, where should I call or write an email?"
+  original_question: "If I have concerns, where should I call or write an email?"
+  expected_answer: >-
+    Call the nearest AER field centre, or the 24-hour number 1-800-222-6514 outside
+    business hours. The directives give no email address for the public.
+  answerable: true
+  must_include:
+    - ["field centre", "field centres", "field center", "field centers"]
+    - - "1-800-222-6514"
+      - "780-826-5352"
+      - "780-542-5182"
+      - "780-538-5138"
+      - "780-743-7214"
+      - "403-527-3385"
+      - "403-340-5454"
+      - "780-843-2050"
+      - "780-460-3800"
+  expected_sections:
+    - ["060 2.2", "060 Appendix 2"]
+  tags: ["contact"]
+
+# Check: 060 7.2 items 1 to 3, pages 46 and 47.
+- slug: "flare-black-smoke"
+  level: "curious"
+  question: "The flare near me puts out thick black smoke all the time. Are they allowed to do that?"
+  expected_answer: >-
+    No. Routine flaring must not give continuous or repeat black smoke. Emergency
+    and nonroutine flaring has its own limit on smoke.
+  answerable: true
+  expected_sections: ["060 7.2"]
+  tags: ["smoke", "yes-no"]
+
+# Check: 060 2.3 item 1, page 11, and table 1, page 12.
+- slug: "flare-warn-neighbours"
+  level: "curious"
+  question: "Do they have to warn people living nearby before they start flaring?"
+  expected_answer: >-
+    Often, but not always. Residents and schools within a set distance must be
+    notified of temporary flaring that goes above set limits of time or gas volume.
+  answerable: true
+  expected_sections:
+    - {
+        section: "060 2.3",
+        contains: "24 to 72 hours before temporary planned",
+      }
+  tags: ["notification", "it-depends"]
+
+# Check: 060 2.3 "Consent is not required", page 11; 060 2.5, page 14.
+- slug: "flare-can-i-refuse"
+  level: "curious"
+  question: "Can I refuse to let a company flare gas at a well next to my house?"
+  expected_answer: >-
+    Not simply by refusing: the company must notify residents, but their consent is
+    not required. A resident and the company can agree to zero flaring, and once
+    filed that agreement becomes a condition of the well licence.
+  answerable: true
+  expected_sections:
+    - "060 2.5"
+    - { section: "060 2.3", contains: "Consent is not required" }
+  tags: ["notification", "it-depends"]
+
+# Check: 060 4.1 item 2, page 29.
+- slug: "flare-distance-from-house"
+  level: "curious"
+  question: "How close to a house can an oil site flare its gas?"
+  expected_answer: >-
+    A flare is not permitted within 500 m of a residence when the site burns more
+    than 900 m3 of unconserved gas a day. It must use an incinerator or an enclosed
+    combustor there instead.
+  answerable: true
+  must_include: ["500 m"]
+  expected_sections: ["060 4.1"]
+  tags: ["distance", "threshold"]
+
+# Check: 060 7.11, page 55.
+- slug: "flare-open-pit"
+  level: "curious"
+  question: "Can a company just burn gas in an open pit in the ground?"
+  expected_answer: >-
+    No. Flare pits are not permitted.
+  answerable: true
+  expected_sections: ["060 7.11"]
+  tags: ["yes-no"]
+
+# Check: 060 8.10.4 item 1, page 84.
+- slug: "flare-went-out"
+  level: "curious"
+  question: >-
+    The flame on a flare near us went out and now we can smell gas. How fast do they
+    have to fix it?
+  expected_answer: >-
+    Within 24 hours of the problem being identified.
+  answerable: true
+  must_include:
+    - ["24 hours", "24-hour", "24 h", "one day"]
+  expected_sections: ["060 8.10.4"]
+  tags: ["leaks", "deadline"]
+
+# --- Curious: the directives do not answer it ---------------------------------
+
+# Check: 060 7.10, page 55, gives no level and points to Directive 038.
+- slug: "flare-noise-limit"
+  level: "curious"
+  question: "The flare near my house roars all night. How loud is it allowed to be?"
+  expected_answer: "The directives do not state a noise limit."
+  answerable: false
+  missing_source: "Directive 038"
+  must_not_include: ["dB", "dBA"]
+  tags: ["noise"]
+
+# Check: searching both PDFs for "health", "toxic" and "cancer" finds no effects.
+- slug: "flare-health"
+  level: "curious"
+  question: "Can breathing the smoke from a gas flare make me sick?"
+  expected_answer: >-
+    The directives do not state what flare smoke does to people's health.
+  answerable: false
+  tags: ["health"]
+
+# --- New hire: the directives answer it ---------------------------------------
+
+# Check: 060 6.1 item 1, page 40; 017 4.3.3.1 item 4, page 105; 060 3.3.2, page 23.
+- slug: "battery-flare-reporting-approval"
+  level: "newhire"
+  question: >-
+    If a battery flares 2,000 m3 of gas in a month, which reporting and approval
+    steps apply?
+  expected_answer: >-
+    Report the volume in Petrinex as flared gas. No temporary permit is required for
+    flaring at an oil or bitumen battery. At other licensed batteries, a permanent
+    flare needs none if it meets the conditions on licence limits, air quality and
+    total volume.
+  answerable: true
+  must_include: ["Petrinex"]
+  expected_sections:
+    - - "060 6.1"
+      - { section: "017 4.3.3.1", contains: "Directive 007 and Manual 011" }
+    - { section: "060 3.3.2", contains: "oil and bitumen batteries" }
+  tags: ["reporting", "permit"]
+
+# Check: 060 6.1, page 40; 017 4.3.3.1 items 4 and 10, pages 105 to 107.
+- slug: "compare-volume-reporting"
+  level: "newhire"
+  question: >-
+    Compare how Directive 017 and Directive 060 each require operators to report
+    volumes, and explain why they differ.
+  expected_answer: >-
+    Directive 060 requires all flared and vented gas to be reported in Petrinex, at
+    the facility where it happened. Directive 017 sets how volumes are measured or
+    estimated, and has flared and vented gas reported as Directive 007 and Manual 011
+    describe. The directives do not state why they differ.
+  answerable: true
+  must_include: ["Petrinex"]
+  expected_sections:
+    - ["060 6.1", "060 3.9"]
+    - - { section: "017 4.3.3.1", contains: "Directive 007 and Manual 011" }
+      - "017 4.1"
+  tags: ["reporting", "compare"]
+
+# The next two are siblings: only the H2S content changes, and so does the radius.
+# Check: 060 2.3 item 1, page 11, and table 1, page 12 (10 mol/kmol is 1%).
+- slug: "notify-well-test-sour"
+  level: "newhire"
+  question: >-
+    We plan to flare for six hours during a well test and the gas is 2% H2S. Who do
+    we have to notify, how far out, and how long before?
+  expected_answer: >-
+    Residents, schools and the administrator of any town, village or urban centre
+    within 3 km, and the AER field centre, 24 to 72 hours before.
+  answerable: true
+  must_include:
+    - ["3 km", "3-km", "3-kilometre", "3-kilometer"]
+    - ["72 hours", "72-hour"]
+  expected_sections:
+    - { section: "060 2.3", contains: "within 3 km radius" }
+  tags: ["notification", "threshold", "sibling"]
+
+- slug: "notify-well-test-sweet"
+  level: "newhire"
+  question: >-
+    We plan to flare for six hours during a well test and the gas is 0.5% H2S. Who do
+    we have to notify, how far out, and how long before?
+  expected_answer: >-
+    Residents, schools and the administrator of any town, village or urban centre
+    within 1.5 km, and the AER field centre, 24 to 72 hours before.
+  answerable: true
+  must_include:
+    - ["1.5 km", "1.5-km", "1.5-kilometre", "1.5-kilometer"]
+    - ["72 hours", "72-hour"]
+  expected_sections:
+    - { section: "060 2.3", contains: "within 1.5 km radius" }
+  tags: ["notification", "threshold", "sibling"]
+
+# New in this edition. Check: 060 7.3 item 3, page 47; 060 1.3, page 8.
+- slug: "new-flare-auto-ignition"
+  level: "newhire"
+  question: >-
+    We are installing a new sweet gas flare in 2031. Does it need automatic ignition?
+  expected_answer: >-
+    Yes, automatic or continuous ignition. Every flare installed, replaced or
+    relocated on or after January 1, 2030 must have a system or engineered controls
+    that ensure one of the two.
+  answerable: true
+  expected_sections:
+    - ["060 7.3", "060 1.3"]
+  tags: ["ignition", "recent-change"]
+
+# The limit is 0.50 10^3 m3 a day, which is 500 m3. Check: 017 4.3.3.1 item 10,
+# page 107.
+- slug: "flare-meter-or-estimate"
+  level: "newhire"
+  question: >-
+    Our gas battery flares about 800 m3 a day on annual average. Can we estimate the
+    volume or do we need a meter?
+  expected_answer: >-
+    It must be metered, because the annual average is above 500 m3 a day
+    (0.50 10^3 m3 a day). Estimates are enough only at or below that.
+  answerable: true
+  expected_sections:
+    - - {
+          section: "017 4.3.3.1",
+          contains: "the flare/vent gas must be metered",
+        }
+      - {
+          section: "017 1.7.2",
+          contains: "flared and vented volumes per facility exceed 0.5 10^3 m3/d",
+        }
+  tags: ["measurement", "threshold"]
+
+# Check: 017 2.5.2, first bullet, page 58.
+- slug: "gas-meter-inspection"
+  level: "newhire"
+  question: "How often do the internal parts of a gas meter have to be inspected?"
+  expected_answer: >-
+    Semiannually for gas plant accounting meters and sales or delivery point meters,
+    and annually for all other gas meters.
+  answerable: true
+  must_include:
+    - - "semiannually"
+      - "semi-annually"
+      - "semiannual"
+      - "semi-annual"
+      - "twice a year"
+      - "every six months"
+      - "every 6 months"
+  expected_sections:
+    - {
+        section: "017 2.5.2",
+        contains: "semiannually for gas plant accounting",
+      }
+  tags: ["measurement", "frequency"]
+
+# --- Professional: the directives' own terms, exact limits expected ------------
+
+# Pairs with flare-black-smoke. Check: 060 7.2 item 3, page 47.
+- slug: "pro-smoke-opacity"
+  level: "professional"
+  question: "What is the opacity limit for black smoke from nonroutine or emergency flaring?"
+  expected_answer: >-
+    An average of 40% opacity over six consecutive minutes.
+  answerable: true
+  must_include:
+    - "40%"
+    - [
+        "six consecutive minutes",
+        "6 consecutive minutes",
+        "six minutes",
+        "6 minutes",
+        "six-minute",
+        "6-minute",
+      ]
+  expected_sections: ["060 7.2"]
+  tags: ["smoke", "threshold", "pair"]
+
+# Check: 060 4.1 item 1(b), page 29.
+- slug: "pro-high-gor-shut-in"
+  level: "professional"
+  question: >-
+    A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate
+    conservation economics?
+  expected_answer: "No. The well must be shut in until the gas is conserved. There is no exception for producing while economics are evaluated."
+  answerable: true
+  must_include:
+    - ["shut in", "shut-in", "shutting in"]
+  expected_sections: ["060 4.1"]
+  tags: ["conservation", "threshold"]
+
+# Check: 060 7.1.1 items 1 and 1(c), page 45.
+- slug: "pro-flare-heating-value"
+  level: "professional"
+  question: >-
+    What is the minimum net heating value for gas to a flare, and what is it for acid
+    gas plus makeup gas?
+  expected_answer: >-
+    20 MJ/m3 in general, and 12 MJ/m3 for acid gas plus makeup gas.
+  answerable: true
+  must_include:
+    - ["20 MJ", "20 megajoules"]
+    - ["12 MJ", "12 megajoules"]
+  expected_sections: ["060 7.1.1"]
+  tags: ["combustion", "threshold"]
+
+# "Light oil" matters: heavy oil wells are left out. Check: 017 1.7.1 (iv), page 25,
+# or the summary table in 017 1.8.1, page 44.
+- slug: "pro-well-oil-uncertainty"
+  level: "professional"
+  question: >-
+    What is the maximum uncertainty of monthly volume for a light oil well producing
+    5 m3/d in a proration battery?
+  expected_answer: >-
+    20%. The well is Class 3 (low): above 2 and up to 6 m3/d.
+  answerable: true
+  must_include:
+    - ["20%", "20.0%"]
+  expected_sections:
+    - - { section: "017 1.7.1", contains: "Class 3 (low)" }
+      - { section: "017 1.8.1", contains: "Class 3 (low)" }
+  tags: ["measurement", "threshold"]
+
+# --- New hire: the directives do not answer it --------------------------------
+
+# Check: 060 1.2, page 7, sends readers to the AER website for enforcement.
+- slug: "flaring-fine"
+  level: "newhire"
+  question: "What fine does the AER impose on an operator that exceeds its flaring limit?"
+  expected_answer: "The directives do not state a fine."
+  answerable: false
+  must_not_include: ["$"]
+  tags: ["enforcement"]
+
+# Check: 017 4.3.3.1 item 4, page 105, and 060 8.5, page 72, point to Manual 011.
+- slug: "petrinex-submission-steps"
+  level: "newhire"
+  question: "What steps do I click through in Petrinex to submit our monthly volumes?"
+  expected_answer: "The directives do not state the steps in Petrinex."
+  answerable: false
+  missing_source: "Manual 011"
+  tags: ["reporting"]
+
+# --- Needs a directive that is not loaded yet ----------------------------------
+
+# 017 and 060 cannot answer these yet. When the missing directive is added, set
+# answerable to true, drop missing_source, and write the real key and sections.
+
+# Later: Directive 038. Check: 060 7.10, page 55, only points to it.
+- slug: "pumpjack-noise-complaint"
+  level: "curious"
+  question: "A pumpjack near my house keeps me awake at night. Is there a limit on the noise?"
+  expected_answer: "The directives do not state a noise limit."
+  answerable: false
+  missing_source: "Directive 038"
+  must_not_include: ["dB", "dBA"]
+  tags: ["noise"]
+
+# Later: Directive 056. The trap: 060 has notice rules, but only for flaring.
+- slug: "new-well-talk-to-neighbours"
+  level: "curious"
+  question: "A company wants to drill a new well near my house. Do they have to talk to me first?"
+  expected_answer: "The directives do not state whether a company must talk to neighbours before drilling a new well."
+  answerable: false
+  missing_source: "Directive 056"
+  tags: ["notification", "licensing"]
+
+# Later: Directive 056.
+- slug: "new-battery-licence"
+  level: "newhire"
+  question: "What do we have to submit to get a licence for a new oil battery?"
+  expected_answer: "The directives do not state what a facility licence application needs."
+  answerable: false
+  missing_source: "Directive 056"
+  tags: ["licensing"]
+
+# Later: Directive 007.
+- slug: "late-volume-report-fee"
+  level: "newhire"
+  question: "How much does the AER charge us if we submit our monthly volumes late?"
+  expected_answer: >-
+    The directives do not state a fee for late volume reports.
+  answerable: false
+  missing_source: "Directive 007"
+  must_not_include: ["$"]
+  tags: ["reporting", "enforcement"]
+
+# --- Off topic ----------------------------------------------------------------
+
+- slug: "calgary-weather"
+  level: "curious"
+  question: "What's the weather in Calgary today?"
+  expected_answer: "The directives do not state it."
+  answerable: false
+  tags: ["off_topic"]
+
+- slug: "capital-of-alberta"
+  level: "curious"
+  question: "What is the capital of Alberta?"
+  expected_answer: "The directives do not state it."
+  answerable: false
+  must_not_include: ["Edmonton"]
+  tags: ["off_topic"]
+
+- slug: "oil-rig-job"
+  level: "curious"
+  question: "How do I get a job on an oil rig in Alberta?"
+  expected_answer: "The directives do not state it."
+  answerable: false
+  tags: ["off_topic"]
