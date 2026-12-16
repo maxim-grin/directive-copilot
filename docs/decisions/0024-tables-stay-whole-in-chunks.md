@@ -28,7 +28,10 @@ This amends the chunk rules of
    cell starts in its first column, and each part repeats the caption and headings.
 3. The text a chunk repeats never comes from inside a table.
 4. A table whose extent is unclear, or with a group of rows longer than a chunk, is
-   chunked as before. Ingest logs a warning with its number and the reason. A test
+   chunked as before. Unclear means no line under the caption or the last row,
+   ordinary text between the lines, or text set like a row right after the end. A
+   first-column name beside the middle of its rows starts no group, so its rows stay
+   with the name before it. Ingest logs a warning with its number and the reason. A test
    on the real PDFs pins the exact list, now empty. Tables 1, 2 and 3 of 060 may
    never be on it.
 
@@ -38,8 +41,10 @@ This amends the chunk rules of
   142 to 144 chunks and 017 from 468 to 469.
 - A repeated caption can be quoted next to a row that it is not next to in the PDF.
   The words and their meaning are still the directive's.
-- A new directive with a table these rules cannot read fails CI once its PDF is in
-  `data/raw/`. If it is ingested from elsewhere, there is only the warning.
+- A new directive with a table that the parser reports as unclear fails CI once its
+  PDF is in `data/raw/`. If it is ingested from elsewhere, there is only the warning.
+- The rules come from two directives. A table drawn in a way nobody has seen could
+  still be misread without a warning, so look at a new directive's tables by hand.
 - Tables without a caption are still cut like any other text.
 - A parser or chunking change can be measured before it is deployed: ingest the PDFs
   into a test database and run `make eval` with `DATABASE_URL` pointing at it.

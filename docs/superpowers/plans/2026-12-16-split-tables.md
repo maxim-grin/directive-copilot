@@ -226,9 +226,9 @@ LLM_PROVIDER=openai_compatible EMBED_MODEL=embed \
   uv run python -m copilot.ingest
 ```
 
-Expected: `directive 017 ingested` and `directive 060 ingested`, with the chunk counts from Task 2 Step 6, and no warning ending in `(left as it was)`.
+Expected: `directive 017 ingested` and `directive 060 ingested`, with 469 and 144 chunks, and no warning ending in `(left as it was)`.
 
-**5. Terminal B: run the evals** against the run that has #54's outcome in it. If #54 merged, that is its own eval run. If it was dropped, it is `evals/results/baseline-1.json`.
+**5. Terminal B: run the evals** against #54's own eval run, since #54 merged.
 
 ```bash
 BEFORE=evals/results/<file>.json

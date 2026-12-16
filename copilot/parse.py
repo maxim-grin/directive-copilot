@@ -52,9 +52,11 @@ NUMBER_GAP = 20
 WRAP_PITCH = 1.7
 # A list item's wrapped lines start this far right of its marker, at most.
 HANGING_INDENT = 40
-# A table's caption, set in bold above the table's first line.
+# A table's caption is bold, ends this close above the table's first line, and starts
+# this close to its left edge, on either side.
 CAPTION = re.compile(r"Table ([A-Z]?\d+(?:\.\d+)?)\b")
 CAPTION_GAP = 25
+CAPTION_SHIFT = 10
 # A drawn line is thinner than this, and pieces this close together are one line.
 LINE_HEIGHT = 2
 # A table's lines share their left and right edge, to this many points. Underlined
@@ -294,7 +296,6 @@ def _rules(page: LTPage) -> list[_Rule]:
         (page.height - curve.y1, curve.x0, curve.x1)
         for curve in _curves(page)
         if curve.height < LINE_HEIGHT < curve.width
-        and MARGIN <= page.height - curve.y1 <= page.height - MARGIN
     )
     # A table draws one piece per column.
     rows: list[list[tuple[float, float, float]]] = []
@@ -581,71 +582,101 @@ class _Tables:
         first = self._first_rule(caption)
         if first is None:
             raise _Unread("no line under its caption")
-        grid = self._grid(caption.page, first)
-        under_heads = self._under_headings(caption.page, grid)
-        last_page, last, last_heads = caption.page, grid[-1].top, under_heads
-        while not self._next_caption(last_page, last) and (
-            more := self._continued(last_page + 1, first)
+        page = caption.page
+        grids = {page: self._grid(page, first)}
+        while not self._next_break(page, grids[page][-1].top, first) and (
+            more := self._continued(page + 1, first)
         ):
-            last_page, last = last_page + 1, more[-1].top
-            last_heads = self._under_headings(last_page, more)
+            page += 1
+            grids[page] = more
+        under_heads = self._under_headings(caption.page, grids[caption.page])
+        last = grids[page][-1].top
 
-        top, body, bottom = (
-            (caption.page, first.top - SAME_ROW),
-            (caption.page, under_heads - SAME_ROW),
-            (last_page, last - SAME_ROW),
-        )
         places = [(p[0].page, p[0].top) for p in paragraphs]
 
-        def skip(index: int, until: tuple[int, float]) -> int:
+        def skip(index: int, page: int, top: float) -> int:
             """Return the first paragraph from ``index`` on that is not above."""
+            until = (page, top - SAME_ROW)
             return next(
                 i for i in count(index) if i == len(places) or places[i] >= until
             )
 
-        headings = skip(start + 1, top)
-        rows = skip(headings, body)
-        notes = skip(rows, bottom)
+        headings = skip(start + 1, caption.page, first.top)
+        rows = skip(headings, caption.page, under_heads)
+        notes = skip(rows, page, last)
         # Its last line can be one under repeated headings, the rows still to come.
-        if last <= last_heads or notes == rows:
+        if last <= self._under_headings(page, grids[page]) or notes == rows:
             raise _Unread("no line closes it")
+        body = [line for paragraph in paragraphs[rows:notes] for line in paragraph]
+        # All text in the tables is Arial, so this is a paragraph between two tables.
+        if any("Times" in line.font for line in body):
+            raise _Unread("ordinary text between its lines")
+        if notes < len(paragraphs) and _is_row(paragraphs[notes][0], body[-1], first):
+            raise _Unread("rows may follow its last line")
         end = notes
-        while end < len(paragraphs) and _is_note(paragraphs[end][0], last_page):
+        while end < len(paragraphs) and _is_note(paragraphs[end][0], page):
             end += 1
+        named = {line.text for p in paragraphs[headings:rows] for line in p}
         return Table(
             number=number,
             start=start,
             headings=headings,
-            rows=_groups(paragraphs, headings, rows, notes, first.column),
+            rows=(rows, *_later_groups(paragraphs, range(rows, notes), named, grids)),
             notes=notes,
             end=end,
         )
 
     def _first_rule(self, caption: _Line) -> _Rule | None:
         """Return the line drawn right under ``caption``, if there is one."""
-        return next(
-            (
-                rule
-                for rule in self._rules[caption.page]
-                if 0 < rule.top - caption.top <= CAPTION_GAP
-            ),
-            None,
-        )
+        rules = self._rules[caption.page]
+        rule = next((rule for rule in rules if rule.top > caption.top), None)
+        if rule is None or abs(caption.x0 - rule.x0) > CAPTION_SHIFT:
+            return None
+        bottom = caption.top
+        for line in sorted(self._pages[caption.page], key=lambda line: line.top):
+            if (
+                "Bold" in line.font
+                and bottom < line.top < rule.top
+                and line.top - bottom <= TITLE_LEADING
+            ):
+                bottom = line.top
+        return rule if rule.top - bottom <= CAPTION_GAP else None
 
-    def _next_caption(self, page: int, below: float) -> float | None:
-        """Return the top of the first table caption lower than ``below``."""
+    def _next_break(self, page: int, below: float, first: _Rule) -> float | None:
+        """Return the top of the first caption or heading lower than ``below``.
+
+        No table goes past one. ``first`` is the first line of the table above.
+        """
+        lines = self._pages.get(page, [])
+
+        def is_caption(line: _Line) -> bool:
+            """Whether ``line`` is a caption, even of a table without lines."""
+            return (
+                _caption(line) is not None
+                and (
+                    abs(line.x0 - first.x0) <= CAPTION_SHIFT
+                    or self._first_rule(line) is not None
+                )
+                # A bold cell has the rest of its row beside it.
+                and all(
+                    "Bold" in other.font
+                    for other in lines
+                    if abs(other.top - line.top) <= SAME_ROW
+                )
+            )
+
         return min(
             (
                 line.top
-                for line in self._pages.get(page, [])
-                if line.top > below and _caption(line) and self._first_rule(line)
+                for line in lines
+                if line.top > below and (is_caption(line) or _heading(line))
             ),
             default=None,
         )
 
     def _grid(self, page: int, first: _Rule) -> list[_Rule]:
-        """Return the table's lines on ``page``, from ``first`` to the next caption."""
-        end = self._next_caption(page, first.top) or float("inf")
+        """Return the table's lines on ``page``, from ``first`` to the next break."""
+        end = self._next_break(page, first.top, first) or float("inf")
         return [
             rule
             for rule in self._rules.get(page, [])
@@ -694,31 +725,71 @@ def _is_note(line: _Line, page: int) -> bool:
     return line.page == page and "Arial" in line.font and line.size <= NOTE_SIZE
 
 
-def _groups(
-    paragraphs: list[list[_Line]], headings: int, rows: int, notes: int, column: float
-) -> tuple[int, ...]:
-    """Return where each group of rows starts, the first one at ``rows``.
+def _is_row(line: _Line, last: _Line, first: _Rule) -> bool:
+    """Whether ``line``, found under a table, is set like its ``last`` line.
 
-    A group starts at a new cell in the first column, which ends at ``column``.
+    ``first`` is the table's first line. Cells are indented from its left edge, and
+    captions, footnotes and ordinary text are not.
     """
-    named = {line.text for p in paragraphs[headings:rows] for line in p}
-    page = paragraphs[headings][0].page
-    starts: list[int] = []
+    return (
+        "Arial" in line.font
+        and abs(line.size - last.size) < 0.5
+        and line.x0 > first.x0 + SAME_EDGE
+        and line.page <= last.page + 1
+        and not _caption(line)
+    )
+
+
+def _later_groups(
+    paragraphs: list[list[_Line]],
+    body: range,
+    named: set[str],
+    grids: dict[int, list[_Rule]],
+) -> Iterator[int]:
+    """Yield where each group of rows after the first one starts.
+
+    A group starts at a new cell in the first column. ``body`` holds the positions of
+    the rows, ``named`` the column headings, and ``grids`` each page's lines.
+    """
+    column = min(rule.column for grid in grids.values() for rule in grid)
+    lines = [(index, line) for index in body for line in paragraphs[index]]
+    # Lines drawn in one piece do not show where the first column ends.
+    if column > min(rule.x1 for grid in grids.values() for rule in grid) - SAME_EDGE:
+        return
     previous: _Line | None = None
-    for index in range(rows, notes):
-        for line in paragraphs[index]:
-            repeated = line.page > page and line.text in named
-            if line.x0 >= column - SAME_EDGE or repeated:
-                continue
-            if (
-                previous is None
-                or line.page != previous.page
-                or line.top - previous.top > WRAP_PITCH * line.size
-            ):
-                starts.append(index)
-            previous = line
-    # Text before the first cell, such as repeated headings, belongs to its group.
-    return tuple(dict.fromkeys([rows, *starts[1:]]))
+    started = body.start
+    for index, line in lines:
+        repeated = line.page > min(grids) and line.text in named
+        if line.x0 >= column - SAME_EDGE or repeated:
+            continue
+        name, previous = previous, line
+        if name is None:
+            continue
+        moved = line.page != name.page
+        if not moved and line.top - name.top <= WRAP_PITCH * line.size:
+            continue
+        above = max(
+            (
+                other.top
+                for _, other in lines
+                if other.page == line.page and other.top < line.top - SAME_ROW
+            ),
+            default=0.0,
+        )
+        between = [
+            rule.top
+            for rule in grids[line.page]
+            if (moved or rule.top > name.top) and rule.top < line.top + SAME_ROW
+        ]
+        # A name set beside the middle of its rows has some of them above it. They
+        # cannot be told from the rows of the name before, so the two stay together.
+        if above > max(between, default=0.0) and (
+            between or line.top - above <= WRAP_PITCH * line.size
+        ):
+            continue
+        if index > started:
+            started = index
+            yield index
 
 
 def _sections(

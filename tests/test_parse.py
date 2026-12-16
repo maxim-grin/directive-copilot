@@ -679,6 +679,176 @@ def test_an_unclear_table_is_named_with_the_reason(tmp_path: Path) -> None:
     )
 
 
+def test_rows_above_a_centred_name_are_not_cut_from_it(tmp_path: Path) -> None:
+    page: list[Text | Rule] = [*INTRO, *caption(160, "Table 1. Notice"), *head(170)]
+    y = 210
+    for name in ("Planned", "Emergency", "Nonroutine"):
+        for cell in range(4):
+            page += row(y, name if cell == 2 else "", f"{name}-{cell}")
+            y += 20
+        page += line(y - 12)
+    [section] = parse_pdf(build(tmp_path, page)).sections
+    assert [t.rows for t in section.tables] == [(3,)]
+
+
+def test_names_at_the_top_of_their_rows_start_groups_between_lines(
+    tmp_path: Path,
+) -> None:
+    page: list[Text | Rule] = [*INTRO, *caption(160, "Table 1. Notice"), *head(170)]
+    y = 210
+    for name in ("Planned", "Emergency"):
+        for cell in range(3):
+            page += row(y, name if cell == 0 else "", f"{name}-{cell}")
+            y += 20
+        page += line(y - 12)
+    [section] = parse_pdf(build(tmp_path, page)).sections
+    assert [t.rows for t in section.tables] == [(3, 7)]
+
+
+def test_a_table_drawn_with_whole_lines_is_one_group(tmp_path: Path) -> None:
+    page: list[Text | Rule] = [
+        *INTRO,
+        *caption(160, "Table 1. Notice"),
+        Rule(99, 540, 170),
+        *row(185, "Case", "Notice", "Arial-Bold"),
+        Rule(99, 540, 195),
+        *row(210, "Planned", "24 hours"),
+        *row(230, "", "72 hours"),
+        *row(250, "Emergency", "At once"),
+        Rule(99, 540, 260),
+    ]
+    [section] = parse_pdf(build(tmp_path, page)).sections
+    assert [t.rows for t in section.tables] == [(3,)]
+
+
+LONG_CAPTION = [
+    *caption(250, "Table 2. Notice for emergencies at"),
+    Text(99, 261, "facilities that burn gas and at", "Arial-Bold", 9),
+    Text(99, 272, "every other site", "Arial-Bold", 9),
+]
+
+
+def test_a_caption_of_three_lines_ends_the_table_before_it(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        *caption(130, "Table 1. One"),
+        *head(140),
+        *row(180, "A", "B"),
+        *line(190),
+        Text(99, 220, "Ordinary paragraph."),
+        *LONG_CAPTION,
+        *head(282),
+        *row(322, "C", "D"),
+        *line(332),
+    ]
+    [section] = parse_pdf(build(tmp_path, page)).sections
+    one, two = section.tables
+    assert section.boxes[one.end] == "Ordinary paragraph."
+    assert section.boxes[two.start].startswith("Table 2. Notice")
+    assert section.unread_tables == ()
+
+
+def test_a_caption_without_a_line_ends_the_table_before_it(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        *caption(130, "Table 1. One"),
+        *head(140),
+        *row(180, "A", "B"),
+        *line(190),
+        *caption(220, "Table 2. Two"),
+        *row(260, "C", "D"),
+        *line(270),
+    ]
+    [section] = parse_pdf(build(tmp_path, page)).sections
+    [one] = section.tables
+    assert section.boxes[one.end] == "Table 2. Two"
+    assert section.unread_tables == (("2", "no line under its caption"),)
+
+
+def test_a_bold_cell_that_names_a_table_does_not_end_its_own(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        *caption(130, "Table 1. One"),
+        *head(140),
+        Text(105, 180, "Table 5 sites", "Arial-Bold", 9),
+        Text(250, 180, "Yearly", "Arial", 9),
+        *line(190),
+        *row(205, "Others", "Never"),
+        *line(215),
+    ]
+    [section] = parse_pdf(build(tmp_path, page)).sections
+    assert [(t.number, t.end) for t in section.tables] == [("1", 7)]
+
+
+def unread(tmp_path: Path, *pages: Sequence[Text | Image | Rule]) -> list[str]:
+    """Return why Table 1 is unread, after checking that no table is marked."""
+    sections = parse_pdf(build(tmp_path, *pages)).sections
+    assert not [t for s in sections for t in s.tables]
+    return [reason for s in sections for _, reason in s.unread_tables]
+
+
+ONE = [*INTRO, *caption(130, "Table 1. One"), *head(140), *row(180, "A", "B")]
+
+
+def test_a_table_with_ordinary_text_inside_is_unread(tmp_path: Path) -> None:
+    page = [
+        *ONE,
+        *line(190),
+        Text(99, 220, "Ordinary paragraph."),
+        *line(250),
+        *row(265, "C", "D"),
+        *line(275),
+    ]
+    assert unread(tmp_path, page) == ["ordinary text between its lines"]
+
+
+def test_a_table_ends_before_the_next_heading(tmp_path: Path) -> None:
+    first = [
+        *ONE,
+        *line(190),
+        Text(99, 220, "Ordinary paragraph."),
+        *heading("1.1", "Scope", 260),
+        Text(99, 290, "Scope body."),
+    ]
+    second: list[Text | Rule] = [*line(60), *row(75, "C", "D"), *line(85)]
+    section, _ = parse_pdf(build(tmp_path, first, second)).sections
+    [table] = section.tables
+    assert section.boxes[table.end] == "Ordinary paragraph."
+
+
+OPEN = "rows may follow its last line"
+
+
+def test_a_table_without_a_line_under_its_last_row_is_unread(tmp_path: Path) -> None:
+    assert unread(tmp_path, [*ONE, *line(190), *row(205, "C", "D")]) == [OPEN]
+
+
+def test_a_table_that_goes_on_without_a_line_is_unread(tmp_path: Path) -> None:
+    second: list[Text | Rule] = [*row(75, "C", "D"), *line(85)]
+    assert unread(tmp_path, [*ONE, *line(190)], second) == [OPEN]
+
+
+def test_a_table_that_goes_on_with_other_edges_is_unread(tmp_path: Path) -> None:
+    second: list[Text | Rule] = [
+        Rule(99, 400, 60),
+        *row(75, "C", "D"),
+        Rule(99, 400, 85),
+    ]
+    assert unread(tmp_path, [*ONE, *line(190)], second) == [OPEN]
+
+
+def test_a_line_in_the_bottom_margin_closes_a_table(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        *caption(680, "Table 1. One"),
+        *head(690),
+        *row(730, "A", "B"),
+        *line(745),
+    ]
+    [section] = parse_pdf(build(tmp_path, page)).sections
+    assert [(t.notes, t.end) for t in section.tables] == [(5, 5)]
+
+
 @pytest.fixture(scope="module")
 def venting() -> Directive:
     return parse_pdf(RAW / "Directive060.pdf")
