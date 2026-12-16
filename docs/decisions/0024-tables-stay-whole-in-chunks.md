@@ -45,6 +45,10 @@ This amends the chunk rules of
   PDF is in `data/raw/`. If it is ingested from elsewhere, there is only the warning.
 - The rules come from two directives. A table drawn in a way nobody has seen could
   still be misread without a warning, so look at a new directive's tables by hand.
+- In section 2.3 of 060, the rule to notify "24 to 72 hours before" temporary planned
+  flaring is no longer in the same chunk as table 1, which has the distances. The
+  first chunk used to hold both. The chunk with the table still says "24 to 72 hours
+  before", but about notifying again.
 - Tables without a caption are still cut like any other text.
 - A parser or chunking change can be measured before it is deployed: ingest the PDFs
   into a test database and run `make eval` with `DATABASE_URL` pointing at it.
