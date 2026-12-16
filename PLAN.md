@@ -88,7 +88,7 @@ The same two models run in both environments, so the homelab-vs-Azure comparison
 
 ```
             ┌──────────────┐
-question ──▶│  retrieve    │  hybrid search: pgvector + Postgres full-text, top-k=6
+question ──▶│  retrieve    │  hybrid search: pgvector + BM25 on Postgres, top-k=6
             └──────┬───────┘
                    ▼
             ┌──────────────┐
