@@ -1,8 +1,7 @@
 # Keep table rows with their table: design
 
 A chunk never holds part of a table without what gives it meaning: the caption,
-the column headings and the row's category. This is a spec only; no code is written
-yet.
+the column headings and the row's category.
 
 ## Intent
 
@@ -59,15 +58,21 @@ characters of stored text without footnotes:
 - The headings are not always between the first two lines. Tables 2.1, 6.2, 14.7
   and 14.8 of Directive 017 have more than one heading row, and table 8.3 has a
   double line.
+- The first column names what follows. Each new cell in it starts a group of rows:
+  "Planned" in table 3, "Gas" in table 2, "Sulphur In (t)" in table 11.3.
+
+A throwaway trial of the rules below read all 43 tables. Each ended where the next
+paragraph, caption or section begins, and the three long ones split cleanly. Their
+largest group of rows is about 1,750 characters ("Planned" in table 3).
 
 ## Goals
 
 1. A chunk with any row of a captioned table also has, before that row, the table's
    caption, its column headings, and the category the row belongs to.
 2. A table that fits in one chunk is stored whole, in one chunk.
-3. A longer table is split only between rows, at a change of category where that
-   keeps each part within the limit. A row is never split, unless one row alone is
-   over the limit.
+3. A longer table is split only where a new cell starts in its first column. So a
+   category stays with all its rows, and in table 11.3 a field name always stays
+   with its instruction.
 4. The text repeated from the chunk before never comes from inside a table.
 5. Footnotes directly under a table stay with it when they fit. They can change
    what a row means.
@@ -89,8 +94,12 @@ A table without column headings, such as table 11.3, repeats only its caption.
 ## Anti-goals
 
 - A wrong guess about where a table ends that drops, reorders or duplicates
-  ordinary text. If the end of a table is unclear, keep today's behaviour for it
-  and log a warning at ingest. Never guess silently.
+  ordinary text. If the end of a table is unclear, or one group of rows is longer
+  than a chunk, keep today's behaviour for that table and log a warning at ingest.
+  Never guess silently.
+- A table slipping onto that list unseen. A test on the real PDFs pins the exact
+  list, so a new one fails CI. Tables 1, 2 and 3 of Directive 060 may never be on
+  it: if one cannot be handled, the work stops and the owner decides.
 - Tiny chunks, such as a caption alone or a few words left between two tables.
 
 ## Design
@@ -118,9 +127,8 @@ the next ingest rebuilds both directives. No migration. Held runs keep their sou
 
 ## Left to the builder
 
-How sections carry the table marks, how rows and categories are told apart, and the
-tolerances in points. Table 2 of Directive 060 has no lines between rows, so lines
-alone are not enough.
+How sections carry the table marks, and the tolerances in points. Table 2 of
+Directive 060 has no lines between rows, so lines alone cannot find its groups.
 
 ## How we know it works
 
@@ -130,8 +138,10 @@ alone are not enough.
   three long tables has its caption, headings where there are any, and category.
 - On the real PDFs: no words are lost. Every box of every section is still in some
   chunk, in order.
-- A count, before and after, of tables that a chunk starts inside of without the
-  caption. After: 0, or each remaining one named in the ingest log.
+- On the real PDFs: the list of tables left as they are equals the pinned one.
+  The trial predicts that it is empty for both directives.
+- On the real PDFs: every field name of table 11.3 is in the same chunk as the
+  start and the end of its instruction.
 - `make eval`, compared with the run from just before this change. The comparison
   will say the corpus changed, which is expected. `notify-well-test-sour` must not
   answer 0.5 km.
