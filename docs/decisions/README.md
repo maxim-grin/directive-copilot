@@ -49,4 +49,5 @@ record accepts an edit to its Status line and nothing else.
 | [0020](0020-normalize-directive-text-at-ingest.md) | Directive text is normalized at ingest; the exact citation check stays | Accepted |
 | [0021](0021-evals-run-from-a-working-tree.md) | Evals run from a working tree against the cluster's data and write nothing to its database; what counts as a better result is in [0023](0023-when-an-eval-result-justifies-a-change.md) | Accepted |
 | [0022](0022-keyword-search-ranks-by-bm25.md) | Keyword search ranks by BM25, computed in the query | Accepted |
-| [0023](0023-when-an-eval-result-justifies-a-change.md) | When an eval result justifies a change | Accepted |
+| [0023](0023-when-an-eval-result-justifies-a-change.md) | When an eval result justifies a change | Accepted; its numbers are replaced by [0025](0025-eval-limits-after-bm25.md) |
+| [0025](0025-eval-limits-after-bm25.md) | Eval limits after BM25 | Accepted |
