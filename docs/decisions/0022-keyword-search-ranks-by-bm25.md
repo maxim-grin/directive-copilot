@@ -19,7 +19,7 @@ expected section in the top 6 for:
 | `ts_rank` | 10 |
 | BM25 | 13 |
 
-The owner's first eval run, each question asked once on 0.8.0, found every
+The owner's first eval run, each question asked once, found every
 expected section for 8 of the 21 with both sides joined. A question that used the directive's own words, "opacity" and
 "black smoke", missed its section.
 
