@@ -76,6 +76,11 @@ def nearest(
 RRF_K = 60
 # How many chunks each side contributes to the fusion.
 SIDE_LIMIT = 20
+# BM25's usual constants: how soon repeating a word stops counting, and how much a
+# long chunk is marked down. Tuning them on the eval questions would make the
+# scores meaningless.
+BM25_K1 = 1.2
+BM25_B = 0.75
 
 
 def hybrid(
@@ -87,24 +92,37 @@ def hybrid(
 ) -> list[Passage]:
     """Return up to ``k`` chunks ranked by reciprocal rank fusion of both searches.
 
-    Only chunks embedded by ``model_name`` are considered. Keyword terms are OR-ed:
-    AND-ing a whole question matches almost no chunk. A question with only stopwords
-    has no keyword match and ranks by vector alone. Raises database errors.
+    Only chunks embedded by ``model_name`` are considered. The keyword side is BM25:
+    one shared word is enough to match, and rare words count for more than common
+    ones, which Postgres's own ranking ignores. A question with only stopwords has
+    no keyword match and ranks by vector alone. Raises database errors.
     """
     with get_engine(database_url).connect() as connection:
         found = connection.execute(
             text(
-                "WITH q AS (SELECT replace(plainto_tsquery('english', :question)::text,"
-                " '&', '|')::tsquery AS query),"
-                " vector_side AS (SELECT c.id,"
+                "WITH vector_side AS (SELECT c.id,"
                 " row_number() OVER (ORDER BY c.embedding <=> CAST(:query AS vector),"
                 " c.id) AS rank FROM chunks c WHERE c.embed_model = :model"
                 " ORDER BY c.embedding <=> CAST(:query AS vector), c.id LIMIT :side),"
-                " keyword_side AS (SELECT c.id,"
-                " row_number() OVER (ORDER BY ts_rank_cd(c.tsv, q.query) DESC, c.id)"
-                " AS rank FROM chunks c, q"
-                " WHERE c.embed_model = :model AND c.tsv @@ q.query"
-                " ORDER BY ts_rank_cd(c.tsv, q.query) DESC, c.id LIMIT :side),"
+                " words AS (SELECT c.id, w.lexeme,"
+                " CAST(cardinality(w.positions) AS float8) AS uses"
+                " FROM chunks c, unnest(c.tsv) AS w WHERE c.embed_model = :model),"
+                " lengths AS (SELECT id, sum(uses) AS length FROM words GROUP BY id),"
+                " corpus AS (SELECT CAST(count(*) AS float8) AS chunks,"
+                " avg(length) AS mean_length FROM lengths),"
+                " asked AS (SELECT unnest(tsvector_to_array("
+                "to_tsvector('english', :question))) AS lexeme),"
+                " rarity AS (SELECT lexeme,"
+                " ln(1 + (chunks - count(*) + 0.5) / (count(*) + 0.5)) AS weight"
+                " FROM words JOIN asked USING (lexeme) CROSS JOIN corpus"
+                " GROUP BY lexeme, chunks),"
+                " bm25 AS (SELECT id, sum(weight * uses * (:k1 + 1)"
+                " / (uses + :k1 * (1 - :b + :b * length / mean_length))) AS score"
+                " FROM words JOIN rarity USING (lexeme) JOIN lengths USING (id)"
+                " CROSS JOIN corpus GROUP BY id),"
+                " keyword_side AS (SELECT id,"
+                " row_number() OVER (ORDER BY score DESC, id) AS rank"
+                " FROM bm25 ORDER BY score DESC, id LIMIT :side),"
                 " fused AS (SELECT sides.id,"
                 " CAST(sum(1.0 / (:rrf + sides.rank)) AS float8) AS score"
                 " FROM (SELECT id, rank FROM vector_side"
@@ -122,6 +140,8 @@ def hybrid(
                 "model": model_name,
                 "side": SIDE_LIMIT,
                 "rrf": RRF_K,
+                "k1": BM25_K1,
+                "b": BM25_B,
                 "k": k,
             },
         )
