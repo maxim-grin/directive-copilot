@@ -19,9 +19,9 @@ expected section in the top 6 for:
 | `ts_rank` | 10 |
 | BM25 | 13 |
 
-The owner's first eval run, each question asked once, found every
-expected section for 8 of the 21 with both sides joined. A question that used the directive's own words, "opacity" and
-"black smoke", missed its section.
+With both sides joined, each of the two baseline eval runs found every expected
+section for 10 of the 21. A question that used the directive's own words,
+"opacity" and "black smoke", missed its section in both.
 
 ## Decision
 
@@ -34,7 +34,7 @@ expected section for 8 of the 21 with both sides joined. A question that used th
 ## Consequences
 
 - Every search reads the words of every chunk. With 610 chunks the median search
-  went from 14 to 61 ms on a local Postgres, against about 2.4 s for an answer.
+  went from 14 to 61 ms on a local Postgres, against 4 to 7 s for an answer.
   The cost grows with the number of chunks, about 0.1 ms each. Store word counts
   and lengths at ingest if search passes about 250 ms, which is near 2,500 chunks
   on the same machine.
