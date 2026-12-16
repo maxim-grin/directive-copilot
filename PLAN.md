@@ -274,7 +274,7 @@ Example:
 
 ```yaml
 - slug: d060-notify-well-test-sour
-  level: newhire                  # curious | newhire
+  level: newhire                  # curious | newhire | professional
   question: >
     We're planning to flare during a well test and the gas is about 2% H2S.
     Who do we have to notify, how far out, and how much notice do we need to give?
