@@ -31,17 +31,22 @@ In runs 3 and 4, refusals passed 24 of 24 and off-topic questions 9 of 9.
 
 For one run of three repeats against the baseline:
 
-1. Search hits do not vary by chance, so any change in them is real.
-2. Answers passed count as better only at 27 of 63 or more.
+1. Search hits do not vary by chance, so any change in them is real. A case that
+   loses a search hit is named and explained before merging, even if the total
+   went up.
+2. Answers passed count as better only at 27 of 63 or more, and as worse only at
+   11 of 63 or fewer. From 12 to 26 the run says nothing either way. The limits are
+   eight either side of 19, the average of the two baseline runs.
 3. Refusals stay at 24 of 24 and off-topic at 9 of 9. A drop stops the merge until
    it is explained.
-4. A change may merge on search hits alone if nothing else got worse.
+4. A change may merge on search hits alone if nothing else got worse by these
+   rules.
 5. When a change becomes the new baseline, work out these numbers again.
 
 ## Consequences
 
-- 27 is five above the best of the four runs and almost three standard deviations
-  above their average. A real but smaller gain in answers will not count.
+- A real change of fewer than eight answers either way will not count. Several
+  small losses in a row could each pass unseen.
 - Four runs are few, so the spread is a rough estimate.
 - The numbers hold only for this question set, these models and three repeats.
   Adding cases or changing a model means measuring the spread again.
