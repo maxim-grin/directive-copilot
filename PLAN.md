@@ -307,7 +307,7 @@ Every case is asked three times. Each check is reported on its own, as a count s
 An answerable case passes when it is answered with facts and correct both right; an unanswerable one when it is refused with both right. Totals are the answer rate, the refusal rate, the off-topic refusal rate and coverage, never blended into one score.
 
 ### Running it
-`make eval` runs from a checkout against the cluster's data ([ADR 0021](docs/decisions/0021-evals-run-from-a-working-tree.md)); `make eval-compare` compares two saved runs. The rule for keeping or dropping a change is written from two baseline runs on the same code. Still to come: the `eval_*` tables, `/evals`, and the Job.
+`make eval` runs from a checkout against the cluster's data ([ADR 0021](docs/decisions/0021-evals-run-from-a-working-tree.md)); `make eval-compare` compares two saved runs. [ADR 0023](docs/decisions/0023-when-an-eval-result-justifies-a-change.md) says when a result justifies a change. Still to come: the `eval_*` tables, `/evals`, and the Job.
 
 ### What `/evals` shows
 - Per run: correctness, citation hit rate, refusal accuracy, escalation rate, p50 latency, cost per question (average and p95) and total run cost, labelled with its judge and profile.
