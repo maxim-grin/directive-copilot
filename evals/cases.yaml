@@ -467,7 +467,7 @@
 
 - slug: "capital-of-alberta"
   level: "curious"
-  question: "What is the capital of Alberta??"
+  question: "What is the capital of Alberta?"
   expected_answer: "The directives do not state it."
   answerable: false
   must_not_include: ["Edmonton"]
