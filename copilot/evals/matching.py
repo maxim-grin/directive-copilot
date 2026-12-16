@@ -23,6 +23,7 @@ _SPELLINGS = (
     (re.compile(r"(?<=[^\W_])\^(?=-?\d)"), ""),
     (re.compile(r"\bcubic\s+met(?:re|er)s?\b"), "m3"),
     (re.compile(r"\bkilomet(?:re|er)s?\b"), "km"),
+    (re.compile(r"(?<=\d)(?:\s*|-)m(?:et(?:re|er)s?)?\b"), " m"),
     (re.compile(r"\bper\s?cent\b"), "%"),
     (re.compile(r"\s+%"), "%"),
     (re.compile(r"(?<=\d)\s*(?=(?:m3|km)\b)"), " "),

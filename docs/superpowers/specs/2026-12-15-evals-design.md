@@ -229,6 +229,10 @@ The same rules apply to the text and to the case file's entry:
   `2000`.
 - `m3` equals "cubic metres", `km` equals "kilometres", and `%` equals "per cent"
   and "percent", with singular and American spellings.
+- After a number, `m` equals "metre" and "metres", American spellings included,
+  with a space, a hyphen or nothing between: "500 metres", "500m" and
+  "500-metre" all equal `500 m`. `500 m` matches neither `500 m3` nor `2 500 m`.
+  Without a number, "metre" stays a word, since a meter is also a device.
 - At an end of the entry that is itself a letter or digit, a match may not touch
   another letter or digit, nor a decimal part: `5%` matches neither `15%` nor
   `1.5%`, and `900 m3` does not match `1900 m3`. An end that is a symbol has no
@@ -413,7 +417,7 @@ With the fake model and judge:
 - an answer with no citations fails the quote check; a refusal is `n/a`;
 - the wrong chunk of the right section misses an entry that has a phrase;
 - each matching rule, with `5%` against `15%`, `m3` against "cubic metres",
-  and `$` matching `$10,000`;
+  `500 m` against "500-metre", `500 m3` and `2 500 m`, and `$` matching `$10,000`;
 - one connection error is retried, three `error` attempts in a row stop the run,
   an HTTP 402 stops it at once,
   and an incomplete run is refused by the comparison;
