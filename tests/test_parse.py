@@ -4,6 +4,7 @@ import re
 from collections.abc import Iterator, Sequence
 from datetime import date
 from hashlib import sha256
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -11,7 +12,10 @@ from pdf_fixture import Image, Rule, Text, directive_pdf, write_pdf
 from pdfminer.high_level import extract_pages
 from pdfminer.layout import LTContainer, LTImage
 
-from copilot.chunks import chunk_sections
+from copilot.chunks import chunk_sections, tables_left
+from copilot.evals.__main__ import CASES
+from copilot.evals.cases import load_cases
+from copilot.evals.preflight import Corpus, check_targets
 from copilot.grading import citation_is_valid
 from copilot.graph import Citation
 from copilot.parse import (
@@ -966,3 +970,78 @@ def test_real_row_groups_start_at_the_first_column(
     section, table = tables(measurement)["11.3"]
     assert len(table.rows) == 22
     assert section.boxes[table.rows[0]] == "How and When to Submit"
+
+
+def chunk_texts(directive: Directive, section: str) -> list[str]:
+    return [c.text for c in chunk_sections(directive.sections) if c.section == section]
+
+
+@pytest.mark.test_slow
+def test_real_tables_left_as_they_are(
+    venting: Directive, measurement: Directive
+) -> None:
+    # A new line here is a table whose rows can be cut off from its caption. Look at
+    # it and fix the rules, or pin the line if the owner agrees. Tables 1, 2 and 3 of
+    # Directive 060 may never be pinned.
+    assert tables_left(venting.sections) == []
+    assert tables_left(measurement.sections) == []
+
+
+@pytest.mark.test_slow
+def test_real_notification_table_is_never_split(venting: Directive) -> None:
+    [holding] = [c for c in chunk_texts(venting, "2.3") if "0.5 km radius" in c]
+    for part in ("Table 1.", "within 1.5 km radius", "within 3 km radius"):
+        assert part in holding
+
+
+@pytest.mark.parametrize(
+    ("fixture", "number"),
+    [("venting", "2"), ("venting", "3"), ("measurement", "11.3")],
+)
+@pytest.mark.test_slow
+def test_real_long_tables_repeat_what_gives_rows_meaning(
+    request: pytest.FixtureRequest, fixture: str, number: str
+) -> None:
+    directive = request.getfixturevalue(fixture)
+    section, table = tables(directive)[number]
+    chunks = chunk_texts(directive, section.section)
+    top = "\n".join(section.boxes[table.start : table.rows[0]])
+    for start, end in pairwise([*table.rows, table.notes]):
+        rows = "\n".join(section.boxes[start:end])
+        [holding] = [chunk for chunk in chunks if rows in chunk]
+        assert top in holding[: holding.index(rows)]
+
+
+@pytest.mark.test_slow
+def test_real_field_names_stay_with_their_instructions(measurement: Directive) -> None:
+    section, table = tables(measurement)["11.3"]
+    chunks = chunk_texts(measurement, section.section)
+    ends = [(a, b - 1) for a, b in pairwise([*table.rows, table.notes])]
+    pairs = [(section.boxes[first], section.boxes[last]) for first, last in ends]
+    assert len(pairs) == 22
+    assert pairs[-1][0] == "Contact"
+    assert pairs[-1][1].endswith("email address.")
+    for name, instruction in pairs:
+        assert any(name in chunk and instruction in chunk for chunk in chunks)
+
+
+@pytest.mark.test_slow
+def test_real_chunks_keep_every_box(venting: Directive, measurement: Directive) -> None:
+    for directive in (venting, measurement):
+        for section in directive.sections:
+            chunks = chunk_texts(directive, section.section)
+            lost = [box for box in section.boxes if not any(box in c for c in chunks)]
+            assert not lost, section.section
+
+
+@pytest.mark.test_slow
+def test_real_chunks_hold_every_expected_section(
+    venting: Directive, measurement: Directive
+) -> None:
+    # The cases are frozen. If this fails, tell the owner; do not edit them.
+    sections: dict[tuple[str, str], list[str]] = {}
+    for directive in (venting, measurement):
+        for chunk in chunk_sections(directive.sections):
+            key = (directive.number, chunk.section)
+            sections.setdefault(key, []).append(chunk.text)
+    check_targets(load_cases(CASES)[0], Corpus({}, sections))
