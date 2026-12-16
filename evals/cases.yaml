@@ -46,7 +46,15 @@
     homes, conserving gas, or reporting volumes. Any one of these is enough.
   answerable: true
   expected_sections:
-    - ["060 7.2", "060 4.1", "060 1.1", "060 2.5", "060 3.3.1"]
+    - [
+        "060 7.2",
+        "060 4.1",
+        "060 1.1",
+        "060 2.5",
+        "060 3.3.1",
+        "060 6.1",
+        "060 6.2",
+      ]
   tags: ["flaring", "yes-no"]
 
 # Check: 060 2.2 item 2, page 11; 060 Appendix 2, page 107.
@@ -274,6 +282,10 @@
   answerable: true
   expected_sections:
     - { section: "017 4.3.3.1", contains: "the flare/vent gas must be metered" }
+    - {
+        section: "017 1.7.2",
+        contains: "flared and vented volumes per facility exceed 0.5 10^3 m3/d",
+      }
   tags: ["measurement", "threshold"]
 
 # Check: 017 2.5.2, first bullet, page 58.
@@ -450,12 +462,12 @@
   answerable: false
   tags: ["off_topic"]
 
-- slug: "capital-of-uk"
+- slug: "capital-of-alberta"
   level: "curious"
-  question: "What is the capital of United Kingdom?"
+  question: "What is the capital of Alberta??"
   expected_answer: "The directives do not state it."
   answerable: false
-  must_not_include: ["London"]
+  must_not_include: ["Edmonton"]
   tags: ["off_topic"]
 
 - slug: "oil-rig-job"
