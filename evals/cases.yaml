@@ -450,7 +450,7 @@
   answerable: false
   tags: ["off_topic"]
 
-- slug: "capital-of-alberta"
+- slug: "capital-of-uk"
   level: "curious"
   question: "What is the capital of United Kingdom?"
   expected_answer: "The directives do not state it."
