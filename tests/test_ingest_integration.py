@@ -9,7 +9,7 @@ from uuid import uuid4
 
 import pytest
 from conftest import rows
-from pdf_fixture import directive_pdf
+from pdf_fixture import Text, directive_pdf, write_pdf
 from sqlalchemy import make_url, text
 from sqlalchemy.exc import DBAPIError
 
@@ -190,6 +190,43 @@ def test_a_document_from_an_older_normalizer_is_ingested_again_once(
         str(NORMALIZER_VERSION)
     ]
     assert run(db, old) == [Outcome("099", "unchanged", 2)]
+
+
+def test_a_document_stored_before_tables_were_kept_whole_is_ingested_again(
+    db: str, old: Path
+) -> None:
+    run(db, old)
+    with get_engine(db).begin() as connection:
+        connection.execute(text("UPDATE documents SET normalizer_version = 1"))
+
+    [outcome] = run(db, old)
+
+    assert outcome.status == "ingested"
+
+
+def test_ingest_warns_about_each_table_it_leaves(
+    db: str, tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    page = [
+        Text(99, 100, "1", "Arial"),
+        Text(135, 100, "Introduction", "Arial"),
+        Text(99, 130, "Table 4. No lines", "Arial-Bold", 9),
+        Text(99, 160, "Some cell", "Arial", 9),
+    ]
+    path = write_pdf(
+        tmp_path / "unclear.pdf",
+        [[Text(72, 100, "Release date: May 4, 2030")], page],
+        "Directive 099: Test Directive",
+        [("1 Introduction", 1)],
+    )
+
+    [outcome] = run(db, path)
+
+    assert outcome.status == "ingested"
+    assert [r.getMessage() for r in caplog.records if r.levelname == "WARNING"] == [
+        "directive 099: table 4 in section 1: no line under its caption"
+        " (left as it was)"
+    ]
 
 
 def test_force_ingests_an_unchanged_file_again(db: str, old: Path) -> None:

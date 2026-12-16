@@ -14,7 +14,7 @@ from typing import Literal
 
 from sqlalchemy import Connection, Engine, text
 
-from copilot.chunks import chunk_sections
+from copilot.chunks import chunk_sections, tables_left
 from copilot.db import error_summary, get_engine
 from copilot.llm import Embedder, EmbeddingError, get_embedder
 from copilot.parse import (
@@ -142,6 +142,8 @@ def _ingest_file(
     # Also checked before embedding, so a refusal costs no model calls.
     with engine.connect() as connection:
         _check_edition(connection, path.name, directive, force)
+    for table in tables_left(directive.sections):
+        logger.warning("directive %s: %s (left as it was)", directive.number, table)
     chunks = chunk_sections(directive.sections)
     # Storing none would delete the directive's chunks and report success.
     if not chunks:

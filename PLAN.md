@@ -249,7 +249,7 @@ SPA routes (client-side): `/login`, `/` (ask), `/questions` (my questions), `/re
    - List numbers that 017 draws as images are recognised by a digest of the bitmap and written before their item's line (`1) text`). An unknown bitmap of that size beside a line, or a known one without a line, fails the file.
    - A number under 0.8 of its line's usual size and raised more than 1.5 pt is written `^n` (`10^3 m^3`).
    - The file fails if a numbered or appendix outline entry has no heading, or a section number repeats.
-4. **Chunk** each section on its own, from its paragraphs: at most 3,200 characters (about 800 tokens), longer ones split at a paragraph, sentence or word boundary with about 400 characters of overlap.
+4. **Chunk** each section on its own, from its paragraphs: at most 3,200 characters (about 800 tokens), longer ones split at a paragraph, sentence or word boundary with about 400 characters of overlap. A captioned table stays whole, or each part repeats its caption and headings ([ADR 0024](docs/decisions/0024-tables-stay-whole-in-chunks.md)).
 5. **Embed** every chunk (document prefix, directive, section, heading, then the text), then **replace** in one transaction: take an advisory lock, repeat the model and edition refusals (two Jobs can overlap), delete the directive's old rows and insert the new ones.
 
 Known limits: text inside images (formulas, 060's permit decision tree, other figures) is not extracted; 060 Appendix 1 has two columns, so wrapped terms are split around their definitions; a table whose column is one text box is stored column by column (017 Table 6.2).

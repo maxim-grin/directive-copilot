@@ -446,8 +446,8 @@ def _title_lines(heading: _Line, page: list[_Line]) -> list[_Line]:
     return title
 
 
-# Bump when a rule changes the text produced: stored chunks are then stale.
-NORMALIZER_VERSION = 1
+# Bump when a rule changes the text stored: the chunks are then stale.
+NORMALIZER_VERSION = 2
 
 
 def normalize(text: str) -> str:
