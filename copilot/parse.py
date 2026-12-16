@@ -7,13 +7,14 @@ from collections import Counter
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, replace
 from datetime import date, datetime
-from itertools import dropwhile, groupby
+from itertools import count, dropwhile, groupby, pairwise
 from pathlib import Path
 
 from pdfminer.high_level import extract_pages
 from pdfminer.layout import (
     LTChar,
     LTContainer,
+    LTCurve,
     LTImage,
     LTPage,
     LTTextContainer,
@@ -51,6 +52,16 @@ NUMBER_GAP = 20
 WRAP_PITCH = 1.7
 # A list item's wrapped lines start this far right of its marker, at most.
 HANGING_INDENT = 40
+# A table's caption, set in bold above the table's first line.
+CAPTION = re.compile(r"Table ([A-Z]?\d+(?:\.\d+)?)\b")
+CAPTION_GAP = 25
+# A drawn line is thinner than this, and pieces this close together are one line.
+LINE_HEIGHT = 2
+# A table's lines share their left and right edge, to this many points. Underlined
+# links are drawn lines too, but shorter.
+SAME_EDGE = 3
+# Footnotes are set this small or smaller, directly under their table.
+NOTE_SIZE = 8.5
 LIST_MARKER = re.compile(r"(?:\d{1,2}\)|[a-z]\)|[ivxl]+\)|[-•])(?:\s|$)")
 # SHA-256 of the pixels each number shows (the soft mask, if the image has one:
 # the image itself is a flat colour), read off the rendered bitmaps.
@@ -83,12 +94,35 @@ class ParseError(Exception):
 
 
 @dataclass(frozen=True)
+class Table:
+    """Where a captioned table's parts are in ``Section.boxes``.
+
+    The caption is ``[start:headings]``, the column headings ``[headings:rows[0]]``
+    and the footnotes ``[notes:end]``. Each position in ``rows`` starts a group of
+    rows that share a first-column cell.
+    """
+
+    number: str
+    start: int
+    headings: int
+    rows: tuple[int, ...]
+    notes: int
+    end: int
+
+
+@dataclass(frozen=True)
 class Section:
-    """A numbered section or appendix, with its text as one string per box."""
+    """A numbered section or appendix, with its text as one string per box.
+
+    ``unread_tables`` pairs the number of each captioned table whose extent is
+    unclear with the reason; its text is in ``boxes`` like any other.
+    """
 
     section: str
     heading: str
     boxes: tuple[str, ...]
+    tables: tuple[Table, ...] = ()
+    unread_tables: tuple[tuple[str, str], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -118,6 +152,23 @@ class _Line:
     text: str
 
 
+@dataclass(frozen=True)
+class _Rule:
+    """A drawn horizontal line; ``column`` is where its leftmost piece ends."""
+
+    top: float
+    x0: float
+    x1: float
+    column: float
+
+    def matches(self, other: "_Rule") -> bool:
+        """Whether both lines could belong to one table."""
+        return (
+            abs(self.x0 - other.x0) <= SAME_EDGE
+            and abs(self.x1 - other.x1) <= SAME_EDGE
+        )
+
+
 def file_sha256(path: Path) -> str:
     """Return the file's SHA-256 as hex; raise ``OSError`` if it can't be read."""
     with path.open("rb") as file:
@@ -137,7 +188,7 @@ def parse_pdf(path: Path) -> Directive:
 def _parse(path: Path) -> Directive:
     """Do the work of ``parse_pdf``; errors don't name the file yet."""
     number, title, outline, first_page = _document_info(path)
-    cover, lines = _read_lines(path)
+    cover, lines, rules = _read_lines(path)
     released = re.search(r"Release date:\s*([A-Z][a-z]+ \d{1,2}, \d{4})", cover)
     if not released:
         raise ParseError("no 'Release date: <Month D, YYYY>' on the first page")
@@ -147,7 +198,7 @@ def _parse(path: Path) -> Directive:
         edition_date=datetime.strptime(released[1], "%B %d, %Y").date(),
         source_url=source_url(number),
         sha256=file_sha256(path),
-        sections=_sections(lines, outline, first_page),
+        sections=_sections(lines, rules, outline, first_page),
     )
 
 
@@ -182,10 +233,14 @@ def _document_info(path: Path) -> tuple[str, str, list[str], int]:
     raise ParseError("no outline entry for section 1")
 
 
-def _read_lines(path: Path) -> tuple[str, list[_Line]]:
-    """Return the first page's text and every page's lines between the margins."""
+def _read_lines(path: Path) -> tuple[str, list[_Line], dict[int, list[_Rule]]]:
+    """Return the first page's text, and what is between the margins of every page.
+
+    That is the lines of text, and each page's drawn lines from the top.
+    """
     cover = ""
     lines = []
+    rules = {}
     for index, page in enumerate(extract_pages(path)):
         boxes = (item for item in page if isinstance(item, LTTextContainer))
         found: list[_Line] = []
@@ -220,7 +275,43 @@ def _read_lines(path: Path) -> tuple[str, list[_Line]]:
                 )
         _add_list_numbers(page, index + 1, found)
         lines += found
-    return cover, lines
+        rules[index] = _rules(page)
+    return cover, lines, rules
+
+
+def _curves(item: object) -> Iterator[LTCurve]:
+    """Yield every drawn shape in ``item``, however deep in figures."""
+    if isinstance(item, LTCurve):
+        yield item
+    elif isinstance(item, LTContainer):
+        for child in item:
+            yield from _curves(child)
+
+
+def _rules(page: LTPage) -> list[_Rule]:
+    """Return the page's drawn horizontal lines, from the top."""
+    pieces = sorted(
+        (page.height - curve.y1, curve.x0, curve.x1)
+        for curve in _curves(page)
+        if curve.height < LINE_HEIGHT < curve.width
+        and MARGIN <= page.height - curve.y1 <= page.height - MARGIN
+    )
+    # A table draws one piece per column.
+    rows: list[list[tuple[float, float, float]]] = []
+    for piece in pieces:
+        if rows and piece[0] - rows[-1][0][0] < LINE_HEIGHT:
+            rows[-1].append(piece)
+        else:
+            rows.append([piece])
+    return [
+        _Rule(
+            top=row[0][0],
+            x0=min(x0 for _, x0, _ in row),
+            x1=max(x1 for _, _, x1 in row),
+            column=min((x0, x1) for _, x0, x1 in row)[1],
+        )
+        for row in rows
+    ]
 
 
 def _first_word_end(line: LTTextLine, first: LTChar) -> float:
@@ -424,8 +515,10 @@ def _in_rows(segments: Iterable[list[_Line]]) -> list[list[_Line]]:
     return [segment for _, segment in sorted(placed, key=lambda item: item[0])]
 
 
-def _texts(segments: Iterable[list[_Line]], edges: dict[int, float]) -> tuple[str, ...]:
-    """Return one string per paragraph, cell or heading, in row order.
+def _paragraphs(
+    segments: Iterable[list[_Line]], edges: dict[int, float]
+) -> list[list[_Line]]:
+    """Return the lines of each paragraph, cell or heading, in row order.
 
     Boxes and the lines in each are ordered by row; ``edges`` holds each page's
     rightmost ``x1``.
@@ -444,11 +537,195 @@ def _texts(segments: Iterable[list[_Line]], edges: dict[int, float]) -> tuple[st
             paragraphs[-1] += segment
         else:
             paragraphs.append(list(segment))
-    return tuple(_join(line.text for line in found) for found in paragraphs)
+    return paragraphs
+
+
+def _text(paragraph: list[_Line]) -> str:
+    """Return a paragraph's lines as one string."""
+    return _join(line.text for line in paragraph)
+
+
+class _Unread(Exception):
+    """A captioned table whose extent is unclear; the message is the reason."""
+
+
+class _Tables:
+    """Finds the tables in a section's paragraphs, from what the pages show."""
+
+    def __init__(
+        self, pages: dict[int, list[_Line]], rules: dict[int, list[_Rule]]
+    ) -> None:
+        self._pages = pages
+        self._rules = rules
+
+    def find(
+        self, paragraphs: list[list[_Line]]
+    ) -> tuple[tuple[Table, ...], tuple[tuple[str, str], ...]]:
+        """Return the tables, and the number and reason of each unclear one."""
+        tables: list[Table] = []
+        unread: list[tuple[str, str]] = []
+        for index, paragraph in enumerate(paragraphs):
+            if tables and index < tables[-1].end:
+                continue
+            if not (number := _caption(paragraph[0])):
+                continue
+            try:
+                tables.append(self._read(number, paragraphs, index))
+            except _Unread as reason:
+                unread.append((number, str(reason)))
+        return tuple(tables), tuple(unread)
+
+    def _read(self, number: str, paragraphs: list[list[_Line]], start: int) -> Table:
+        """Return the table captioned at ``start``; ``_Unread`` if it is unclear."""
+        caption = paragraphs[start][0]
+        first = self._first_rule(caption)
+        if first is None:
+            raise _Unread("no line under its caption")
+        grid = self._grid(caption.page, first)
+        under_heads = self._under_headings(caption.page, grid)
+        last_page, last, last_heads = caption.page, grid[-1].top, under_heads
+        while not self._next_caption(last_page, last) and (
+            more := self._continued(last_page + 1, first)
+        ):
+            last_page, last = last_page + 1, more[-1].top
+            last_heads = self._under_headings(last_page, more)
+
+        top, body, bottom = (
+            (caption.page, first.top - SAME_ROW),
+            (caption.page, under_heads - SAME_ROW),
+            (last_page, last - SAME_ROW),
+        )
+        places = [(p[0].page, p[0].top) for p in paragraphs]
+
+        def skip(index: int, until: tuple[int, float]) -> int:
+            """Return the first paragraph from ``index`` on that is not above."""
+            return next(
+                i for i in count(index) if i == len(places) or places[i] >= until
+            )
+
+        headings = skip(start + 1, top)
+        rows = skip(headings, body)
+        notes = skip(rows, bottom)
+        # Its last line can be one under repeated headings, the rows still to come.
+        if last <= last_heads or notes == rows:
+            raise _Unread("no line closes it")
+        end = notes
+        while end < len(paragraphs) and _is_note(paragraphs[end][0], last_page):
+            end += 1
+        return Table(
+            number=number,
+            start=start,
+            headings=headings,
+            rows=_groups(paragraphs, headings, rows, notes, first.column),
+            notes=notes,
+            end=end,
+        )
+
+    def _first_rule(self, caption: _Line) -> _Rule | None:
+        """Return the line drawn right under ``caption``, if there is one."""
+        return next(
+            (
+                rule
+                for rule in self._rules[caption.page]
+                if 0 < rule.top - caption.top <= CAPTION_GAP
+            ),
+            None,
+        )
+
+    def _next_caption(self, page: int, below: float) -> float | None:
+        """Return the top of the first table caption lower than ``below``."""
+        return min(
+            (
+                line.top
+                for line in self._pages.get(page, [])
+                if line.top > below and _caption(line) and self._first_rule(line)
+            ),
+            default=None,
+        )
+
+    def _grid(self, page: int, first: _Rule) -> list[_Rule]:
+        """Return the table's lines on ``page``, from ``first`` to the next caption."""
+        end = self._next_caption(page, first.top) or float("inf")
+        return [
+            rule
+            for rule in self._rules.get(page, [])
+            if first.top <= rule.top < end and rule.matches(first)
+        ]
+
+    def _continued(self, page: int, first: _Rule) -> list[_Rule]:
+        """Return the table's lines on ``page`` if the page starts with one."""
+        rules = self._rules.get(page, [])
+        tops = [line.top for line in self._pages.get(page, [])]
+        if (
+            not rules
+            or not rules[0].matches(first)
+            or min(tops, default=float("inf")) < rules[0].top - SAME_ROW
+        ):
+            return []
+        return self._grid(page, rules[0])
+
+    def _under_headings(self, page: int, grid: list[_Rule]) -> float:
+        """Return the top of the line under the headings, or of the first line.
+
+        Headings are the rows between lines, from the first on, that are all bold.
+        """
+        under = grid[0].top
+        for upper, lower in pairwise(grid):
+            between = [
+                line
+                for line in self._pages.get(page, [])
+                if upper.top - SAME_ROW <= line.top < lower.top - SAME_ROW
+            ]
+            if not all("Bold" in line.font for line in between):
+                break
+            # Nothing is between the two strokes of a double line.
+            under = lower.top if between else under
+        return under
+
+
+def _caption(line: _Line) -> str | None:
+    """Return the table's number if ``line`` is set like a caption's first line."""
+    match = CAPTION.match(line.text)
+    return match[1] if match and "Bold" in line.font else None
+
+
+def _is_note(line: _Line, page: int) -> bool:
+    """Whether ``line`` is set like a footnote under a table ending on ``page``."""
+    return line.page == page and "Arial" in line.font and line.size <= NOTE_SIZE
+
+
+def _groups(
+    paragraphs: list[list[_Line]], headings: int, rows: int, notes: int, column: float
+) -> tuple[int, ...]:
+    """Return where each group of rows starts, the first one at ``rows``.
+
+    A group starts at a new cell in the first column, which ends at ``column``.
+    """
+    named = {line.text for p in paragraphs[headings:rows] for line in p}
+    page = paragraphs[headings][0].page
+    starts: list[int] = []
+    previous: _Line | None = None
+    for index in range(rows, notes):
+        for line in paragraphs[index]:
+            repeated = line.page > page and line.text in named
+            if line.x0 >= column - SAME_EDGE or repeated:
+                continue
+            if (
+                previous is None
+                or line.page != previous.page
+                or line.top - previous.top > WRAP_PITCH * line.size
+            ):
+                starts.append(index)
+            previous = line
+    # Text before the first cell, such as repeated headings, belongs to its group.
+    return tuple(dict.fromkeys([rows, *starts[1:]]))
 
 
 def _sections(
-    lines: list[_Line], outline: list[str], first_page: int
+    lines: list[_Line],
+    rules: dict[int, list[_Rule]],
+    outline: list[str],
+    first_page: int,
 ) -> tuple[Section, ...]:
     """Group ``lines`` under their headings; raise if the outline disagrees."""
     pages = {
@@ -497,9 +774,12 @@ def _sections(
         index = bisect_right(keys, (line.page, line.top + SAME_ROW)) - 1
         if index >= 0 and line not in used:
             segments[index].setdefault((line.page, line.box), []).append(line)
-    return tuple(
-        Section(section, title, _texts(found.values(), edges))
-        for (_, section, _), title, found in zip(
-            headings, titles, segments, strict=True
+    finder = _Tables(pages, rules)
+    sections = []
+    for (_, section, _), title, boxes in zip(headings, titles, segments, strict=True):
+        paragraphs = _paragraphs(boxes.values(), edges)
+        tables, unread = finder.find(paragraphs)
+        sections.append(
+            Section(section, title, tuple(map(_text, paragraphs)), tables, unread)
         )
-    )
+    return tuple(sections)

@@ -27,14 +27,27 @@ class Image:
     height: float = 10.56
 
 
+@dataclass(frozen=True)
+class Rule:
+    """A drawn horizontal line, half a point thick; ``y`` is from the page's top."""
+
+    x0: float
+    x1: float
+    y: float
+
+
 def write_pdf(
     path: Path,
-    pages: Sequence[Sequence[Text | Image]],
+    pages: Sequence[Sequence[Text | Image | Rule]],
     title: str,
     outline: list[tuple[str, int]],
 ) -> Path:
     """Write ``pages`` to ``path``; ``outline`` pairs a title with a 0-based page."""
-    fonts = {"Times": "TimesNewRomanPSMT", "Arial": "ArialMT"}
+    fonts = {
+        "Times": "TimesNewRomanPSMT",
+        "Arial": "ArialMT",
+        "Arial-Bold": "Arial-BoldMT",
+    }
     objects: list[bytes] = []
 
     def add(body: str | bytes) -> int:
@@ -72,6 +85,9 @@ def write_pdf(
                     f"BT /{r.font} {r.size} Tf 1 0 0 1 {r.x} {792 - r.y} Tm "
                     f"{literal(r.text)} Tj ET\n"
                 )
+                continue
+            if isinstance(r, Rule):
+                drawn.append(f"{r.x0} {792 - r.y - 0.5} {r.x1 - r.x0} 0.5 re f\n")
                 continue
             ref = add(
                 b"<< /Type /XObject /Subtype /Image /Width %d /Height 1 "
