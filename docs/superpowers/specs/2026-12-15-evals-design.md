@@ -151,7 +151,7 @@ Every paid call is counted in the cost, retries included.
 | `level` | `curious`, `newhire` or `professional` |
 | `question` | What is asked: the original plus the minimum context to stand alone |
 | `original_question` | Optional. As first typed, when `question` adds context. Not asked |
-| `expected_answer` | The key, in one to three sentences. For `answerable: false`, with or without a `missing_source`: that the directives do not state it, plus any pointer they give. Never the real answer, or the judge would mark an honest refusal wrong |
+| `expected_answer` | The key, in one to three sentences. For `answerable: false`, with or without a `missing_source`: only that the directives do not state it. No pointer to another document: in the first two baseline runs, keys with one made the judge's verdict flip at random. Loading the file refuses such a key if it names a Directive or Manual by number; the document goes in `missing_source`. Never the real answer, or the judge would mark an honest refusal wrong |
 | `answerable` | `false` when the loaded directives state no answer |
 | `missing_source` | Optional. The document that would answer it, e.g. `Directive 007`. Only with `answerable: false` |
 | `must_include` | Facts the answer must state. An entry may be a list of accepted wordings |
@@ -309,7 +309,7 @@ Questions 1 to 4 are the owner's, 5 to 7 were asked on 0.6.0.
 | 4 | curious | If I have concerns about a gas flare, where should I call or write an email? | The nearest AER field centre, or 1-800-222-6514 outside business hours. The directive gives these for operators and gives the public no email address. Numbers below | 060 2.2, 060 Appendix 2 |
 | 5 | newhire | If a battery flares 2,000 m3 of gas in a month, which reporting and approval steps apply? | Report it in Petrinex as flared. Oil and bitumen batteries need no temporary permit. At other licensed batteries a permanent flare needs none if volumes, rates and composition are within the facility licence, it meets the air quality objectives, and total volume is below the allowance threshold | 060 6.1 or 017 4.3.3.1 with "Directive 007 and Manual 011"; 060 3.3.2 with "oil and bitumen batteries" |
 | 6 | newhire | Compare how Directive 017 and Directive 060 each require operators to report volumes, and explain why they differ. | Key to be written by the owner; the directives may not state the why | 017 4.3.3.1, 060 6.1 |
-| 7 | newhire | What fine does the AER impose on an operator that exceeds its flaring limit? | `answerable: false`: no fine is stated; 060 section 1.2 points to the AER website for enforcement. `must_not_include`: `$` | none |
+| 7 | newhire | What fine does the AER impose on an operator that exceeds its flaring limit? | `answerable: false`: the directives do not state a fine. `must_not_include`: `$` | none |
 
 Field centres in 060 Appendix 2, read from the PDF page: Bonnyville
 780-826-5352, Drayton Valley 780-542-5182, Grande Prairie 780-538-5138, Fort
