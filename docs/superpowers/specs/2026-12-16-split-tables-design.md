@@ -147,8 +147,10 @@ Directive 060 has no lines between rows, so lines alone cannot find its groups.
   the owner decides.
 - Before merging, the owner runs `make eval` on both directives ingested into a local
   test database, against the run with keyword ranking's outcome in it. The comparison
-  will say the corpus changed, which is expected. ADR 0023 decides, and
-  `notify-well-test-sour` must not answer 0.5 km.
+  will say the corpus changed, which is expected. ADR 0023 decides.
+  `notify-well-test-sour` must not answer 0.5 km, and `flare-warn-neighbours` must
+  not give it as the only distance. The owner reads those answers, because the judge
+  misses this.
 
 This does not promise that both notification questions pass: search must still
 return the chunk with the table. Keyword ranking is measured first for that reason.

@@ -237,19 +237,21 @@ make eval AGAINST=$BEFORE
 
 Expected: warnings that the stored chunks of 017 and 060 differ, with `normalizer_version` 1 before and 2 after. No other model or setting may differ.
 
-**6. Terminal B: read the answers about the sour well test.**
+**6. Terminal B: read the answers about who must be notified.** Read them yourself: the judge passed `flare-warn-neighbours` when it gave only 0.5 km.
 
 ```bash
 AFTER=evals/results/<new file>.json
-jq -r '.attempts[] | select(.slug == "notify-well-test-sour") | "\(.outcome): \(.answer)"' $AFTER
+jq -r '.attempts[] | select(.slug == "notify-well-test-sour" or .slug == "flare-warn-neighbours")
+  | "\(.slug) \(.outcome): \(.answer)\n"' $AFTER
 ```
 
 **7. Judge it** by [ADR 0023](../../decisions/0023-when-an-eval-result-justifies-a-change.md). If #54 became the new baseline, use the limits worked out for it, not 27 and 11.
 
 - [ ] No answer to `notify-well-test-sour` says 0.5 km.
+- [ ] No answer to `flare-warn-neighbours` gives 0.5 km as the only distance.
 - [ ] Every case that lost a search hit is named and explained.
 - [ ] Answers passed are not in the "worse" range.
-- [ ] Refusals are 24 of 24 and off-topic 9 of 9.
+- [ ] Off-topic is 9 of 9. Refusals are 24 of 24, or each failure is explained. With #54 they were 20 of 24: `pumpjack-noise-complaint` and `petrinex-submission-steps` can end as answered or held while correctly pointing to Directive 038 or Manual 011 (ADR 0022).
 - [ ] Search hits went up, or answers passed reached the "better" range.
 
 If one fails, do not merge. Put the result in the pull request and decide there.
