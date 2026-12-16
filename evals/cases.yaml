@@ -164,9 +164,7 @@
 - slug: "flare-noise-limit"
   level: "curious"
   question: "The flare near my house roars all night. How loud is it allowed to be?"
-  expected_answer: >-
-    The directives do not state a noise limit. They point to Directive 038: Noise
-    Control.
+  expected_answer: "The directives do not state a noise limit."
   answerable: false
   missing_source: "Directive 038"
   must_not_include: ["dB", "dBA"]
@@ -342,8 +340,7 @@
   question: >-
     A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate
     conservation economics?
-  expected_answer: >-
-    No. The well must be shut in until the gas is conserved.
+  expected_answer: "No. The well must be shut in until the gas is conserved. There is no exception for producing while economics are evaluated."
   answerable: true
   must_include:
     - ["shut in", "shut-in", "shutting in"]
@@ -388,9 +385,7 @@
 - slug: "flaring-fine"
   level: "newhire"
   question: "What fine does the AER impose on an operator that exceeds its flaring limit?"
-  expected_answer: >-
-    The directives do not state a fine. Information on compliance and enforcement is
-    on the AER website.
+  expected_answer: "The directives do not state a fine."
   answerable: false
   must_not_include: ["$"]
   tags: ["enforcement"]
@@ -399,9 +394,7 @@
 - slug: "petrinex-submission-steps"
   level: "newhire"
   question: "What steps do I click through in Petrinex to submit our monthly volumes?"
-  expected_answer: >-
-    The directives do not state the steps in Petrinex. They point to Manual 011: How
-    to Submit Volumetric Data to the AER, or to Directive 007.
+  expected_answer: "The directives do not state the steps in Petrinex."
   answerable: false
   missing_source: "Manual 011"
   tags: ["reporting"]
@@ -415,9 +408,7 @@
 - slug: "pumpjack-noise-complaint"
   level: "curious"
   question: "A pumpjack near my house keeps me awake at night. Is there a limit on the noise?"
-  expected_answer: >-
-    The directives do not state a noise limit. They point to Directive 038: Noise
-    Control.
+  expected_answer: "The directives do not state a noise limit."
   answerable: false
   missing_source: "Directive 038"
   must_not_include: ["dB", "dBA"]
@@ -427,9 +418,7 @@
 - slug: "new-well-talk-to-neighbours"
   level: "curious"
   question: "A company wants to drill a new well near my house. Do they have to talk to me first?"
-  expected_answer: >-
-    The directives do not state the rules for a new well. They cover notice of
-    flaring, and point to Directive 056 for consultation and notification.
+  expected_answer: "The directives do not state whether a company must talk to neighbours before drilling a new well."
   answerable: false
   missing_source: "Directive 056"
   tags: ["notification", "licensing"]
@@ -438,9 +427,7 @@
 - slug: "new-battery-licence"
   level: "newhire"
   question: "What do we have to submit to get a licence for a new oil battery?"
-  expected_answer: >-
-    The directives do not state what a facility licence application needs. Directive
-    056 covers energy development applications.
+  expected_answer: "The directives do not state what a facility licence application needs."
   answerable: false
   missing_source: "Directive 056"
   tags: ["licensing"]
