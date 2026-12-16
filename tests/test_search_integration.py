@@ -1,5 +1,7 @@
 """Searching generated directives in a database each test creates and drops."""
 
+import math
+import random
 from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
@@ -192,3 +194,71 @@ def test_hybrid_returns_at_most_k(empty: str) -> None:
 
 def test_hybrid_returns_nothing_on_an_empty_table(empty: str) -> None:
     assert hybrid(empty, "weighed trucks", unit(0), "m1") == []
+
+
+def keyword_order(url: str, question: str, stored: Sequence[int]) -> list[int]:
+    """Return ``stored`` in result order; store them far away on ``unit(1)``.
+
+    Vector search then finds only the caller's 20 or more chunks on ``unit(0)``,
+    so nothing but the keyword side ranks the stored ones.
+    """
+    found = [hit.chunk_id for hit in hybrid(url, question, unit(0), "m1", k=100)]
+    return [chunk for chunk in found if chunk in stored]
+
+
+def test_a_rare_word_beats_a_long_chunk_repeating_common_ones(empty: str) -> None:
+    for _ in range(20):
+        store(empty, "Other", "Gas to the flare.", unit(0))
+    long = store(empty, "Reports", "Gas goes to the flare. " * 100, unit(1))
+    rare = store(empty, "Smoke", "An average of 40% opacity.", unit(1))
+    question = "What opacity may gas from a flare have?"
+    assert keyword_order(empty, question, [long, rare]) == [rare, long]
+
+
+def test_of_two_chunks_with_the_word_once_the_shorter_ranks_first(empty: str) -> None:
+    for _ in range(20):
+        store(empty, "Other", "Unrelated.", unit(0))
+    long = store(empty, "Smoke", "Opacity. " + "Something else. " * 100, unit(1))
+    short = store(empty, "Smoke", "Opacity.", unit(1))
+    assert keyword_order(empty, "opacity", [long, short]) == [short, long]
+
+
+def test_a_word_is_as_rare_as_the_searched_models_chunks_make_it(empty: str) -> None:
+    for _ in range(10):
+        store(empty, "Other", "A pilot.", unit(0))
+        store(empty, "Other", "Unrelated.", unit(0))
+        store(empty, "Other", "Opacity.", unit(0), model="m2")
+        store(empty, "Other", "Opacity.", unit(0), model="m2")
+    common = store(empty, "Other", "One pilot.", unit(1))
+    rare = store(empty, "Other", "One opacity.", unit(1))
+    assert keyword_order(empty, "opacity pilot", [common, rare]) == [rare, common]
+
+
+def test_keywords_rank_by_bm25_with_its_standard_constants(empty: str) -> None:
+    rng = random.Random(7)
+    terms = ["smoke", "pilot", "stack", "meter"]
+    for _ in range(20):
+        store(empty, "Notes", "Unrelated.", unit(0))
+    bodies = {}
+    for _ in range(15):
+        words = rng.choices([*terms, "filler"], [1, 2, 4, 8, 20], k=rng.randint(3, 80))
+        bodies[store(empty, "Notes", " ".join(words), unit(1))] = ["notes", *words]
+    lengths = [len(words) for words in bodies.values()] + [2] * 20
+    mean = sum(lengths) / len(lengths)
+
+    def bm25(words: list[str]) -> float:
+        score = 0.0
+        for term in terms:
+            holding = sum(term in other for other in bodies.values())
+            rarity = math.log(1 + (len(lengths) - holding + 0.5) / (holding + 0.5))
+            count = words.count(term)
+            damping = 1.2 * (1 - 0.75 + 0.75 * len(words) / mean)
+            score += rarity * count * (1.2 + 1) / (count + damping)
+        return score
+
+    expected = sorted(
+        (chunk for chunk, words in bodies.items() if bm25(words)),
+        key=lambda chunk: (-bm25(bodies[chunk]), chunk),
+    )
+    assert len(expected) > 10
+    assert keyword_order(empty, " ".join(terms), list(bodies)) == expected
