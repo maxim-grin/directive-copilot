@@ -134,26 +134,29 @@ def test_an_answer_that_is_not_valid_unicode_is_saved(tmp_path: Path) -> None:
 
 
 def test_the_table_counts_each_check_and_totals_each_level() -> None:
-    cases = [case(), case("permit", level="newhire")]
+    cases = [case(), case("permit", level="newhire"), case("h2s", level="professional")]
     attempts = [
         attempt(),
         replace(attempt(number=2, checks=WRONG, outcome="held"), latency_s=4.0),
         *twice("permit"),
+        *twice("h2s"),
     ]
     shown = lines(table(RunResult(attempts, True, None), cases))
     assert "case search quotes facts correct passed outcome" in shown
     assert "legal 1/2 2/2 1/2 1/2 1/2 answered 1, held 1" in shown
     assert "permit 2/2 2/2 2/2 2/2 2/2 answered 2" in shown
-    assert shown.index("curious") < shown.index("newhire") < shown.index("all")
+    groups = [x for x in shown if x in ("curious", "newhire", "professional", "all")]
+    assert groups == ["curious", "newhire", "professional", "all"]
     assert [x for x in shown if x.startswith("answer rate")] == [
         "answer rate 1/2 (50%)",
         "answer rate 2/2 (100%)",
-        "answer rate 3/4 (75%)",
+        "answer rate 2/2 (100%)",
+        "answer rate 5/6 (83%)",
     ]
     assert [x for x in shown if x.startswith("median latency")][0] == (
         "median latency 3.0 s"
     )
-    assert "cost $0.0040" in shown
+    assert "cost $0.0060" in shown
 
 
 def test_the_table_shows_off_topic_refusals_on_their_own_line() -> None:

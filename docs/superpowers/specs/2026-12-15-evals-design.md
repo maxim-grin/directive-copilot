@@ -8,7 +8,13 @@ so every later change has a before and an after.
 The owner's claim is that a customer who has never seen the directives can
 still get their answer. Nothing measures that today. The customer comes in
 levels, raised over time: first a curious person using everyday words, then an
-intern or new hire researching a topic for their company.
+intern or new hire researching a topic for their company, then a professional
+who speaks and thinks in the directives' own terms.
+
+The professional guards the other side of the claim: a change that helps
+everyday wording, such as question rewriting, must not harm a question already
+asked in the right terms. Their questions expect the exact threshold, condition
+or exception, so a correct but general answer fails.
 
 Planned changes (question rewriting, exact quoting, the parser's leftover line
 breaks, answer wording, more sources) each get kept or dropped on these scores.
@@ -142,7 +148,7 @@ Every paid call is counted in the cost, retries included.
 | Field | Meaning |
 | --- | --- |
 | `slug` | Unique name |
-| `level` | `curious` or `newhire` |
+| `level` | `curious`, `newhire` or `professional` |
 | `question` | What is asked: the original plus the minimum context to stand alone |
 | `original_question` | Optional. As first typed, when `question` adds context. Not asked |
 | `expected_answer` | The key, in one to three sentences. For `answerable: false`, with or without a `missing_source`: that the directives do not state it, plus any pointer they give. Never the real answer, or the judge would mark an honest refusal wrong |
@@ -317,7 +323,8 @@ for `original_question`: "Is it even legal?", "Do they have a permission to do
 it?", "Are there any regulations or they can just pollute the environment without
 any restrictions?", "If I have concerns, where should I call or write an email?"
 
-The set grows to about 20, most of them `curious`, with clear yes and no
+The set grows to about 20, most of them `curious` and three or four
+`professional`, with clear yes and no
 questions as well as "it depends", and 3 or 4 with `answerable: false`.
 
 On top of those, two or three `off_topic` cases. The owner's suggestions: the

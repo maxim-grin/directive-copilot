@@ -124,7 +124,7 @@ class Case(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True, strict=True)
 
     slug: _Text
-    level: Literal["curious", "newhire"]
+    level: Literal["curious", "newhire", "professional"]
     question: Annotated[Question, AfterValidator(_english)]
     original_question: _Text | None = None
     expected_answer: _Text
