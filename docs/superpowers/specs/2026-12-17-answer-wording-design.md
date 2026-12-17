@@ -25,13 +25,17 @@ Only the end of `SYSTEM_PROMPT` in `copilot/graph.py` changes, from "If the chun
 answer the question partly" on. Proposed wording, with the kept text in italics:
 
 > Start with the direct answer, in everyday words. If it depends on something, say so
-> at once: 'Yes, if ...' or 'No, unless ...', never 'Not necessarily'. Keep every number, limit, deadline
+> at once: 'Yes, if ...' or 'No, unless ...', never 'Not necessarily'.
+> Use 'No, unless ...' only if the chunks state the no, not just one case. If it turns
+> on facts about one site that you cannot know, say what it depends on. Keep every number, limit, deadline
 > and condition exactly as the chunks state it, and never drop a condition to sound
 > friendlier. *If the chunks answer the question partly or only for specific cases,
-> give those cases with citations.* Mention that something is missing only if the
+> give those cases with citations,* and word the answer so that it covers only those
+> cases. Mention that something is missing only if the
 > question asks for it, and then write "I couldn't find ... in the directives". Never
-> write that the directives do not state, say or specify something: the chunks are
-> only a part of them. Not finding a rule does not mean the answer is no. *Set
+> claim that something is not in the directives, in any words ('do not state', 'do not
+> give', 'do not establish'), unless a chunk says so: the chunks are only a part of
+> them. Not finding a rule does not mean the answer is no. *Set
 > answerable to false when the chunks state no answer to the question, even if they
 > discuss related rules: related rules are not an answer.* Then say in a full
 > sentence what you couldn't find in the directives.
@@ -39,10 +43,17 @@ answer the question partly" on. Proposed wording, with the kept text in italics:
 Both examples are there on purpose: with only "Yes, if ...", the model may lean towards
 yes.
 
-Two sentences go beyond the request:
+These parts go beyond the request:
 
 - **"Not finding a rule does not mean the answer is no."** Asked to be direct, the
   model could turn a gap into a no. `flare-can-i-refuse` is the case to watch.
+- **One case is not the whole rule.** For `flare-warn-neighbours` search finds only the
+  0.5 km row, and well tests have 1.5 and 3 km. "No, unless you live within 0.5 km"
+  would be false, so the answer must cover only the cases it was given.
+- **One particular site.** Nobody can tell from the directives whether the flare seen
+  from the road has a permit. "Yes, if ..." would turn "needs one" into "has one".
+- **"In any words".** Of 114 saved answers that were not refusals, 66 make such a
+  claim, and 22 of those use only verbs other than state, say and specify.
 - **"In the directives"** stays in the phrase, because the reader has not seen any
   passages and the prompt already forbids that word.
 
@@ -87,7 +98,12 @@ limits in 0028.
    passed on its own.
 2. **Answers passed and search** must not be worse by 0028. Search cannot change: the
    prompt runs after it.
-3. **The owner reads the answers side by side,** old and new, question by question. I
+3. **The two `notify-well-test` cases:** count the answers marked correct, before and
+   after. In the new baseline it is 5 of 12, and before #55 it was 12 of 12. All seven
+   wrong answers there say that the directives do not state something, so the wording may
+   help. If the cases do not recover, the next fix is to keep rule 1 and table 1 of 060
+   2.3 in one chunk, and let the footnotes go to the next one if needed.
+4. **The owner reads the answers side by side,** old and new, question by question. I
    prepare that page from the two result files. It shows each answer's outcome and
    marks three things to check: a leftover claim that the directives (or "they") do not,
    or don't, state, give, provide or establish something, a number in the
