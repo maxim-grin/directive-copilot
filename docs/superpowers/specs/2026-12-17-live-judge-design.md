@@ -8,35 +8,34 @@ gone, and the replay uses answers in the new wording.
 
 ## Intent
 
-A held answer waits for a reviewer, and the person gets nothing until then. In the last
-run the judge held 9 right answers and 3 wrong ones, and released 11 wrong ones, so the
-wait buys little.
+A held answer waits for a reviewer, and the person gets nothing until then. By the
+owner's marks, 11 of the 12 answers that the judge held in the last run are right. Of the
+4 marked "not", it released 3. So the wait buys little.
 
 ## Evidence
 
-"Right" in this section is the evals' own verdict, which comes from the same model as
-the judge, so treat these as signs and not proof.
-
 **The new wording helped, and a problem remains.** In the run at ee61521 the judge saw
-57 answers. For the questions that the directives answer:
+57 answers. The owner marked 28 of them by hand:
 
 | | Held with a "no" | Held, unreadable reply | Released |
 | --- | --- | --- | --- |
-| Right answers | 7 | 2 | 28 |
-| Wrong answers | 3 | 0 | 11 |
+| Marked "right" | 9 | 2 | 13 |
+| Marked "not" | 1 | 0 | 3 |
+| Not marked: released, and the evals call them right | 0 | 0 | 29 |
 
-The other six answers were to questions that the directives do not settle. All were
-released.
+The evals call 16 of the released answers wrong. 13 of those are right by the marks, so
+the evals' own verdict is not used here.
 
 **Two different causes.**
 - **A "no" on a right answer.** The judge is not given the question, nor which directive
   and section the text is from. "A flare installed in 2031 must…" is held again, twice in
   three attempts, although the cited text covers every flare from 2030 on. 2031 is only
   in the question.
-- **An unreadable reply.** In the three runs since part 1, it was 11 of 176 judged
-  answers. Other wording may not change that. Nobody knows what these replies say: the
-  log has only their length and finish reason. The parser takes the first word and strips
-  only `.,!:;`, so `**Yes**` would fail, and so would a reply cut off at 500 tokens.
+- **An unreadable reply.** In the three runs since part 1, it was 8 of 173 judged
+  answers (3, 3 and 2). Other wording may not change that. Nobody knows what these
+  replies say: the log has only their length and finish reason. The parser takes the
+  first word and strips only `.,!:;`, so `**Yes**` would fail, and so would a reply cut
+  off at 500 tokens.
 
 **"On topic" is not the problem.** It said yes every time it was asked, in the two old
 baselines and in this run.
@@ -96,7 +95,8 @@ B replaces A only if all four hold:
 The 30 old answers marked "right" are reported with no rule, because the app no longer
 writes like that. The report also lists every answer that A releases and B holds.
 
-**Rule 3 rests on few answers,** about seven. One answer either way can decide it.
+**Rule 3 rests on few answers:** nine, if A holds the same ones again, so B must release
+five. One answer either way can decide it.
 
 **Unreadable replies get no rule.** If the replay shows that they are clear verdicts in
 another form, such as `**Yes**`, the fix is in the parser. That is a separate change with
@@ -104,8 +104,8 @@ its own decision.
 
 ### Marks
 
-28 answers of the run need a mark, chosen as before: those that were held, or released
-although the evals call them wrong. They are in
+28 answers of the run are marked, 24 "right" and 4 "not". They were chosen as before:
+those that were held, or released although the evals call them wrong. They are in
 `evals/labels/live-judge-new-wording.yaml`, with the text each one cites and no hint of
 what the judge or the evals thought:
 
