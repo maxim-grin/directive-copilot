@@ -43,10 +43,12 @@ In progress. It runs on my homelab Kubernetes cluster.
 
 - **Answers with citations.** Retrieval over the current editions of
   Directive 060 (flaring, incinerating, venting) and Directive 017
-  (measurement). Every quote is checked word for word against the source.
-- **Sends doubtful answers to a reviewer.** A judge scores whether the
-  answer is supported by its citations; below the threshold, the answer
-  waits in a review queue to be approved, edited or rejected.
+  (measurement). Every quote is checked word for word against the source;
+  only line breaks and spaces may differ.
+- **Sends doubtful answers to a reviewer.** A judge gives two yes or no
+  verdicts: is the answer supported by its citations, and is it on topic.
+  Unless both are yes, the answer waits in a review queue to be approved,
+  edited or rejected.
 - **Measures itself.** A hand-written eval set scores correctness, citation
   accuracy and refusals. _Planned:_ comparing the LLM judge with a small local
   decision model, and the homelab with Azure on the same models.
@@ -287,9 +289,10 @@ not official versions.
 
 ```bash
 make help              # list targets
-make lint test         # what the pre-push hook runs; CI adds test-slow
+make lint              # formatting, lint and types; the commit hooks check these too
+make test              # unit tests; the pre-push hook runs this, CI adds test-slow
 make check-web         # frontend checks + generated API types up to date
-make check-infra       # Terraform validation, no cloud access
+make check-infra       # for the planned Azure setup; fails until deploy/azure exists
 make test-slow         # parses the real directive PDFs, about 90 s; CI runs it too
 make test-integration  # needs DATABASE_URL (local Postgres + pgvector)
 make audit             # known vulnerabilities in locked Python + npm deps
