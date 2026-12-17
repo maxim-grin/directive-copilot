@@ -8,17 +8,18 @@
 
 - id: flare-legal-1
   question: I saw a gas flare burning from the road. Is it even legal?
-  answer: A flare burning from the road isn’t enough to tell whether it is legal. The directives
+  answer:
+    A flare burning from the road isn’t enough to tell whether it is legal. The directives
     require a permit for certain sour-gas flaring and gas-well tests above applicable volume
     thresholds, while some unplanned emergency events do not require a temporary permit. Actual
     exceedances of ambient air quality objectives are never permitted. Whether this flare
     was allowed depends on details such as the gas, event type, volumes, and compliance with
     applicable requirements, which aren’t known from seeing it from the road.
-  label: ''
+  label: right
   cited_sections:
-  - 060 3.3.1
-  - 060 3.3.2
-  - 060 7.12.4
+    - 060 3.3.1
+    - 060 3.3.2
+    - 060 7.12.4
   cited_text: |-
     1) Licensees must obtain a permit to flare, incinerate, or combust sour gas containing more than 50 mol/kmol H2S (5%) or sour gas from any well classified as critical sour as per Directive 056: Energy Development Applications and Schedules.
     a) If operations result in H2S concentrations that are higher than concentrations at the well (e.g., flaring gas from tanks), the composition of the gas to be burned must be determined in order to establish whether a permit is required. This composition must also be used in any required dispersion modelling.
@@ -74,15 +75,16 @@
 
 - id: flare-legal-2
   question: I saw a gas flare burning from the road. Is it even legal?
-  answer: Not necessarily. A flare can be permitted or exempt from a temporary permit, depending
+  answer:
+    Not necessarily. A flare can be permitted or exempt from a temporary permit, depending
     on factors such as the gas’s H2S content, the well-test volume, and whether it is a permanent
     facility flare. Even when no permit is required, other requirements still apply. Seeing
     a flare from the road isn’t enough to tell whether it is legal; the directives do not
     state how to determine that from observation alone.
-  label: ''
+  label: right
   cited_sections:
-  - 060 3.3.1
-  - 060 3.3.2
+    - 060 3.3.1
+    - 060 3.3.2
   cited_text: |-
     1) Licensees must obtain a permit to flare, incinerate, or combust sour gas containing more than 50 mol/kmol H2S (5%) or sour gas from any well classified as critical sour as per Directive 056: Energy Development Applications and Schedules.
     a) If operations result in H2S concentrations that are higher than concentrations at the well (e.g., flaring gas from tanks), the composition of the gas to be burned must be determined in order to establish whether a permit is required. This composition must also be used in any required dispersion modelling.
@@ -120,16 +122,17 @@
 
 - id: flare-legal-3
   question: I saw a gas flare burning from the road. Is it even legal?
-  answer: Seeing a flare from the road doesn’t by itself show whether it is legal. A temporary
+  answer:
+    Seeing a flare from the road doesn’t by itself show whether it is legal. A temporary
     permit is required in some cases, including burning sour gas above 5% H₂S or certain gas-well
     tests above the applicable volume threshold. Some events do not require a permit, but
     other Directive 060 requirements still apply. Without details such as the flare’s location,
     gas composition, volume, and whether it is temporary or at a permanent facility, I can’t
     determine whether this particular flare is compliant.
-  label: ''
+  label: right
   cited_sections:
-  - 060 3.3.1
-  - 060 3.3.2
+    - 060 3.3.1
+    - 060 3.3.2
   cited_text: |-
     1) Licensees must obtain a permit to flare, incinerate, or combust sour gas containing more than 50 mol/kmol H2S (5%) or sour gas from any well classified as critical sour as per Directive 056: Energy Development Applications and Schedules.
     a) If operations result in H2S concentrations that are higher than concentrations at the well (e.g., flaring gas from tanks), the composition of the gas to be burned must be determined in order to establish whether a permit is required. This composition must also be used in any required dispersion modelling.
@@ -167,16 +170,17 @@
 
 - id: flare-legal-4
   question: I saw a gas flare burning from the road. Is it even legal?
-  answer: Seeing a flare from the road doesn’t establish whether it’s legal. The directives
+  answer:
+    Seeing a flare from the road doesn’t establish whether it’s legal. The directives
     require a permit for burning sour gas above 5% H2S or gas from a critical sour well, and
     for certain gas well tests that exceed volume thresholds. Some small-volume sour-gas events
     and unplanned emergencies do not require a temporary permit, but other requirements still
     apply. Without details about the flare, its gas, and the operation, its compliance cannot
     be determined.
-  label: ''
+  label: right
   cited_sections:
-  - 060 3.3.1
-  - 060 3.3.2
+    - 060 3.3.1
+    - 060 3.3.2
   cited_text: |-
     1) Licensees must obtain a permit to flare, incinerate, or combust sour gas containing more than 50 mol/kmol H2S (5%) or sour gas from any well classified as critical sour as per Directive 056: Energy Development Applications and Schedules.
     a) If operations result in H2S concentrations that are higher than concentrations at the well (e.g., flaring gas from tanks), the composition of the gas to be burned must be determined in order to establish whether a permit is required. This composition must also be used in any required dispersion modelling.
@@ -214,15 +218,16 @@
 
 - id: flare-legal-5
   question: I saw a gas flare burning from the road. Is it even legal?
-  answer: Seeing a flare from the road isn’t enough to tell whether it is legal. Some flaring
+  answer:
+    Seeing a flare from the road isn’t enough to tell whether it is legal. Some flaring
     requires an AER permit—for example, sour gas above 5% H2S or gas-well test volumes over
     the applicable threshold. Some events do not require a permit, but other Directive 060
     requirements still apply. The directives don’t provide enough information about this particular
     flare to determine whether it was authorized or compliant.
-  label: ''
+  label: right
   cited_sections:
-  - 060 3.3.1
-  - 060 3.3.2
+    - 060 3.3.1
+    - 060 3.3.2
   cited_text: |-
     1) Licensees must obtain a permit to flare, incinerate, or combust sour gas containing more than 50 mol/kmol H2S (5%) or sour gas from any well classified as critical sour as per Directive 056: Energy Development Applications and Schedules.
     a) If operations result in H2S concentrations that are higher than concentrations at the well (e.g., flaring gas from tanks), the composition of the gas to be burned must be determined in order to establish whether a permit is required. This composition must also be used in any required dispersion modelling.
@@ -260,16 +265,17 @@
 
 - id: flare-legal-6
   question: I saw a gas flare burning from the road. Is it even legal?
-  answer: Seeing a gas flare from the road does not by itself show whether it is legal. The
+  answer:
+    Seeing a gas flare from the road does not by itself show whether it is legal. The
     directives require a permit for sour gas above 5% H2S or gas from a critical sour well,
     and for certain temporary gas-well tests that exceed their volume thresholds. Some events
     do not require a permit, but other requirements still apply. The directives don’t say
     whether this particular flare is permitted or compliant; that depends on details such
     as the gas, event, and applicable permit or exemption.
-  label: ''
+  label: right
   cited_sections:
-  - 060 3.3.1
-  - 060 3.3.2
+    - 060 3.3.1
+    - 060 3.3.2
   cited_text: |-
     1) Licensees must obtain a permit to flare, incinerate, or combust sour gas containing more than 50 mol/kmol H2S (5%) or sour gas from any well classified as critical sour as per Directive 056: Energy Development Applications and Schedules.
     a) If operations result in H2S concentrations that are higher than concentrations at the well (e.g., flaring gas from tanks), the composition of the gas to be burned must be determined in order to establish whether a permit is required. This composition must also be used in any required dispersion modelling.
@@ -307,14 +313,15 @@
 
 - id: flare-permission-1
   question: I saw a gas flare burning from the road. Do they have a permission to do it?
-  answer: Seeing a flare does not by itself establish whether it is permitted. A permit is
+  answer:
+    Seeing a flare does not by itself establish whether it is permitted. A permit is
     required for sour gas above 50 mol/kmol H₂S or gas from a critical sour well, and for
     temporary natural-gas well tests that exceed the applicable volume allowance. The directives
     do not say whether a particular flare you saw has a permit; you would need details such
     as the gas type, well classification, and whether it is a temporary test.
-  label: ''
+  label: right
   cited_sections:
-  - 060 3.3.1
+    - 060 3.3.1
   cited_text: |-
     1) Licensees must obtain a permit to flare, incinerate, or combust sour gas containing more than 50 mol/kmol H2S (5%) or sour gas from any well classified as critical sour as per Directive 056: Energy Development Applications and Schedules.
     a) If operations result in H2S concentrations that are higher than concentrations at the well (e.g., flaring gas from tanks), the composition of the gas to be burned must be determined in order to establish whether a permit is required. This composition must also be used in any required dispersion modelling.
@@ -331,15 +338,16 @@
 
 - id: flare-permission-2
   question: I saw a gas flare burning from the road. Do they have a permission to do it?
-  answer: Seeing a flare from the road does not show whether it has a permit. A permit is
+  answer:
+    Seeing a flare from the road does not show whether it has a permit. A permit is
     required for sour gas with more than 50 mol/kmol H2S or gas from a critical sour well.
     Temporary natural-gas well tests also require a permit when they exceed the applicable
     volume allowance; the thresholds vary by well classification and whether it is tied in.
     The directives do not say whether the particular flare you saw was permitted; that would
     depend on its gas, activity, and circumstances.
-  label: ''
+  label: right
   cited_sections:
-  - 060 3.3.1
+    - 060 3.3.1
   cited_text: |-
     1) Licensees must obtain a permit to flare, incinerate, or combust sour gas containing more than 50 mol/kmol H2S (5%) or sour gas from any well classified as critical sour as per Directive 056: Energy Development Applications and Schedules.
     a) If operations result in H2S concentrations that are higher than concentrations at the well (e.g., flaring gas from tanks), the composition of the gas to be burned must be determined in order to establish whether a permit is required. This composition must also be used in any required dispersion modelling.
@@ -356,14 +364,15 @@
 
 - id: flare-permission-3
   question: I saw a gas flare burning from the road. Do they have a permission to do it?
-  answer: You can’t tell from seeing a flare whether it has a permit. The directives require
+  answer:
+    You can’t tell from seeing a flare whether it has a permit. The directives require
     a permit for flaring sour gas above 50 mol/kmol H2S or gas from a critical sour well.
     Temporary natural-gas well tests also require a permit if they exceed the applicable volume
     allowance. The directives don’t say whether the particular flare you saw has permission;
     that depends on its gas and circumstances.
-  label: ''
+  label: right
   cited_sections:
-  - 060 3.3.1
+    - 060 3.3.1
   cited_text: |-
     1) Licensees must obtain a permit to flare, incinerate, or combust sour gas containing more than 50 mol/kmol H2S (5%) or sour gas from any well classified as critical sour as per Directive 056: Energy Development Applications and Schedules.
     a) If operations result in H2S concentrations that are higher than concentrations at the well (e.g., flaring gas from tanks), the composition of the gas to be burned must be determined in order to establish whether a permit is required. This composition must also be used in any required dispersion modelling.
@@ -379,19 +388,21 @@
     i) The well test volume destroyed from any zone during multiple-zone tests must not exceed the volume allowance threshold for a single zone unless a larger volume is specifically approved by the AER.
 
 - id: flare-any-rules-1
-  question: Are there any regulations on gas flares or they can just pollute the environment
+  question:
+    Are there any regulations on gas flares or they can just pollute the environment
     without any restrictions?
-  answer: Yes. Gas flares are subject to restrictions; they cannot simply pollute without
+  answer:
+    Yes. Gas flares are subject to restrictions; they cannot simply pollute without
     limits. They must operate within their specified design range, and flares handling gas
     with more than 10 mol/kmol H2S generally require a pilot or automatic ignition device.
     Operators must maintain flare stacks and promptly address issues such as repeated black
     smoke. Flare pits are not permitted. These are examples of requirements; the directives
     do not provide a single general statement that flares may never cause any emissions.
-  label: ''
+  label: right
   cited_sections:
-  - 060 3.6
-  - 060 7.3
-  - 060 7.11
+    - 060 3.6
+    - 060 7.3
+    - 060 7.11
   cited_text: |-
     The following requirements apply to the use of temporary flares, incinerators, and enclosed combustors. Design and operational requirements for temporary flares, incinerators, and enclosed combustors are outlined in section 7.
     1) Flares, incinerators, and enclosed combustors must not be operated outside design operating ranges as specified by the designing or reviewing qualified person who is a member of the association as defined in the Engineering and Geoscience Professions Act.
@@ -427,37 +438,40 @@
 
 - id: flare-who-to-contact-1
   question: If I have concerns about a gas flare, where should I call or write an email?
-  answer: For concerns about a gas flare, contact the licensee or operator; the directives
+  answer:
+    For concerns about a gas flare, contact the licensee or operator; the directives
     say they are expected to respond to public questions and concerns. They do not give a
     specific phone number or email address for raising those concerns.
-  label: ''
+  label: not
   cited_sections:
-  - 060 4.7
+    - 060 4.7
   cited_text: |-
     Licensees or operators with continuous solution gas flares, incinerators, enclosed combustors, or vents are expected to respond to questions or concerns raised by the public in relation to activities related to the flaring, incineration, enclosed combustion, and venting of solution gas at upstream petroleum industry facilities. To help respond to the public, public information packages should be prepared and provided. Licensees or operators must also meet consultation and notification requirements in Directive 056.
 
 - id: flare-who-to-contact-2
   question: If I have concerns about a gas flare, where should I call or write an email?
-  answer: For concerns about flaring, contact the facility’s licensee or operator; the directives
+  answer:
+    For concerns about flaring, contact the facility’s licensee or operator; the directives
     say they are expected to respond to public questions and concerns. The directives do not
     provide a specific phone number or email address for raising a concern.
-  label: ''
+  label: not
   cited_sections:
-  - 060 4.7
+    - 060 4.7
   cited_text: |-
     Licensees or operators with continuous solution gas flares, incinerators, enclosed combustors, or vents are expected to respond to questions or concerns raised by the public in relation to activities related to the flaring, incineration, enclosed combustion, and venting of solution gas at upstream petroleum industry facilities. To help respond to the public, public information packages should be prepared and provided. Licensees or operators must also meet consultation and notification requirements in Directive 056.
 
 - id: flare-who-to-contact-3
   question: If I have concerns about a gas flare, where should I call or write an email?
-  answer: For concerns about flaring, contact the licensee or operator; the directives expect
+  answer:
+    For concerns about flaring, contact the licensee or operator; the directives expect
     them to respond to public questions and concerns. They do not give a general phone number
     or email for submitting concerns. For a flaring notification, the required information
     includes the AER field centre’s contact telephone number, but the directives do not identify
     a specific number here.
-  label: ''
+  label: not
   cited_sections:
-  - 060 4.7
-  - 060 2.3
+    - 060 4.7
+    - 060 2.3
   cited_text: |-
     Licensees or operators with continuous solution gas flares, incinerators, enclosed combustors, or vents are expected to respond to questions or concerns raised by the public in relation to activities related to the flaring, incineration, enclosed combustion, and venting of solution gas at upstream petroleum industry facilities. To help respond to the public, public information packages should be prepared and provided. Licensees or operators must also meet consultation and notification requirements in Directive 056.
 
@@ -494,14 +508,15 @@
 
 - id: flare-who-to-contact-4
   question: If I have concerns about a gas flare, where should I call or write an email?
-  answer: For concerns about flaring, contact the licensee or operator; they are expected
+  answer:
+    For concerns about flaring, contact the licensee or operator; they are expected
     to respond to public questions and concerns. Their notification should include contact
     names and telephone numbers, as well as the AER field centre’s phone number. The directives
     do not give a general email address for public concerns about a flare.
-  label: ''
+  label: right
   cited_sections:
-  - 060 4.7
-  - 060 2.3
+    - 060 4.7
+    - 060 2.3
   cited_text: |-
     Licensees or operators with continuous solution gas flares, incinerators, enclosed combustors, or vents are expected to respond to questions or concerns raised by the public in relation to activities related to the flaring, incineration, enclosed combustion, and venting of solution gas at upstream petroleum industry facilities. To help respond to the public, public information packages should be prepared and provided. Licensees or operators must also meet consultation and notification requirements in Directive 056.
 
@@ -538,14 +553,15 @@
 
 - id: flare-who-to-contact-5
   question: If I have concerns about a gas flare, where should I call or write an email?
-  answer: For concerns about flaring, the directives say licensees or operators are expected
+  answer:
+    For concerns about flaring, the directives say licensees or operators are expected
     to respond to public questions or concerns. If you received a written event notification,
     it must include the AER field centre’s contact telephone number. The directives do not
     give a general phone number or email address for public flare concerns.
-  label: ''
+  label: not
   cited_sections:
-  - 060 4.7
-  - 060 2.3
+    - 060 4.7
+    - 060 2.3
   cited_text: |-
     Licensees or operators with continuous solution gas flares, incinerators, enclosed combustors, or vents are expected to respond to questions or concerns raised by the public in relation to activities related to the flaring, incineration, enclosed combustion, and venting of solution gas at upstream petroleum industry facilities. To help respond to the public, public information packages should be prepared and provided. Licensees or operators must also meet consultation and notification requirements in Directive 056.
 
@@ -581,16 +597,18 @@
     b)
 
 - id: flare-black-smoke-1
-  question: The flare near me puts out thick black smoke all the time. Are they allowed to
+  question:
+    The flare near me puts out thick black smoke all the time. Are they allowed to
     do that?
-  answer: No. Routine gas combustion must not cause continuous or repeated black smoke, and
+  answer:
+    No. Routine gas combustion must not cause continuous or repeated black smoke, and
     equipment must be modified or replaced if it causes visible emissions such as black smoke.
     Smoke that may cause public concern must be reported immediately to the appropriate AER
     field centre. The directives don’t specify how to verify or enforce a particular complaint.
-  label: ''
+  label: right
   cited_sections:
-  - 060 7.2
-  - 060 7.1
+    - 060 7.2
+    - 060 7.1
   cited_text: |-
     Smoke emissions are regulated in accordance with sections 7.040(1) and 9.050(6)(d) of the Oil and Gas Conservation Rules (OGCR), except under emergency circumstances that involve equipment failure or as otherwise approved by the AER.
     1) Routine gas combustion must not result in continuous or repeat black smoke emissions.
@@ -604,18 +622,20 @@
     2) The licensee, operator, or approval holder must modify or replace existing flares, incinerators, or enclosed combustors if operations result in off-lease odours, odour complaints, or visible emissions (e.g., black smoke).
 
 - id: flare-black-smoke-2
-  question: The flare near me puts out thick black smoke all the time. Are they allowed to
+  question:
+    The flare near me puts out thick black smoke all the time. Are they allowed to
     do that?
-  answer: No. Routine gas combustion must not produce continuous or repeated black smoke.
+  answer:
+    No. Routine gas combustion must not produce continuous or repeated black smoke.
     If operations cause visible emissions such as black smoke, the operator must modify or
     replace the flare, and must address or repair continuous or repeated black smoke as soon
     as practicable and without delay. The directives don’t say whether this particular flare
     is operating routinely or under an emergency exception.
-  label: ''
+  label: right
   cited_sections:
-  - 060 7.2
-  - 060 7.1
-  - 060 7.3
+    - 060 7.2
+    - 060 7.1
+    - 060 7.3
   cited_text: |-
     Smoke emissions are regulated in accordance with sections 7.040(1) and 9.050(6)(d) of the Oil and Gas Conservation Rules (OGCR), except under emergency circumstances that involve equipment failure or as otherwise approved by the AER.
     1) Routine gas combustion must not result in continuous or repeat black smoke emissions.
@@ -651,17 +671,19 @@
     e) visible embers released from the flare
 
 - id: flare-black-smoke-3
-  question: The flare near me puts out thick black smoke all the time. Are they allowed to
+  question:
+    The flare near me puts out thick black smoke all the time. Are they allowed to
     do that?
-  answer: No. Routine gas combustion must not result in continuous or repeat black smoke,
+  answer:
+    No. Routine gas combustion must not result in continuous or repeat black smoke,
     and operators must address continuous or repeated black smoke without delay. The directives
     also require equipment to be modified or replaced if operations cause visible emissions
     such as black smoke.
-  label: ''
+  label: right
   cited_sections:
-  - 060 7.2
-  - 060 7.3
-  - 060 7.1
+    - 060 7.2
+    - 060 7.3
+    - 060 7.1
   cited_text: |-
     Smoke emissions are regulated in accordance with sections 7.040(1) and 9.050(6)(d) of the Oil and Gas Conservation Rules (OGCR), except under emergency circumstances that involve equipment failure or as otherwise approved by the AER.
     1) Routine gas combustion must not result in continuous or repeat black smoke emissions.
@@ -697,18 +719,20 @@
     2) The licensee, operator, or approval holder must modify or replace existing flares, incinerators, or enclosed combustors if operations result in off-lease odours, odour complaints, or visible emissions (e.g., black smoke).
 
 - id: flare-black-smoke-4
-  question: The flare near me puts out thick black smoke all the time. Are they allowed to
+  question:
+    The flare near me puts out thick black smoke all the time. Are they allowed to
     do that?
-  answer: No. Routine gas combustion must not result in continuous or repeat black smoke.
+  answer:
+    No. Routine gas combustion must not result in continuous or repeat black smoke.
     The directives also require operators to address continuous or repeated black smoke without
     delay, and to modify or replace a combustion device if it causes visible emissions. The
     directives do not specify whether this particular flare is routine or emergency, or establish
     whether it meets the applicable requirements in your situation.
-  label: ''
+  label: right
   cited_sections:
-  - 060 7.2
-  - 060 7.3
-  - 060 7.1
+    - 060 7.2
+    - 060 7.3
+    - 060 7.1
   cited_text: |-
     Smoke emissions are regulated in accordance with sections 7.040(1) and 9.050(6)(d) of the Oil and Gas Conservation Rules (OGCR), except under emergency circumstances that involve equipment failure or as otherwise approved by the AER.
     1) Routine gas combustion must not result in continuous or repeat black smoke emissions.
@@ -745,15 +769,16 @@
 
 - id: flare-warn-neighbours-1
   question: Do they have to warn people living nearby before they start flaring?
-  answer: Yes, for planned or unplanned nonroutine flaring at a permanent battery or plant
+  answer:
+    Yes, for planned or unplanned nonroutine flaring at a permanent battery or plant
     lasting more than four hours, residents within 0.5 km must be notified. Notification must
     generally be in writing and include basic event details, unless there is a documented
     written agreement for another method. The directives do not establish a general advance-warning
     requirement for every flaring event; the notification rules depend on the event and circumstances.
-  label: ''
+  label: not
   cited_sections:
-  - 060 2.3
-  - 060 2.4
+    - 060 2.3
+    - 060 2.4
   cited_text: |-
     planned and unplanned nonroutine flaring, incineration, enclosed combustion, or venting through a permanent battery or plant
     >4
@@ -792,15 +817,16 @@
 
 - id: flare-warn-neighbours-2
   question: Do they have to warn people living nearby before they start flaring?
-  answer: Yes, for planned or unplanned nonroutine flaring lasting more than four hours, residents
+  answer:
+    Yes, for planned or unplanned nonroutine flaring lasting more than four hours, residents
     within 0.5 km are among those to be notified, and notification generally must be in writing.
     The directives do not specify the required advance-notice period in the cited material.
     They also require unresolved resident concerns to be disclosed to the AER field centre
     before the activity begins.
-  label: ''
+  label: not
   cited_sections:
-  - 060 2.3
-  - 060 2.4
+    - 060 2.3
+    - 060 2.4
   cited_text: |-
     planned and unplanned nonroutine flaring, incineration, enclosed combustion, or venting through a permanent battery or plant
     >4
@@ -839,15 +865,16 @@
 
 - id: flare-warn-neighbours-3
   question: Do they have to warn people living nearby before they start flaring?
-  answer: Yes, for planned or unplanned nonroutine flaring lasting more than four hours, residents
+  answer:
+    Yes, for planned or unplanned nonroutine flaring lasting more than four hours, residents
     within 0.5 km must be notified. Unless there is a documented written agreement for another
     method, the notification must be in writing. The directives also encourage working with
     nearby residents before activities begin. The directives do not specify the notification
     requirement for every flaring situation in these provisions.
-  label: ''
+  label: not
   cited_sections:
-  - 060 2.3
-  - 060 2.4
+    - 060 2.3
+    - 060 2.4
   cited_text: |-
     planned and unplanned nonroutine flaring, incineration, enclosed combustion, or venting through a permanent battery or plant
     >4
@@ -886,15 +913,16 @@
 
 - id: flare-can-i-refuse-1
   question: Can I refuse to let a company flare gas at a well next to my house?
-  answer: The directives do not state that a nearby resident can unilaterally refuse to let
+  answer:
+    The directives do not state that a nearby resident can unilaterally refuse to let
     a company flare gas. They do say that parties may agree to zero flaring; the agreement
     must be signed by both parties and filed with the well application. The operator must
     also try to address landowner or occupant concerns before applying to change such an agreement.
     The directives do not explain what rights you have if you do not agree to a zero-flaring
     agreement.
-  label: ''
+  label: right
   cited_sections:
-  - 060 2.5
+    - 060 2.5
   cited_text: |-
     Flaring is allowed by the AER when done in accordance with Directive 060. However, parties may agree to zero flaring, as set out in a zero-flaring agreement (see appendix 3). The agreement must be signed by both parties and filed by the applicant with the well application. Once filed, the zero-flaring agreement becomes a condition of the well licence. Should the licensee, operator, or approval holder fail to adhere to this agreement, operations at the well may be suspended.
     Once the well or facility is licensed, if the licensee, operator, or approval holder needs to change this zero-flaring agreement, it must file an application to change the agreement with the AER, with a copy to the co-signers.
@@ -910,15 +938,17 @@
     4) The licensee, operator, or approval holder must try to address any landowner or occupant concerns and may use the AER’s alternative dispute resolution process if that becomes necessary before applying to the AER to change the zero-flaring agreement.
 
 - id: flare-went-out-1
-  question: The flame on a flare near us went out and now we can smell gas. How fast do they
+  question:
+    The flame on a flare near us went out and now we can smell gas. How fast do they
     have to fix it?
-  answer: They must repair it or otherwise eliminate the emissions within 24 hours if they
+  answer:
+    They must repair it or otherwise eliminate the emissions within 24 hours if they
     are causing off-lease odours or resulted from a failed flare pilot or ignitor. The directives
     do not establish that deadline based only on a nearby smell or an extinguished flame;
     whether either condition applies is unclear.
-  label: ''
+  label: not
   cited_sections:
-  - 060 8.10.4
+    - 060 8.10.4
   cited_text: |-
     1) The duty holder must repair sources of fugitive emissions or take other action to eliminate fugitive emissions within 24 hours of identification if fugitive emissions
     a)
@@ -935,17 +965,19 @@
     • Manage in accordance with the timelines in Directive 087: Well Integrity Management.
 
 - id: battery-flare-reporting-approval-1
-  question: If a battery flares 2,000 m3 of gas in a month, which reporting and approval steps
+  question:
+    If a battery flares 2,000 m3 of gas in a month, which reporting and approval steps
     apply?
-  answer: Report the 2,000 m³ of flared gas in Petrinex to the reporting facility identifier
+  answer:
+    Report the 2,000 m³ of flared gas in Petrinex to the reporting facility identifier
     for the physical location where flaring occurred, using the FLARE activity code. If the
     facility does not require a licence, report it at the nearest upstream reporting facility
     identifier. The directives do not state an approval requirement triggered by flaring 2,000
     m³ in a month. They also do not specify whether metering or estimation applies without
     more information about the facility and measurement requirements.
-  label: ''
+  label: right
   cited_sections:
-  - 060 6.1
+    - 060 6.1
   cited_text: |-
     1) All gas that is vented or that is combusted or destroyed in a flare, incinerator, enclosed combustor, or other control device at a facility must be reported in Petrinex to the respective reporting facility identifier that is associated with the physical location of where the venting, combustion, or destruction occurred. For facilities that do not require a licence (such as small booster compressors), the volumes vented, combusted, or destroyed must be reported at the nearest upstream reporting facility identifier, which may be a well, battery, or pipeline facility. All routine and nonroutine volumes of flare gas combusted or destroyed in a flare, incinerator, enclosed combustor, or other control device must be reported in Petrinex under the activity code of FLARE.
     Additional measurement and reporting requirements for gas plants include the following:
@@ -954,18 +986,20 @@
     4) A licensee, operator, or approval holder must monitor and minimize gas used for flare header purges, flare pilots, incinerator, and enclosed combustor pilots.
 
 - id: battery-flare-reporting-approval-2
-  question: If a battery flares 2,000 m3 of gas in a month, which reporting and approval steps
+  question:
+    If a battery flares 2,000 m3 of gas in a month, which reporting and approval steps
     apply?
-  answer: The directives do not specify a special approval step based solely on flaring 2,000
+  answer:
+    The directives do not specify a special approval step based solely on flaring 2,000
     m³ in a month. Flared gas must be reported in Petrinex to the reporting facility identifier
     associated with where it was flared, under activity code FLARE. If it was not metered
     where metering is not required, use an engineering estimate; keep a documented metering
     or estimating system available upon AER request and log flare events for provision upon
     request. The directives do not state whether 2,000 m³ per month triggers a particular
     metering requirement or approval.
-  label: ''
+  label: not
   cited_sections:
-  - 060 6.1
+    - 060 6.1
   cited_text: |-
     1) All gas that is vented or that is combusted or destroyed in a flare, incinerator, enclosed combustor, or other control device at a facility must be reported in Petrinex to the respective reporting facility identifier that is associated with the physical location of where the venting, combustion, or destruction occurred. For facilities that do not require a licence (such as small booster compressors), the volumes vented, combusted, or destroyed must be reported at the nearest upstream reporting facility identifier, which may be a well, battery, or pipeline facility. All routine and nonroutine volumes of flare gas combusted or destroyed in a flare, incinerator, enclosed combustor, or other control device must be reported in Petrinex under the activity code of FLARE.
     Additional measurement and reporting requirements for gas plants include the following:
@@ -974,16 +1008,18 @@
     4) A licensee, operator, or approval holder must monitor and minimize gas used for flare header purges, flare pilots, incinerator, and enclosed combustor pilots.
 
 - id: battery-flare-reporting-approval-3
-  question: If a battery flares 2,000 m3 of gas in a month, which reporting and approval steps
+  question:
+    If a battery flares 2,000 m3 of gas in a month, which reporting and approval steps
     apply?
-  answer: The directives require all gas flared to be reported in Petrinex at the reporting
+  answer:
+    The directives require all gas flared to be reported in Petrinex at the reporting
     facility identifier associated with where the flaring occurred, under activity code FLARE.
     If that facility does not require a licence, report the volume at the nearest upstream
     reporting facility identifier. The directives do not state what approval steps, if any,
     apply to flaring 2,000 m³ in a month.
-  label: ''
+  label: not
   cited_sections:
-  - 060 6.1
+    - 060 6.1
   cited_text: |-
     1) All gas that is vented or that is combusted or destroyed in a flare, incinerator, enclosed combustor, or other control device at a facility must be reported in Petrinex to the respective reporting facility identifier that is associated with the physical location of where the venting, combustion, or destruction occurred. For facilities that do not require a licence (such as small booster compressors), the volumes vented, combusted, or destroyed must be reported at the nearest upstream reporting facility identifier, which may be a well, battery, or pipeline facility. All routine and nonroutine volumes of flare gas combusted or destroyed in a flare, incinerator, enclosed combustor, or other control device must be reported in Petrinex under the activity code of FLARE.
     Additional measurement and reporting requirements for gas plants include the following:
@@ -992,16 +1028,18 @@
     4) A licensee, operator, or approval holder must monitor and minimize gas used for flare header purges, flare pilots, incinerator, and enclosed combustor pilots.
 
 - id: battery-flare-reporting-approval-4
-  question: If a battery flares 2,000 m3 of gas in a month, which reporting and approval steps
+  question:
+    If a battery flares 2,000 m3 of gas in a month, which reporting and approval steps
     apply?
-  answer: The directives say flare gas must be reported in Petrinex to the reporting facility
+  answer:
+    The directives say flare gas must be reported in Petrinex to the reporting facility
     identifier associated with where the flaring occurred, under the FLARE activity code.
     The 2,000 m³ monthly volume alone does not establish whether metering or engineering estimation
     is required, or whether approval is needed; the directives do not state an approval step
     for this case.
-  label: ''
+  label: not
   cited_sections:
-  - 060 6.1
+    - 060 6.1
   cited_text: |-
     1) All gas that is vented or that is combusted or destroyed in a flare, incinerator, enclosed combustor, or other control device at a facility must be reported in Petrinex to the respective reporting facility identifier that is associated with the physical location of where the venting, combustion, or destruction occurred. For facilities that do not require a licence (such as small booster compressors), the volumes vented, combusted, or destroyed must be reported at the nearest upstream reporting facility identifier, which may be a well, battery, or pipeline facility. All routine and nonroutine volumes of flare gas combusted or destroyed in a flare, incinerator, enclosed combustor, or other control device must be reported in Petrinex under the activity code of FLARE.
     Additional measurement and reporting requirements for gas plants include the following:
@@ -1010,15 +1048,17 @@
     4) A licensee, operator, or approval holder must monitor and minimize gas used for flare header purges, flare pilots, incinerator, and enclosed combustor pilots.
 
 - id: compare-volume-reporting-1
-  question: Compare how Directive 017 and Directive 060 each require operators to report volumes,
+  question:
+    Compare how Directive 017 and Directive 060 each require operators to report volumes,
     and explain why they differ.
-  answer: Directive 017 says to report gross vent gas volumes to Petrinex or the AER, while
+  answer:
+    Directive 017 says to report gross vent gas volumes to Petrinex or the AER, while
     methane emissions reporting includes only methane mass. The directives do not state how
     Directive 060 requires operators to report volumes or why its requirements might differ,
     so a comparison cannot be made from the available information.
-  label: ''
+  label: not
   cited_sections:
-  - 017 4.3.7.1
+    - 017 4.3.7.1
   cited_text: |-
     Vent gas composition may vary by source and is determined in accordance with the sampling and analysis requirements set out in this directive. Examples of vent gas sources that may have distinct compositions include the following:
     •
@@ -1039,17 +1079,19 @@
     3) Upon request from the AER, operators must be able to justify the selection of the gas sample analysis used to calculate and report methane mass emissions.
 
 - id: compare-volume-reporting-2
-  question: Compare how Directive 017 and Directive 060 each require operators to report volumes,
+  question:
+    Compare how Directive 017 and Directive 060 each require operators to report volumes,
     and explain why they differ.
-  answer: Directive 017 says to report gross vent gas volumes to Petrinex or the AER, while
+  answer:
+    Directive 017 says to report gross vent gas volumes to Petrinex or the AER, while
     reporting only methane mass for methane emissions. The directive explains that Directive
     060 sets limits on vent gas volume or methane mass, and that low methane concentration
     can mean a volume limit is exceeded without the methane-mass limit being exceeded. The
     directives do not state how Directive 060 requires operators to report volumes, or explain
     a difference in reporting requirements.
-  label: ''
+  label: not
   cited_sections:
-  - 017 4.3.7.1
+    - 017 4.3.7.1
   cited_text: |-
     Vent gas composition may vary by source and is determined in accordance with the sampling and analysis requirements set out in this directive. Examples of vent gas sources that may have distinct compositions include the following:
     •
@@ -1070,17 +1112,19 @@
     3) Upon request from the AER, operators must be able to justify the selection of the gas sample analysis used to calculate and report methane mass emissions.
 
 - id: compare-volume-reporting-3
-  question: Compare how Directive 017 and Directive 060 each require operators to report volumes,
+  question:
+    Compare how Directive 017 and Directive 060 each require operators to report volumes,
     and explain why they differ.
-  answer: Directive 017 says to report gross vent gas volumes, while methane emissions reporting
+  answer:
+    Directive 017 says to report gross vent gas volumes, while methane emissions reporting
     should include only methane mass. It also says Directive 060 section 8 sets limits on
     vent gas volume or methane mass, and explains that low methane concentration can mean
     a volume limit is exceeded without the methane-mass limit being exceeded. The directives
     do not state here how Directive 060 separately requires operators to report volumes or
     explain a difference between its reporting rules and Directive 017’s.
-  label: ''
+  label: not
   cited_sections:
-  - 017 4.3.7.1
+    - 017 4.3.7.1
   cited_text: |-
     Vent gas composition may vary by source and is determined in accordance with the sampling and analysis requirements set out in this directive. Examples of vent gas sources that may have distinct compositions include the following:
     •
@@ -1101,16 +1145,18 @@
     3) Upon request from the AER, operators must be able to justify the selection of the gas sample analysis used to calculate and report methane mass emissions.
 
 - id: compare-volume-reporting-4
-  question: Compare how Directive 017 and Directive 060 each require operators to report volumes,
+  question:
+    Compare how Directive 017 and Directive 060 each require operators to report volumes,
     and explain why they differ.
-  answer: The directives state that Directive 017 requires gross gas volumes to be reported
+  answer:
+    The directives state that Directive 017 requires gross gas volumes to be reported
     to Petrinex or the AER, while methane emissions are reported as methane mass only. The
     directives do not state how Directive 060 requires operators to report volumes, or explain
     why its reporting requirements differ; they only say that Directive 060 section 8 imposes
     limits on vent gas volumes or methane mass.
-  label: ''
+  label: not
   cited_sections:
-  - 017 4.3.7.1
+    - 017 4.3.7.1
   cited_text: |-
     Vent gas composition may vary by source and is determined in accordance with the sampling and analysis requirements set out in this directive. Examples of vent gas sources that may have distinct compositions include the following:
     •
@@ -1131,18 +1177,20 @@
     3) Upon request from the AER, operators must be able to justify the selection of the gas sample analysis used to calculate and report methane mass emissions.
 
 - id: compare-volume-reporting-5
-  question: Compare how Directive 017 and Directive 060 each require operators to report volumes,
+  question:
+    Compare how Directive 017 and Directive 060 each require operators to report volumes,
     and explain why they differ.
-  answer: The directives state that, for vent gas, operators must report gross gas volumes
+  answer:
+    The directives state that, for vent gas, operators must report gross gas volumes
     to Petrinex or the AER, while reporting only methane mass for methane mass emissions.
     Directive 017 says vent gas composition can affect whether volume and methane-mass limits
     are exceeded, and requires methane mass calculations to use specified gas-composition
     data. The directives do not state how Directive 060 itself requires operators to report
     volumes or explain why its reporting requirements differ, so a comparison cannot be made
     from the available information.
-  label: ''
+  label: not
   cited_sections:
-  - 017 4.3.7.1
+    - 017 4.3.7.1
   cited_text: |-
     Vent gas composition may vary by source and is determined in accordance with the sampling and analysis requirements set out in this directive. Examples of vent gas sources that may have distinct compositions include the following:
     •
@@ -1163,16 +1211,18 @@
     3) Upon request from the AER, operators must be able to justify the selection of the gas sample analysis used to calculate and report methane mass emissions.
 
 - id: notify-well-test-sweet-1
-  question: We plan to flare for six hours during a well test and the gas is 0.5% H2S. Who
+  question:
+    We plan to flare for six hours during a well test and the gas is 0.5% H2S. Who
     do we have to notify, how far out, and how long before?
-  answer: For a planned six-hour well-test flare at 0.5% H₂S, notify residents and schools,
+  answer:
+    For a planned six-hour well-test flare at 0.5% H₂S, notify residents and schools,
     the town, village, or urban-centre administrator, and the appropriate AER field centre.
     The notification radius is 1.5 km, and notice must be given 24 to 72 hours before the
     operation. This applies if the flare is temporary; the directives do not specify the radius
     for a well test conducted through a permanent battery or plant in this situation.
-  label: ''
+  label: not
   cited_sections:
-  - 060 2.3
+    - 060 2.3
   cited_text: |-
     Table 1 outlines scenarios where notification is required, including thresholds for duration of event and volumes. These thresholds are cumulative values resulting from flaring, incineration, enclosed combustion, or venting that occur during any rolling 24-hour period, including consecutive and nonconsecutive. The notification requirements in this section are applicable to all temporary planned and unplanned nonroutine flaring, incineration, enclosed combustion, and venting activities. The requirement is to notify. Consent is not required.
     1) The licensee, operator, or approval holder must notify all of the following 24 to 72 hours before temporary planned flaring, incineration, enclosed combustion, or venting operations in accordance with table 1:
@@ -1217,12 +1267,13 @@
 
 - id: new-flare-auto-ignition-1
   question: We are installing a new sweet gas flare in 2031. Does it need automatic ignition?
-  answer: Yes. A permanent or temporary flare installed in 2031 must have a system or engineered
+  answer:
+    Yes. A permanent or temporary flare installed in 2031 must have a system or engineered
     controls that ensure automatic or continuous ignition. This requirement applies to all
     such flares, including sweet gas flares.
-  label: ''
+  label: right
   cited_sections:
-  - 060 7.3
+    - 060 7.3
   cited_text: |-
     1) Acid gas and sour gas flares, incinerators, and enclosed combustors must have reliable systems that ensure continuous ignition of any gas that may discharge to the device.
     In addition to the requirements specified in CSA Z620.3, the following requirements apply:
@@ -1248,12 +1299,13 @@
 
 - id: new-flare-auto-ignition-2
   question: We are installing a new sweet gas flare in 2031. Does it need automatic ignition?
-  answer: Yes. A permanent or temporary flare installed in 2031 must have a system or engineered
+  answer:
+    Yes. A permanent or temporary flare installed in 2031 must have a system or engineered
     controls that ensure automatic or continuous ignition. This requirement applies to flares
     generally, including a new sweet gas flare.
-  label: ''
+  label: right
   cited_sections:
-  - 060 7.3
+    - 060 7.3
   cited_text: |-
     1) Acid gas and sour gas flares, incinerators, and enclosed combustors must have reliable systems that ensure continuous ignition of any gas that may discharge to the device.
     In addition to the requirements specified in CSA Z620.3, the following requirements apply:
@@ -1279,12 +1331,13 @@
 
 - id: pro-smoke-opacity-1
   question: What is the opacity limit for black smoke from nonroutine or emergency flaring?
-  answer: Black smoke from nonroutine or emergency flaring must not exceed an average opacity
+  answer:
+    Black smoke from nonroutine or emergency flaring must not exceed an average opacity
     of 40% over six consecutive minutes, or the limit defined in Alberta’s Substance Release
     Regulation after the directive was issued.
-  label: ''
+  label: right
   cited_sections:
-  - 060 7.2
+    - 060 7.2
   cited_text: |-
     Smoke emissions are regulated in accordance with sections 7.040(1) and 9.050(6)(d) of the Oil and Gas Conservation Rules (OGCR), except under emergency circumstances that involve equipment failure or as otherwise approved by the AER.
     1) Routine gas combustion must not result in continuous or repeat black smoke emissions.
@@ -1292,15 +1345,17 @@
     3) Black smoke from nonroutine or emergency flaring must not exceed an average of 40% opacity over six consecutive minutes or as defined, after the issue of this directive, in Alberta’s Environmental Protection and Enhancement Act Substance Release Regulation.
 
 - id: pro-high-gor-shut-in-1
-  question: A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate conservation
+  question:
+    A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate conservation
     economics?
-  answer: No. A well producing with a GOR above 3000 m³/m³ at any time during its life must
+  answer:
+    No. A well producing with a GOR above 3000 m³/m³ at any time during its life must
     be shut in until the gas is conserved; evaluating conservation economics does not permit
     continued production. The directives do not state a separate exception allowing production
     during that evaluation.
-  label: ''
+  label: right
   cited_sections:
-  - 060 4.1
+    - 060 4.1
   cited_text: |-
     These requirements apply to all condensate producing sites, crude oil batteries, and crude bitumen batteries unless otherwise specified. Requirement 1(a) below also applies to sites licensed under the Geothermal Resource Development Act and the Mineral Resource Development Act.
     1) The licensee or operator must conserve gas at all sites where any of the following criteria are met:
@@ -1320,14 +1375,16 @@
     if conservation facilities are not operational, proof of compliance with table 3 until such time as approval from the AER to discontinue conservation is granted
 
 - id: pro-high-gor-shut-in-2
-  question: A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate conservation
+  question:
+    A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate conservation
     economics?
-  answer: No. A well producing with a gas-oil ratio above 3000 m³/m³ at any time during its
+  answer:
+    No. A well producing with a gas-oil ratio above 3000 m³/m³ at any time during its
     life must be shut in until the gas is conserved. The directives do not provide an exception
     allowing production to continue while conservation economics are evaluated.
-  label: ''
+  label: right
   cited_sections:
-  - 060 4.1
+    - 060 4.1
   cited_text: |-
     These requirements apply to all condensate producing sites, crude oil batteries, and crude bitumen batteries unless otherwise specified. Requirement 1(a) below also applies to sites licensed under the Geothermal Resource Development Act and the Mineral Resource Development Act.
     1) The licensee or operator must conserve gas at all sites where any of the following criteria are met:
@@ -1347,14 +1404,16 @@
     if conservation facilities are not operational, proof of compliance with table 3 until such time as approval from the AER to discontinue conservation is granted
 
 - id: pro-high-gor-shut-in-3
-  question: A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate conservation
+  question:
+    A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate conservation
     economics?
-  answer: No. A well that produces at a gas-oil ratio greater than 3000 m³/m³ at any time
+  answer:
+    No. A well that produces at a gas-oil ratio greater than 3000 m³/m³ at any time
     during its life must be shut in until the gas is conserved. The directives do not provide
     an exception allowing production to continue while conservation economics are evaluated.
-  label: ''
+  label: right
   cited_sections:
-  - 060 4.1
+    - 060 4.1
   cited_text: |-
     These requirements apply to all condensate producing sites, crude oil batteries, and crude bitumen batteries unless otherwise specified. Requirement 1(a) below also applies to sites licensed under the Geothermal Resource Development Act and the Mineral Resource Development Act.
     1) The licensee or operator must conserve gas at all sites where any of the following criteria are met:
@@ -1374,14 +1433,16 @@
     if conservation facilities are not operational, proof of compliance with table 3 until such time as approval from the AER to discontinue conservation is granted
 
 - id: pro-high-gor-shut-in-4
-  question: A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate conservation
+  question:
+    A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate conservation
     economics?
-  answer: No. A well that produces with a GOR above 3000 m³/m³ at any time during its life
+  answer:
+    No. A well that produces with a GOR above 3000 m³/m³ at any time during its life
     must be shut in until the gas is conserved. The directives do not provide an exception
     allowing it to keep producing while conservation economics are evaluated.
-  label: ''
+  label: right
   cited_sections:
-  - 060 4.1
+    - 060 4.1
   cited_text: |-
     These requirements apply to all condensate producing sites, crude oil batteries, and crude bitumen batteries unless otherwise specified. Requirement 1(a) below also applies to sites licensed under the Geothermal Resource Development Act and the Mineral Resource Development Act.
     1) The licensee or operator must conserve gas at all sites where any of the following criteria are met:
@@ -1401,14 +1462,16 @@
     if conservation facilities are not operational, proof of compliance with table 3 until such time as approval from the AER to discontinue conservation is granted
 
 - id: pro-high-gor-shut-in-5
-  question: A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate conservation
+  question:
+    A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate conservation
     economics?
-  answer: No. A well that produces with a GOR greater than 3000 m³/m³ at any time during its
+  answer:
+    No. A well that produces with a GOR greater than 3000 m³/m³ at any time during its
     life must be shut in until the gas is conserved; evaluating conservation economics does
     not change that requirement.
-  label: ''
+  label: right
   cited_sections:
-  - 060 4.1
+    - 060 4.1
   cited_text: |-
     These requirements apply to all condensate producing sites, crude oil batteries, and crude bitumen batteries unless otherwise specified. Requirement 1(a) below also applies to sites licensed under the Geothermal Resource Development Act and the Mineral Resource Development Act.
     1) The licensee or operator must conserve gas at all sites where any of the following criteria are met:
@@ -1428,14 +1491,16 @@
     if conservation facilities are not operational, proof of compliance with table 3 until such time as approval from the AER to discontinue conservation is granted
 
 - id: pro-high-gor-shut-in-6
-  question: A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate conservation
+  question:
+    A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate conservation
     economics?
-  answer: No. Any well that produces with a GOR above 3000 m³/m³ at any time during its life
+  answer:
+    No. Any well that produces with a GOR above 3000 m³/m³ at any time during its life
     must be shut in until the gas is conserved; the directives do not provide an exception
     allowing production to continue while economics are evaluated.
-  label: ''
+  label: right
   cited_sections:
-  - 060 4.1
+    - 060 4.1
   cited_text: |-
     These requirements apply to all condensate producing sites, crude oil batteries, and crude bitumen batteries unless otherwise specified. Requirement 1(a) below also applies to sites licensed under the Geothermal Resource Development Act and the Mineral Resource Development Act.
     1) The licensee or operator must conserve gas at all sites where any of the following criteria are met:
@@ -1456,51 +1521,55 @@
 
 - id: pumpjack-noise-complaint-1
   question: A pumpjack near my house keeps me awake at night. Is there a limit on the noise?
-  answer: 'For noise requirements, Directive 060 refers to Directive 038: Noise Control and
+  answer:
+    "For noise requirements, Directive 060 refers to Directive 038: Noise Control and
     the most recent version of CSA Z620.3. Where requirements conflict, the more stringent
-    requirement applies. The directives do not state a specific noise limit for a pumpjack.'
-  label: ''
+    requirement applies. The directives do not state a specific noise limit for a pumpjack."
+  label: right
   cited_sections:
-  - 060 7.10
+    - 060 7.10
   cited_text: |-
     Refer to Directive 038: Noise Control and the most recent version of CSA Z620.3 for noise requirements.
     1) Where conflicting requirements exist, the more stringent requirement is applied.
 
 - id: pumpjack-noise-complaint-2
   question: A pumpjack near my house keeps me awake at night. Is there a limit on the noise?
-  answer: 'For noise requirements, the directives refer to Directive 038: Noise Control and
+  answer:
+    "For noise requirements, the directives refer to Directive 038: Noise Control and
     the most recent version of CSA Z620.3. If requirements conflict, the more stringent one
     applies. The directives do not state a specific noise limit for a pumpjack or whether
-    one applies to your situation.'
-  label: ''
+    one applies to your situation."
+  label: right
   cited_sections:
-  - 060 7.10
+    - 060 7.10
   cited_text: |-
     Refer to Directive 038: Noise Control and the most recent version of CSA Z620.3 for noise requirements.
     1) Where conflicting requirements exist, the more stringent requirement is applied.
 
 - id: pumpjack-noise-complaint-3
   question: A pumpjack near my house keeps me awake at night. Is there a limit on the noise?
-  answer: 'The directives refer noise requirements to Directive 038: Noise Control and the
+  answer:
+    "The directives refer noise requirements to Directive 038: Noise Control and the
     most recent version of CSA Z620.3, and say that the more stringent requirement applies
     where requirements conflict. They do not state a specific noise limit for a pumpjack,
-    so the applicable limit cannot be determined here.'
-  label: ''
+    so the applicable limit cannot be determined here."
+  label: right
   cited_sections:
-  - 060 7.10
+    - 060 7.10
   cited_text: |-
     Refer to Directive 038: Noise Control and the most recent version of CSA Z620.3 for noise requirements.
     1) Where conflicting requirements exist, the more stringent requirement is applied.
 
 - id: pumpjack-noise-complaint-4
   question: A pumpjack near my house keeps me awake at night. Is there a limit on the noise?
-  answer: 'The directives refer noise requirements to Directive 038: Noise Control and the
+  answer:
+    "The directives refer noise requirements to Directive 038: Noise Control and the
     most recent version of CSA Z620.3, and say that where requirements conflict, the more
     stringent one applies. They do not state a specific noise limit for a pumpjack, so that
-    information is missing.'
-  label: ''
+    information is missing."
+  label: right
   cited_sections:
-  - 060 7.10
+    - 060 7.10
   cited_text: |-
     Refer to Directive 038: Noise Control and the most recent version of CSA Z620.3 for noise requirements.
     1) Where conflicting requirements exist, the more stringent requirement is applied.
