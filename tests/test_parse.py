@@ -4,14 +4,18 @@ import re
 from collections.abc import Iterator, Sequence
 from datetime import date
 from hashlib import sha256
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
-from pdf_fixture import Image, Text, directive_pdf, write_pdf
+from pdf_fixture import Image, Rule, Text, directive_pdf, write_pdf
 from pdfminer.high_level import extract_pages
 from pdfminer.layout import LTContainer, LTImage
 
-from copilot.chunks import chunk_sections
+from copilot.chunks import chunk_sections, tables_left
+from copilot.evals.__main__ import CASES
+from copilot.evals.cases import load_cases
+from copilot.evals.preflight import Corpus, check_targets
 from copilot.grading import citation_is_valid
 from copilot.graph import Citation
 from copilot.parse import (
@@ -19,6 +23,7 @@ from copilot.parse import (
     Directive,
     ParseError,
     Section,
+    Table,
     _in_rows,
     _Line,
     normalize,
@@ -40,7 +45,7 @@ INTRO = heading("1", "Introduction", 100)
 
 def build(
     tmp_path: Path,
-    *pages: Sequence[Text | Image],
+    *pages: Sequence[Text | Image | Rule],
     outline: list[tuple[str, int]] = OUTLINE,
     cover: list[Text] = COVER,
 ) -> Path:
@@ -460,6 +465,390 @@ def test_file_that_is_not_a_pdf_fails_naming_it(tmp_path: Path) -> None:
         parse_pdf(path)
 
 
+def line(y: float) -> list[Rule]:
+    """A table's line, drawn as one piece per column like the real ones."""
+    return [Rule(99, 200, y), Rule(201, 540, y)]
+
+
+def row(y: float, first: str, second: str = "", font: str = "Arial") -> list[Text]:
+    """A table row: ``first`` in the first column, ``second`` in the next."""
+    cells = ((105, first), (250, second))
+    return [Text(x, y, text, font, 9) for x, text in cells if text]
+
+
+def caption(y: float, text: str) -> list[Text]:
+    return [Text(99, y, text, "Arial-Bold", 9)]
+
+
+def head(y: float) -> list[Text | Rule]:
+    """A table's heading row between its two lines, the first at ``y``."""
+    return [*line(y), *row(y + 15, "Case", "Notice", "Arial-Bold"), *line(y + 25)]
+
+
+def test_a_table_is_marked_with_its_parts(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        Text(99, 130, "Lead in."),
+        *caption(160, "Table 1. Notice periods"),
+        *head(170),
+        *row(210, "Planned", "24 hours"),
+        *row(230, "", "72 hours"),
+        *row(250, "Emergency", "At once"),
+        *row(270, "", "By phone"),
+        *line(280),
+        Text(99, 291, "* Weekends count.", "Arial", 8),
+        Text(99, 312, "After the table."),
+    ]
+    [section] = parse_pdf(build(tmp_path, page)).sections
+    assert section.boxes == (
+        "Lead in.",
+        "Table 1. Notice periods",
+        "Case",
+        "Notice",
+        "Planned",
+        "24 hours",
+        "72 hours",
+        "Emergency",
+        "At once",
+        "By phone",
+        "* Weekends count.",
+        "After the table.",
+    )
+    assert section.tables == (
+        Table("1", start=1, headings=2, rows=(4, 7), notes=10, end=11),
+    )
+    assert section.unread_tables == ()
+
+
+def test_a_table_takes_in_its_rows_on_the_next_page(tmp_path: Path) -> None:
+    first = [*INTRO, *caption(680, "Table 2.1 Notice"), *head(690)]
+    second = [
+        *head(60),
+        *row(100, "Planned", "24 hours"),
+        *row(120, "Emergency", "At once"),
+        *line(130),
+        Text(99, 143, "After the table."),
+    ]
+    [section] = parse_pdf(build(tmp_path, first, second)).sections
+    # The repeated headings are boxes 3 and 4, at the start of the first group.
+    assert section.tables == (
+        Table("2.1", start=0, headings=1, rows=(3, 7), notes=9, end=9),
+    )
+    assert section.boxes[3:10] == (
+        "Case",
+        "Notice",
+        "Planned",
+        "24 hours",
+        "Emergency",
+        "At once",
+        "After the table.",
+    )
+
+
+def test_a_table_ends_where_the_next_page_starts_with_text(tmp_path: Path) -> None:
+    first = [
+        *INTRO,
+        *caption(600, "Table 1. Notice"),
+        *head(610),
+        *row(650, "Planned", "24 hours"),
+        *line(660),
+    ]
+    second = [
+        Text(99, 70, "Between the tables."),
+        *caption(100, "Table 2. Fees"),
+        *head(110),
+        *row(150, "Late", "None"),
+        *line(160),
+    ]
+    [section] = parse_pdf(build(tmp_path, first, second)).sections
+    assert section.boxes[5] == "Between the tables."
+    assert section.tables == (
+        Table("1", start=0, headings=1, rows=(3,), notes=5, end=5),
+        Table("2", start=6, headings=7, rows=(9,), notes=11, end=11),
+    )
+
+
+def test_tables_one_after_the_other_stay_apart(tmp_path: Path) -> None:
+    def table(y: float, title: str) -> list[Text | Rule]:
+        return [
+            *caption(y, title),
+            *head(y + 10),
+            *row(y + 50, "A", "B"),
+            *line(y + 60),
+        ]
+
+    first = [*INTRO, *table(130, "Table 1. One"), *table(210, "Table 2. Two")]
+    [section] = parse_pdf(build(tmp_path, first)).sections
+    one, two = section.tables
+    assert section.boxes[two.start] == "Table 2. Two"
+    assert one.end <= two.start
+
+
+def test_a_table_on_its_second_page_ends_before_the_next_caption(
+    tmp_path: Path,
+) -> None:
+    first = [*INTRO, *caption(680, "Table 1. One"), *head(690)]
+    second = [
+        *line(60),
+        *row(75, "A", "B"),
+        *line(85),
+        Text(99, 98, "Between the tables."),
+        *caption(130, "Table 2. Two"),
+        *head(140),
+        *row(180, "C", "D"),
+        *line(190),
+    ]
+    [section] = parse_pdf(build(tmp_path, first, second)).sections
+    one, two = section.tables
+    assert section.boxes[one.end] == "Between the tables."
+    assert section.boxes[two.start] == "Table 2. Two"
+
+
+def test_a_first_column_name_on_two_lines_starts_one_group(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        *caption(160, "Table 1. Notice"),
+        *head(170),
+        *row(210, "Repeat nonroutine", "Report it"),
+        *row(224, "flaring"),
+        *line(240),
+    ]
+    [section] = parse_pdf(build(tmp_path, page)).sections
+    assert [t.rows for t in section.tables] == [(3,)]
+
+
+def test_a_table_without_bold_headings_has_none(tmp_path: Path) -> None:
+    page: list[Text | Rule] = [
+        *INTRO,
+        *caption(160, "Table 11.3 How to complete the report"),
+        *line(170),
+        Text(105, 186, "Sulphur In (t)", "Arial-Bold", 9),
+        Text(250, 185, "Calculated.", "Arial", 9),
+        *line(195),
+        Text(105, 211, "Contact", "Arial-Bold", 9),
+        Text(250, 210, "Enter a name.", "Arial", 9),
+        *line(220),
+        Text(99, 231, "Right under the table."),
+    ]
+    [section] = parse_pdf(build(tmp_path, page)).sections
+    assert section.tables == (
+        Table("11.3", start=0, headings=1, rows=(1, 3), notes=5, end=5),
+    )
+    assert section.boxes[5] == "Right under the table."
+
+
+def test_text_that_only_names_a_table_is_not_one(tmp_path: Path) -> None:
+    page: list[Text | Rule] = [
+        *INTRO,
+        Text(99, 130, "Table 1 outlines the scenarios."),
+        *line(145),
+        *row(170, "Table 54E", "2004"),
+        *line(185),
+    ]
+    [section] = parse_pdf(build(tmp_path, page)).sections
+    assert section.tables == ()
+    assert section.unread_tables == ()
+
+
+def test_an_unclear_table_is_named_with_the_reason(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        *caption(130, "Table 1. No lines"),
+        *row(170, "A", "B"),
+        *caption(250, "Table 2. No end"),
+        *head(260),
+        *row(300, "C", "D"),
+        Text(99, 330, "Ordinary text."),
+    ]
+    [section] = parse_pdf(build(tmp_path, page)).sections
+    assert section.tables == ()
+    assert section.unread_tables == (
+        ("1", "no line under its caption"),
+        ("2", "no line closes it"),
+    )
+    assert section.boxes == (
+        "Table 1. No lines",
+        "A",
+        "B",
+        "Table 2. No end",
+        "Case",
+        "Notice",
+        "C",
+        "D",
+        "Ordinary text.",
+    )
+
+
+def test_rows_above_a_centred_name_are_not_cut_from_it(tmp_path: Path) -> None:
+    page: list[Text | Rule] = [*INTRO, *caption(160, "Table 1. Notice"), *head(170)]
+    y = 210
+    for name in ("Planned", "Emergency", "Nonroutine"):
+        for cell in range(4):
+            page += row(y, name if cell == 2 else "", f"{name}-{cell}")
+            y += 20
+        page += line(y - 12)
+    [section] = parse_pdf(build(tmp_path, page)).sections
+    assert [t.rows for t in section.tables] == [(3,)]
+
+
+def test_names_at_the_top_of_their_rows_start_groups_between_lines(
+    tmp_path: Path,
+) -> None:
+    page: list[Text | Rule] = [*INTRO, *caption(160, "Table 1. Notice"), *head(170)]
+    y = 210
+    for name in ("Planned", "Emergency"):
+        for cell in range(3):
+            page += row(y, name if cell == 0 else "", f"{name}-{cell}")
+            y += 20
+        page += line(y - 12)
+    [section] = parse_pdf(build(tmp_path, page)).sections
+    assert [t.rows for t in section.tables] == [(3, 7)]
+
+
+def test_a_table_drawn_with_whole_lines_is_one_group(tmp_path: Path) -> None:
+    page: list[Text | Rule] = [
+        *INTRO,
+        *caption(160, "Table 1. Notice"),
+        Rule(99, 540, 170),
+        *row(185, "Case", "Notice", "Arial-Bold"),
+        Rule(99, 540, 195),
+        *row(210, "Planned", "24 hours"),
+        *row(230, "", "72 hours"),
+        *row(250, "Emergency", "At once"),
+        Rule(99, 540, 260),
+    ]
+    [section] = parse_pdf(build(tmp_path, page)).sections
+    assert [t.rows for t in section.tables] == [(3,)]
+
+
+LONG_CAPTION = [
+    *caption(250, "Table 2. Notice for emergencies at"),
+    Text(99, 261, "facilities that burn gas and at", "Arial-Bold", 9),
+    Text(99, 272, "every other site", "Arial-Bold", 9),
+]
+
+
+def test_a_caption_of_three_lines_ends_the_table_before_it(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        *caption(130, "Table 1. One"),
+        *head(140),
+        *row(180, "A", "B"),
+        *line(190),
+        Text(99, 220, "Ordinary paragraph."),
+        *LONG_CAPTION,
+        *head(282),
+        *row(322, "C", "D"),
+        *line(332),
+    ]
+    [section] = parse_pdf(build(tmp_path, page)).sections
+    one, two = section.tables
+    assert section.boxes[one.end] == "Ordinary paragraph."
+    assert section.boxes[two.start].startswith("Table 2. Notice")
+    assert section.unread_tables == ()
+
+
+def test_a_caption_without_a_line_ends_the_table_before_it(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        *caption(130, "Table 1. One"),
+        *head(140),
+        *row(180, "A", "B"),
+        *line(190),
+        *caption(220, "Table 2. Two"),
+        *row(260, "C", "D"),
+        *line(270),
+    ]
+    [section] = parse_pdf(build(tmp_path, page)).sections
+    [one] = section.tables
+    assert section.boxes[one.end] == "Table 2. Two"
+    assert section.unread_tables == (("2", "no line under its caption"),)
+
+
+def test_a_bold_cell_that_names_a_table_does_not_end_its_own(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        *caption(130, "Table 1. One"),
+        *head(140),
+        Text(105, 180, "Table 5 sites", "Arial-Bold", 9),
+        Text(250, 180, "Yearly", "Arial", 9),
+        *line(190),
+        *row(205, "Others", "Never"),
+        *line(215),
+    ]
+    [section] = parse_pdf(build(tmp_path, page)).sections
+    assert [(t.number, t.end) for t in section.tables] == [("1", 7)]
+
+
+def unread(tmp_path: Path, *pages: Sequence[Text | Image | Rule]) -> list[str]:
+    """Return why Table 1 is unread, after checking that no table is marked."""
+    sections = parse_pdf(build(tmp_path, *pages)).sections
+    assert not [t for s in sections for t in s.tables]
+    return [reason for s in sections for _, reason in s.unread_tables]
+
+
+ONE = [*INTRO, *caption(130, "Table 1. One"), *head(140), *row(180, "A", "B")]
+
+
+def test_a_table_with_ordinary_text_inside_is_unread(tmp_path: Path) -> None:
+    page = [
+        *ONE,
+        *line(190),
+        Text(99, 220, "Ordinary paragraph."),
+        *line(250),
+        *row(265, "C", "D"),
+        *line(275),
+    ]
+    assert unread(tmp_path, page) == ["ordinary text between its lines"]
+
+
+def test_a_table_ends_before_the_next_heading(tmp_path: Path) -> None:
+    first = [
+        *ONE,
+        *line(190),
+        Text(99, 220, "Ordinary paragraph."),
+        *heading("1.1", "Scope", 260),
+        Text(99, 290, "Scope body."),
+    ]
+    second: list[Text | Rule] = [*line(60), *row(75, "C", "D"), *line(85)]
+    section, _ = parse_pdf(build(tmp_path, first, second)).sections
+    [table] = section.tables
+    assert section.boxes[table.end] == "Ordinary paragraph."
+
+
+OPEN = "rows may follow its last line"
+
+
+def test_a_table_without_a_line_under_its_last_row_is_unread(tmp_path: Path) -> None:
+    assert unread(tmp_path, [*ONE, *line(190), *row(205, "C", "D")]) == [OPEN]
+
+
+def test_a_table_that_goes_on_without_a_line_is_unread(tmp_path: Path) -> None:
+    second: list[Text | Rule] = [*row(75, "C", "D"), *line(85)]
+    assert unread(tmp_path, [*ONE, *line(190)], second) == [OPEN]
+
+
+def test_a_table_that_goes_on_with_other_edges_is_unread(tmp_path: Path) -> None:
+    second: list[Text | Rule] = [
+        Rule(99, 400, 60),
+        *row(75, "C", "D"),
+        Rule(99, 400, 85),
+    ]
+    assert unread(tmp_path, [*ONE, *line(190)], second) == [OPEN]
+
+
+def test_a_line_in_the_bottom_margin_closes_a_table(tmp_path: Path) -> None:
+    page = [
+        *INTRO,
+        *caption(680, "Table 1. One"),
+        *head(690),
+        *row(730, "A", "B"),
+        *line(745),
+    ]
+    [section] = parse_pdf(build(tmp_path, page)).sections
+    assert [(t.notes, t.end) for t in section.tables] == [(5, 5)]
+
+
 @pytest.fixture(scope="module")
 def venting() -> Directive:
     return parse_pdf(RAW / "Directive060.pdf")
@@ -695,3 +1084,134 @@ def test_real_every_list_number_image_is_recovered(
         for text in (section.heading, *section.boxes)
     )
     assert recovered == drawn == 218
+
+
+def tables(directive: Directive) -> dict[str, tuple[Section, Table]]:
+    return {t.number: (s, t) for s in directive.sections for t in s.tables}
+
+
+@pytest.mark.test_slow
+def test_real_tables_are_all_marked(venting: Directive, measurement: Directive) -> None:
+    assert [*tables(venting)] == ["1", "2", "3", "4", "5", "6", "7"]
+    last = {2: 2, 4: 5, 5: 6, 6: 3, 7: 1, 8: 3, 11: 3, 12: 4, 14: 9}
+    assert [*tables(measurement)] == [
+        f"{chapter}.{n}" for chapter in last for n in range(1, last[chapter] + 1)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("fixture", "number", "ending"),
+    [
+        ("venting", "1", "AER field centre"),
+        ("venting", "2", "request"),
+        ("venting", "3", "reduce the frequency of such incidents."),
+        ("venting", "7", "Triannually"),
+        ("measurement", "8.3", "Initial"),
+        ("measurement", "11.3", "email address."),
+        ("measurement", "14.5", "2004"),
+    ],
+)
+@pytest.mark.test_slow
+def test_real_tables_end_where_they_should(
+    request: pytest.FixtureRequest, fixture: str, number: str, ending: str
+) -> None:
+    section, table = tables(request.getfixturevalue(fixture))[number]
+    assert section.boxes[table.notes - 1].endswith(ending)
+
+
+@pytest.mark.test_slow
+def test_real_row_groups_start_at_the_first_column(
+    venting: Directive, measurement: Directive
+) -> None:
+    section, table = tables(venting)["3"]
+    names = [section.boxes[row] for row in table.rows]
+    assert names[:3] == [
+        "Partial equipment outage",
+        "Planned",
+        "Emergency†† or plant upset",
+    ]
+    assert names[3].startswith("Repeat nonroutine")
+    assert len(names) == 4
+
+    section, table = tables(venting)["2"]
+    assert len(table.rows) == 7
+    assert section.boxes[table.rows[0]].startswith("Gas")
+
+    section, table = tables(measurement)["11.3"]
+    assert len(table.rows) == 22
+    assert section.boxes[table.rows[0]] == "How and When to Submit"
+
+
+def chunk_texts(directive: Directive, section: str) -> list[str]:
+    return [c.text for c in chunk_sections(directive.sections) if c.section == section]
+
+
+@pytest.mark.test_slow
+def test_real_tables_left_as_they_are(
+    venting: Directive, measurement: Directive
+) -> None:
+    # A new line here is a table whose rows can be cut off from its caption. Look at
+    # it and fix the rules, or pin the line if the owner agrees. Tables 1, 2 and 3 of
+    # Directive 060 may never be pinned.
+    assert tables_left(venting.sections) == []
+    assert tables_left(measurement.sections) == []
+
+
+@pytest.mark.test_slow
+def test_real_notification_table_is_never_split(venting: Directive) -> None:
+    [holding] = [c for c in chunk_texts(venting, "2.3") if "0.5 km radius" in c]
+    for part in ("Table 1.", "within 1.5 km radius", "within 3 km radius"):
+        assert part in holding
+
+
+@pytest.mark.parametrize(
+    ("fixture", "number"),
+    [("venting", "2"), ("venting", "3"), ("measurement", "11.3")],
+)
+@pytest.mark.test_slow
+def test_real_long_tables_repeat_what_gives_rows_meaning(
+    request: pytest.FixtureRequest, fixture: str, number: str
+) -> None:
+    directive = request.getfixturevalue(fixture)
+    section, table = tables(directive)[number]
+    chunks = chunk_texts(directive, section.section)
+    top = "\n".join(section.boxes[table.start : table.rows[0]])
+    for start, end in pairwise([*table.rows, table.notes]):
+        rows = "\n".join(section.boxes[start:end])
+        [holding] = [chunk for chunk in chunks if rows in chunk]
+        assert top in holding[: holding.index(rows)]
+
+
+@pytest.mark.test_slow
+def test_real_field_names_stay_with_their_instructions(measurement: Directive) -> None:
+    section, table = tables(measurement)["11.3"]
+    chunks = chunk_texts(measurement, section.section)
+    ends = [(a, b - 1) for a, b in pairwise([*table.rows, table.notes])]
+    pairs = [(section.boxes[first], section.boxes[last]) for first, last in ends]
+    assert len(pairs) == 22
+    assert pairs[-1][0] == "Contact"
+    assert pairs[-1][1].endswith("email address.")
+    for name, instruction in pairs:
+        assert any(name in chunk and instruction in chunk for chunk in chunks)
+
+
+@pytest.mark.test_slow
+def test_real_chunks_keep_every_box(venting: Directive, measurement: Directive) -> None:
+    for directive in (venting, measurement):
+        for section in directive.sections:
+            chunks = chunk_texts(directive, section.section)
+            lost = [box for box in section.boxes if not any(box in c for c in chunks)]
+            assert not lost, section.section
+
+
+@pytest.mark.test_slow
+def test_real_chunks_hold_every_expected_section(
+    venting: Directive, measurement: Directive
+) -> None:
+    # The cases are frozen. If this fails, tell the owner; do not edit them.
+    sections: dict[tuple[str, str], list[str]] = {}
+    for directive in (venting, measurement):
+        for chunk in chunk_sections(directive.sections):
+            key = (directive.number, chunk.section)
+            sections.setdefault(key, []).append(chunk.text)
+    check_targets(load_cases(CASES)[0], Corpus({}, sections))
