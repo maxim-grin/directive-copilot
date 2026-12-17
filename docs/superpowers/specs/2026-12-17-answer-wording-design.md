@@ -25,7 +25,7 @@ Only the end of `SYSTEM_PROMPT` in `copilot/graph.py` changes, from "If the chun
 answer the question partly" on. Proposed wording, with the kept text in italics:
 
 > Start with the direct answer, in everyday words. If it depends on something, say so
-> at once: 'Yes, if ...', never 'Not necessarily'. Keep every number, limit, deadline
+> at once: 'Yes, if ...' or 'No, unless ...', never 'Not necessarily'. Keep every number, limit, deadline
 > and condition exactly as the chunks state it, and never drop a condition to sound
 > friendlier. *If the chunks answer the question partly or only for specific cases,
 > give those cases with citations.* Mention that something is missing only if the
@@ -35,6 +35,9 @@ answer the question partly" on. Proposed wording, with the kept text in italics:
 > answerable to false when the chunks state no answer to the question, even if they
 > discuss related rules: related rules are not an answer.* Then say in a full
 > sentence what you couldn't find in the directives.
+
+Both examples are there on purpose: with only "Yes, if ...", the model may lean towards
+yes.
 
 Two sentences go beyond the request:
 
