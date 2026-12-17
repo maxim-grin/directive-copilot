@@ -1,7 +1,6 @@
 """Asks the live judge about saved answers with two wordings and compares them.
 
-Throwaway: it is removed once the wording is chosen. ``--run`` calls a paid model;
-without a flag, and with ``--report``, nothing is called.
+``--run`` calls a paid model; without a flag, and with ``--report``, nothing is called.
 """
 
 import argparse

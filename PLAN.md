@@ -488,6 +488,20 @@ AZURE_RESOURCE_GROUP=...
 6. **Token tracking + homelab cost (2h):** `UsageTracker`, `llm_usage` table, prices.yaml, cost badge on answers, cost columns on evals, `infra.homelab.yaml` + costs CronJob, `/costs` page.
 7. **Decision judge + comparison (2h):** first try judges on the judge inputs saved by an eval run, against your own labels. Only if GLiNER2.5-Decide does well there: `services/decision/` (its wrapper, its own small image) deployed as a CPU Deployment; `DecisionJudge`; run evals with both judges, label ~20 results, judge comparison by case tag on `/evals`. Also try a relevance pre-check that declines off-topic questions before the answer call: log the cosine distance of the closest chunk for every run (not the hybrid score, which is built from ranks and cannot show relevance) and see whether it separates the eval set's off-topic cases; if not, ask the decision model "is this about AER directives?". Keep it only if it refuses no honest question on the eval set. GLiNER intake rules: pin the Hugging Face commit hash, not a branch; safetensors only; never `trust_remote_code`; pin the `gliner2` version; download the weights at image build and set `HF_HUB_OFFLINE=1` at runtime; record file hashes and the license in `MODELS.md`. The safetensors files are scanned at image build with the same pinned ModelAudit.
 
+   **Next for this step: compare other judges.** Claude Haiku 5.5 against Jev 1.14 and
+   GLiNER2.5-Decide, on the saved inputs of `tools/replay_judge.py`.
+   - Use all 75 marks and the made-up cases. Choose each cut-off on other questions than
+     the ones it is scored on.
+   - **Jev** returns a probability and does not work on chat completions. Ask a `noul`
+     question. Start from [OpenRouter's page](https://openrouter.ai/docs/guides/community/jev)
+     and [LiteLLM's](https://docs.litellm.ai/docs/decisions). By its docs LiteLLM has
+     `/v1/decisions` and `/v1/systemone` since 1.104.2, and Jev through OpenRouter only on
+     `/v1/systemone`. The homelab runs 1.111.1, so it should work there; not tried yet. If
+     it does not, the test calls OpenRouter directly with a key typed in. No gateway
+     upgrade for this.
+   - **GLiNER:** check its input limit against the longest cited texts, so that nothing is
+     cut off silently.
+
 **Stage 2: Azure**
 
 8. **Provision (2.5h):** apply `deploy/azure/bootstrap` once for remote state, then `terraform plan` / `apply` for ACR, Container Apps environment, Postgres Flexible Server (allow-list the extension with an `azurerm_postgresql_flexible_server_configuration` setting `azure.extensions = VECTOR`, then `CREATE EXTENSION vector` in the migration), a Foundry / Azure OpenAI account (`azurerm_cognitive_account` + `azurerm_cognitive_deployment` for GPT-6 Luna and the embedding model; Claude Haiku 5.5 is a partner model, so check whether Terraform can deploy it or it's a one-time portal step recorded in the README), the LiteLLM Container App, Log Analytics; use a pay-as-you-go subscription, since free trials have zero LLM quota; `default_tags`-style `tags` on everything (`app=directive-copilot`). Secrets go in as Container Apps secrets from Terraform outputs/variables, never committed `.tfvars`. Set a spend limit on the provider keys (OpenRouter, Foundry) before the URL is public: it is the ceiling if an account leaks.

@@ -46,6 +46,10 @@ Done in #62, record 0027.
 
 ## Part 2: what "supported" is asked
 
+**Done: A stays.** B failed rule 4. The numbers are in
+[0030](../../decisions/0030-the-live-judge-keeps-its-question.md). The rest of this part
+is as it was before the replay.
+
 Choose by measurement, not by argument, as record 0018 did. Only `judge_inputs` and the
 question's wording change. The model, the threshold and "on topic" stay.
 
@@ -57,7 +61,7 @@ question's wording change. The model, the threshold and "on topic" stay.
 **C is dropped.** It told the judge to accept "the directives do not state X". Answers
 hardly say that any more: about 7 of 57, from 36 to 40 of about 60.
 
-**The replay.** A throwaway script sends saved inputs to the `judge` alias, three times
+**The replay.** `tools/replay_judge.py` sends saved inputs to the `judge` alias, three times
 for each variant. It creates no answers. The owner runs it: 699 calls, $0.06 to $0.24,
 about 10 minutes.
 
@@ -150,6 +154,11 @@ topic" already does, and the five hostile cases are the check.
 - The `pumpjack-noise-complaint` answers, which say "Yes" and point to Directive 038 but
   no longer say that the limit itself was not found. This stays on the list, and the
   prompt does not change for it now.
+
+## What stays
+
+The marks, the made-up cases, `tools/replay_judge.py` and its test. Deleting the script
+was the plan, but it is needed again to compare other judges on the same inputs.
 
 ## Records
 

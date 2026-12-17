@@ -4,7 +4,7 @@
 
 **Goal:** A script that asks the live judge about saved answers with wordings A and B, and says which one the spec's rules allow.
 
-**Architecture:** One throwaway module, `tools/replay_judge.py`, in three parts: build the inputs from files, ask the judge and save every reply, apply the rules to what was saved. Only the middle part costs money, and it can be stopped and continued. The app does not change.
+**Architecture:** One module, `tools/replay_judge.py`, in three parts: build the inputs from files, ask the judge and save every reply, apply the rules to what was saved. Only the middle part costs money, and it can be stopped and continued. The app does not change.
 
 **Tech Stack:** Python 3.12, the app's own `LLMJudge`, pytest. No new dependency, no database.
 
@@ -17,7 +17,7 @@
 - The judge is the app's: the `judge` alias through `get_judge`. Only the question and its fields differ.
 - A's question and fields equal what the app sent, byte for byte.
 - Saved answers are read with `git show`, because the files on `main` get replaced: the new wording from `1c89326:evals/results/20261217T044254Z.json`, the old wording from `5b772df:evals/results/baseline-1.json` and `baseline-2.json`.
-- The script and its test are removed in the branch's last commit before the merge. The marks, the made-up cases and the record stay.
+- The script, its test, the marks and the made-up cases stay: they are used again to compare other judges.
 
 ## Decisions
 
@@ -72,4 +72,4 @@
 
 ## After the replay
 
-Not part of this plan. If B wins, it goes into `judge_inputs` with its own short plan: the test that "supported" never sees the question changes, and a record supersedes the wording in 0018. If A stays, only the record is written.
+Done on 2026-12-17: A stays, because B failed rule 4. Record 0030 has the numbers. The app does not change.
