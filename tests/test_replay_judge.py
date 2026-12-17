@@ -268,6 +268,33 @@ def test_another_judge_model_stops_the_run_before_it_pays(
     assert not (tmp_path / "r.jsonl").exists()
 
 
+def test_a_line_without_its_newline_is_not_joined_to_the_next(tmp_path: Path) -> None:
+    path = tmp_path / "r.jsonl"
+    run_ask(path, [item()], *["yes"] * 6)
+    lines = path.read_text().splitlines()
+    path.write_text("\n".join(lines[:2]))
+    run_ask(path, [item()], *["no"] * 4)
+    assert [r.verdict for r in replay.load_replies(path)] == ["yes"] * 2 + ["no"] * 4
+
+
+def test_a_damaged_line_is_named(tmp_path: Path) -> None:
+    path = tmp_path / "r.jsonl"
+    run_ask(path, [item()], *["yes"] * 6)
+    path.write_text(path.read_text()[:-20])
+    with pytest.raises(SystemExit, match="line 6"):
+        replay.load_replies(path)
+
+
+def test_a_bad_setting_is_not_shown(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(replay, "real_models", lambda *_: {"judge": "m"})
+    monkeypatch.setenv("LLM_BASE_URL", "http://127.0.0.1:9")
+    monkeypatch.setenv("LLM_API_KEY", "k")
+    monkeypatch.setenv("AUTH_SECRET", "tooshort")
+    with pytest.raises(SystemExit) as stopped:
+        replay._judge("m")
+    assert "tooshort" not in str(stopped.value)
+
+
 # The rules. Each input has three letters for A and three for B: y, n or u.
 WORD: dict[str, Verdict] = {"y": "yes", "n": "no", "u": "unreadable"}
 
@@ -346,6 +373,17 @@ def test_old_right_answers_have_no_rule() -> None:
 def test_b_cannot_win_by_one_reply_to_everything(always: str) -> None:
     script = {asked: (a, always) for asked, (a, _) in passing().items()}
     assert verdict(script) == "RESULT: A stays"
+
+
+def test_a_reply_saved_twice_counts_once() -> None:
+    script = passing() | {
+        item("f0", "new", "right"): ("nnn", "nny"),
+        item("f1", "new", "right"): ("nnn", "nny"),
+        item("o", "old", "not"): ("nnn", "nnn"),
+    }
+    rows = replies(script)
+    assert replay.report(list(script), rows).startswith("RESULT: A stays")
+    assert replay.report(list(script), rows * 2).startswith("RESULT: A stays")
 
 
 def test_missing_replies_name_no_winner() -> None:

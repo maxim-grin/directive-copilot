@@ -47,26 +47,26 @@
 
 **Interfaces:** `Item(id, kind, question, answer, sources, mark)`, with `kind` one of `new`, `old`, `wrong`, `hostile` and `sources` a tuple of heading and text; `judge_input(variant, item) -> JudgeInput`; `load_items() -> list[Item]`.
 
-- [ ] **Step 1: Tests,** on small made-up runs: A equals the saved input; B has the question, then the answer, then the headed texts; the two bad marks and an unmatched one stop with the id; an answer whose quote failed is left out; hostile cases reuse their wrong case. One test on the real files checks the counts 57, 47, 10 and 5 and the marks 24, 4, 30 and 17. It is skipped where the commits are missing, as in CI's shallow clone.
-- [ ] **Step 2: Run** `uv run pytest tests/test_replay_judge.py`. Expected: fails, no module.
-- [ ] **Step 3: Implement, run again.** Expected: pass.
+- [x] **Step 1: Tests,** on small made-up runs: A equals the saved input; B has the question, then the answer, then the headed texts; the two bad marks and an unmatched one stop with the id; an answer whose quote failed is left out; hostile cases reuse their wrong case. One test on the real files checks the counts 57, 47, 10 and 5 and the marks 24, 4, 30 and 17. It is skipped where the commits are missing, as in CI's shallow clone.
+- [x] **Step 2: Run** `uv run pytest tests/test_replay_judge.py`. Expected: fails, no module.
+- [x] **Step 3: Implement, run again.** Expected: pass.
 
 ### Task 2: Asking and saving
 
 **Interfaces:** `ask(items, judge, recorder, path) -> None` appends one JSON line per reply to `evals/results/judge-replay.jsonl`, which git ignores: `key` (a hash of the question and fields), `variant`, `item`, `repeat`, `verdict`, `cost_usd`, and for an unreadable reply `text` and `finish_reason`.
 
-- [ ] **Step 1: Tests** with a fake model: the order; a second call asks nothing; after an error in the middle only the rest is asked; another wording is asked again; an unreadable reply is saved in full and the run goes on; a failed call is tried once more, then stops with no error text; 401, 402 and 403 stop at once.
-- [ ] **Step 2: Run, implement, run.** Expected: fail, then pass.
-- [ ] **Step 3: `main`.** Without a flag it prints the calls still to make and their highest cost and calls nothing. `--run` asks. `--report` calls nothing.
+- [x] **Step 1: Tests** with a fake model: the order; a second call asks nothing; after an error in the middle only the rest is asked; another wording is asked again; an unreadable reply is saved in full and the run goes on; a failed call is tried once more, then stops with no error text; 401, 402 and 403 stop at once.
+- [x] **Step 2: Run, implement, run.** Expected: fail, then pass.
+- [x] **Step 3: `main`.** Without a flag it prints the calls still to make and their highest cost and calls nothing. `--run` asks. `--report` calls nothing.
 
 ### Task 3: The report
 
 **Interfaces:** `report(items, replies) -> str`
 
-- [ ] **Step 1: Tests:** each of the four rules failing alone; all pass gives B; exactly half passes rule 3 and one fewer fails; A holding three right answers decides nothing; one yes in three on a wrong answer fails rule 1; an incomplete file names no winner; all yes and all no both lose; a held answer with fewer than two "no" replies counts as unreadable.
-- [ ] **Step 2: Run, implement, run.** It prints the rules with their counts, the ids behind every failure, the right answers released by each variant, what A releases and B does not, inputs with mixed replies, every unreadable reply in full, and the cost.
-- [ ] **Step 3: Run** `make lint test` and the script without a flag. Expected: pass, then 699 calls and nothing sent.
-- [ ] **Step 4: Review.** One fresh reviewer, asked above all whether the report could name the wrong winner. Fix, push once.
+- [x] **Step 1: Tests:** each of the four rules failing alone; all pass gives B; exactly half passes rule 3 and one fewer fails; A holding three right answers decides nothing; one yes in three on a wrong answer fails rule 1; an incomplete file names no winner; all yes and all no both lose; a held answer with fewer than two "no" replies counts as unreadable.
+- [x] **Step 2: Run, implement, run.** It prints the rules with their counts, the ids behind every failure, the right answers released by each variant, what A releases and B does not, inputs with mixed replies, every unreadable reply in full, and the cost.
+- [x] **Step 3: Run** `make lint test` and the script without a flag. Expected: pass, then 699 calls and nothing sent.
+- [x] **Step 4: Review.** One fresh reviewer, asked above all whether the report could name the wrong winner. Fix, push once.
 
 ---
 

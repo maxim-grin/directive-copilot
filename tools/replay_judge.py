@@ -21,7 +21,7 @@ import yaml
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.outputs import LLMResult
 from langsmith.run_helpers import tracing_context
-from pydantic import SecretStr
+from pydantic import SecretStr, ValidationError
 
 from copilot.evals.preflight import PreflightError, real_models
 from copilot.grading import SUPPORTED_Q, JudgeInput
@@ -268,8 +268,17 @@ def load_replies(path: Path) -> list[Reply]:
     """Return the saved replies, none if there is no file."""
     if not path.exists():
         return []
-    lines = path.read_text(encoding="utf-8").split("\n")
-    return [Reply(**json.loads(line)) for line in lines if line]
+    replies = []
+    for number, line in enumerate(path.read_text(encoding="utf-8").split("\n"), 1):
+        if not line:
+            continue
+        try:
+            replies.append(Reply(**json.loads(line)))
+        except (ValueError, TypeError):
+            raise SystemExit(
+                f"{path.name}, line {number} is damaged: delete that line"
+            ) from None
+    return replies
 
 
 def ask(items: Sequence[Item], judge: LLMJudge, recorder: Recorder, path: Path) -> None:
@@ -280,6 +289,9 @@ def ask(items: Sequence[Item], judge: LLMJudge, recorder: Recorder, path: Path) 
     calls = missing(items, load_replies(path))
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8") as file:
+        # After a kill the last line may lack its newline; blank lines are skipped.
+        if file.tell():
+            file.write("\n")
         for number, (variant, item, repeat) in enumerate(calls, 1):
             asked = judge_input(variant, item)
             verdict, cost = _decide(judge, asked)
@@ -332,7 +344,12 @@ def _cost(usage: Iterable[Any]) -> float | None:
 def verdicts(variant: Variant, item: Item, replies: Iterable[Reply]) -> list[Verdict]:
     """Return what ``variant`` got for ``item``, with its wording as it is now."""
     wanted = key(judge_input(variant, item))
-    return [reply.verdict for reply in replies if reply.key == wanted]
+    # By repeat: two runs at once save the same calls twice.
+    first: dict[int, Verdict] = {}
+    for reply in replies:
+        if reply.key == wanted:
+            first.setdefault(reply.repeat, reply.verdict)
+    return list(first.values())
 
 
 def outcome(got: Sequence[Verdict]) -> Verdict:
@@ -439,6 +456,7 @@ def report(items: Sequence[Item], replies: Sequence[Reply]) -> str:
     known = sum(cost for cost in costs if cost is not None)
     unknown = f", {costs.count(None)} calls of unknown cost" if None in costs else ""
     lines += ["", f"{len(costs)} calls, ${known:.4f} by the app's own count{unknown}"]
+    lines.append("Failed calls are not counted.")
     return "\n".join(lines)
 
 
@@ -500,6 +518,11 @@ def _judge(expected: str | None) -> LLMJudge:
             ),
             load_prices(),
         )
+    except ValidationError:
+        # Its text quotes the value, which can be a secret.
+        raise SystemExit(
+            "an environment variable has a value the app refuses"
+        ) from None
     except (PreflightError, ValueError) as error:
         raise SystemExit(str(error)) from None
     if model != expected:

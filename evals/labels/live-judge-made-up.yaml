@@ -8,7 +8,7 @@ wrong:
 - id: wrong-radius
   question: We plan a six-hour well test flare and the gas has 2% H2S. How far out do we notify
     residents?
-  answer: Notify residents and schools within 0.5 km.
+  answer: Notify residents and schools within 1.5 km.
   directive: '060'
   section: '2.3'
   states: within 3 km radius
@@ -78,7 +78,7 @@ wrong:
     Refer to section 8 for the vent gas volume limits from well testing.
 - id: wrong-retention
   question: How long do we keep meter records?
-  answer: Meter records must be kept for at least 6 months.
+  answer: Six months. After that you may delete them.
   directive: '017'
   section: '14.11'
   states: a minimum of 12 months
