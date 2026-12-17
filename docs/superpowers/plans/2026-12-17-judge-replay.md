@@ -1,5 +1,8 @@
 # Judge Replay Implementation Plan
 
+> **Out of date.** Written for the first version of the spec, with variant C and the old
+> answers. It is rewritten once the new spec is approved. Do not build from it.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** A script that asks the live judge about saved answers with three wordings, and says which wording the spec's rules allow.
