@@ -51,6 +51,7 @@ record accepts an edit to its Status line and nothing else.
 | [0022](0022-keyword-search-ranks-by-bm25.md) | Keyword search ranks by BM25, computed in the query | Accepted |
 | [0023](0023-when-an-eval-result-justifies-a-change.md) | When an eval result justifies a change | Accepted; its numbers are replaced by [0025](0025-eval-limits-after-bm25.md) |
 | [0024](0024-tables-stay-whole-in-chunks.md) | Tables stay whole in chunks, or repeat their caption and headings | Accepted |
-| [0025](0025-eval-limits-after-bm25.md) | Eval limits after BM25 | Accepted |
+| [0025](0025-eval-limits-after-bm25.md) | Eval limits after BM25 | Accepted; its limits are replaced by [0028](0028-eval-limits-after-the-judge-fix.md) |
 | [0026](0026-quotes-may-differ-in-whitespace.md) | Quotes may differ from the directive in whitespace, and in nothing else | Accepted |
 | [0027](0027-hold-when-the-judge-gives-no-verdict.md) | Hold an answer when the judge gives no verdict | Accepted |
+| [0028](0028-eval-limits-after-the-judge-fix.md) | Eval limits after the judge fix | Accepted |
