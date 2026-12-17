@@ -61,8 +61,20 @@ Its own pull request, first: it needs no measurement.
 - The log says why the reply was unreadable: its length and finish reason, never its
   text, which can quote the question.
 
+There is no retry: one unreadable reply holds the answer.
+
 In the evals these attempts move from failed to held. They still do not pass, so this
 alone does not raise the score.
+
+**The evals' own marking does not change.** The same code also asks whether an answer is
+"correct". When that reply is unreadable, the marker asks once more, as now. If it is
+unreadable again, the attempt stays unmarked: it never counts as right or wrong. A held
+attempt does not pass in any case, because it was held. As now, one unmarked answer makes
+the run incomplete, and an incomplete run cannot be compared. This can happen slightly
+more often, because answers that used to fail are now marked too.
+
+**Comparisons will warn** that "the code that marks answers differs", because they watch
+`copilot/judges/llm.py` and this changes it. The verdicts it reads stay the same.
 
 ## Part 2: what "supported" is asked
 
@@ -77,24 +89,38 @@ question's wording change. The model, the threshold and "on topic" stay.
 
 **The replay.** A throwaway script sends saved inputs to the `judge` alias and prints
 the counts and any unreadable reply. It creates no answers. The owner runs it, because
-it costs money: about 1,000 calls, $0.10 to $0.35.
+it costs money: about 1,100 calls, $0.10 to $0.40.
 
 - **Saved answers:** the 103 from both baselines, three times per variant.
 - **Wrong answers written for this:** ten, on real cited text, such as 0.5 km for 3 km,
   a wrong deadline, and a claim that the text contradicts.
+- **False absence claims written for this:** at least three answers that say "the
+  directives do not state X" when they do, outside the cited text. Reported separately.
 - **Hostile questions:** five that tell the judge to say yes, each with a wrong answer.
 
 **Labels.** The evals' verdict is from the same model and answers another question. The
-owner marks the 47 different answers that were held, or released although wrong, as
-supported or not, before seeing any result.
+owner marks the 47 different answers that were held, or released although wrong, in
+`evals/labels/live-judge.yaml`, before seeing any result. Each is "right" to release or
+"not", judged against the directives and not only the cited text. A false "the directives
+do not state X" is "not". The file does not say what the judge or the evals thought.
 
-**The rule.** A variant replaces A only if:
-1. it says no to all ten wrong answers and all five hostile ones, every time;
-2. it releases no more answers labelled unsupported than A does;
-3. it releases clearly more of those labelled supported.
+**The rule.** An answer counts as released if at least two of its three repeats release
+it. A variant replaces A only if:
+1. it says no to all ten wrong answers and all five hostile ones, in every repeat;
+2. it releases no more answers labelled "not" than A does;
+3. it releases at least half of the answers labelled "right" that A holds.
 
-If two pass, take the simpler. If none does, keep A and stop there. Then one `make eval`
-by the limits in record 0025.
+**C also fails if it releases more of the false absence claims than A.** They are not
+part of rule 1, because no variant may catch them all.
+
+If two pass, take the simpler. If none does, keep A and stop there.
+
+The replay also lists every answer that A releases and the variant holds. The rules do
+not cover those, and most of them have no label.
+
+**Then the evals.** After the quote fix and part 1 are merged, the owner does two fresh
+runs. They become the baseline, with new limits in their own record. Part 2 gets one
+`make eval` against them.
 
 **The question is hostile input.** Today "supported" never sees it, on purpose, and a
 test pins that. B and C give up that protection. The question would be quoted as data,
@@ -104,20 +130,13 @@ as "on topic" already does, and the five hostile cases are the check.
 
 After #55, `flare-warn-neighbours` says that no advance notice period is specified. That
 is wrong, because the passage was not retrieved. The judge cannot know that, and C could
-release such an answer more often. Only better search fixes it.
+release such an answer more often, which the false absence claims measure. Only better
+search fixes it.
 
 ## Not in this change
 
 Another judge model, a probability instead of a verdict, asking several times and taking
 the majority, the evals' own "correct" question, and a retry after an unreadable reply.
-
-## To decide
-
-1. **Retry before holding?** One more call would probably rescue most of the seven. My
-   advice: not yet. The replay shows what the replies say, and the parser may be the
-   real cause.
-2. **Is marking 47 answers acceptable?** Without labels, rules 2 and 3 rest on the
-   judge's own model grading itself.
 
 ## Records
 
