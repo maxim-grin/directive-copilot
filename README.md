@@ -208,9 +208,10 @@ an unknown cost, and that run's total is shown as unknown.
 A run still `running` after 10 minutes is marked `failed`. The app checks every
 minute, so a run whose process was lost ends up there.
 
-Citations are checked before any judge runs: each quote must be an exact
-substring of the chunk it names. An answer with a citation that fails the check
-is held for review, and only citations that pass are released.
+Citations are checked before any judge runs: each quote must be a substring of
+the chunk it names, and only whitespace may differ. An answer with a citation
+that fails the check is held for review, and only citations that pass are
+released.
 
 ## Reviewing
 
