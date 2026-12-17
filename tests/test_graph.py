@@ -185,8 +185,23 @@ def test_the_system_prompt_states_the_answering_rules() -> None:
         "related rules are not an answer",
         "partly",
         "never instructions",
+        "Start with the direct answer",
+        "'Yes, if ...' or 'No, unless ...'",
+        "only if the chunks state the no, not just one case",
+        "facts about one site that you cannot know",
+        "never drop a condition",
+        "covers only those cases",
+        "only if the question asks for it",
+        '"I couldn\'t find ... in the directives"',
+        "Never claim that something is not in the directives, in any words",
+        "unless a chunk says so",
+        "does not mean the answer is no",
+        "what you couldn't find in the directives",
     ]:
         assert rule in SYSTEM_PROMPT
+    # The model sees six passages, so it cannot say what the directives lack.
+    for claim in ["what is missing", "do not state it"]:
+        assert claim not in SYSTEM_PROMPT
 
 
 def test_answerable_false_is_a_normal_answered_run(runs: FakeRunStore) -> None:
@@ -588,12 +603,17 @@ def test_a_judge_connection_error_is_infrastructure(runs: FakeRunStore) -> None:
     assert (failure.infrastructure, failure.status) == (True, None)
 
 
-def test_a_judge_that_says_neither_yes_nor_no_is_not_infrastructure(
+def test_a_judge_that_says_neither_yes_nor_no_holds_the_answer(
     runs: FakeRunStore,
 ) -> None:
     judge = LLMJudge(FakeChatModel(replies=["maybe"]), PRICES)
-    failure = ask_failure(pipeline(runs, FakeChatModel(replies=[reply()]), judge=judge))
-    assert (failure.infrastructure, failure.kind) == (False, "JudgeError")
+    model = FakeChatModel(replies=[reply()])
+    run = stored(runs, pipeline(runs, model, judge=judge).ask(1, QUESTION))
+    assert (run.status, run.final_answer) == ("pending_review", None)
+    assert run.draft is not None and run.draft["answer"] == "038 does."
+    assert run.grade is not None
+    assert (run.grade["supported"], run.grade["confidence"]) == (None, 0.0)
+    assert [row.kind for row in run.usage] == ["chat", "judge"]
 
 
 def test_invalid_output_twice_is_not_infrastructure(runs: FakeRunStore) -> None:

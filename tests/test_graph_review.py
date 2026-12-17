@@ -144,6 +144,20 @@ def test_approving_a_forged_citation_releases_the_answer_without_it(
     assert final["citations"] == [SOURCED]
 
 
+def test_approving_releases_a_quote_that_differs_in_whitespace(
+    runs: FakeRunStore,
+) -> None:
+    draft = json.loads(reply())
+    draft["citations"][0]["quote"] = "Noise\nlimits"
+    asking = build(runs, FakeChatModel(replies=[json.dumps(draft)]), InMemorySaver())
+    run_id = asking.ask(1, QUESTION)
+    asking.review(run_id, 1, "approve", None, None)
+    final = stored(runs, run_id).final_answer
+    assert final is not None
+    # As the model wrote it, not as the directive has it.
+    assert final["citations"] == [SOURCED | {"quote": "Noise\nlimits"}]
+
+
 def test_a_second_review_of_a_resolved_run_raises_not_resumable(
     runs: FakeRunStore,
 ) -> None:
@@ -235,6 +249,17 @@ def test_a_run_that_failed_in_the_judge_cannot_be_reviewed(
         asking.review(failure.value.run_id, 1, "approve", None, None)
     assert (judge.calls, len(model.requests)) == (calls, requests)
     assert stored(runs, failure.value.run_id).status == "failed"
+
+
+def test_an_answer_held_without_a_verdict_can_be_approved(runs: FakeRunStore) -> None:
+    judge = LLMJudge(FakeChatModel(replies=["maybe"]), PRICES)
+    model = FakeChatModel(replies=[reply()])
+    asking = build(runs, model, InMemorySaver(), judge=judge)
+    run_id = asking.ask(1, QUESTION)
+    assert asking.review(run_id, 1, "approve", None, None) == "approved"
+    final = stored(runs, run_id).final_answer
+    assert final is not None
+    assert final["citations"] == [SOURCED]
 
 
 def test_a_retry_after_losing_the_race_raises_not_resumable(

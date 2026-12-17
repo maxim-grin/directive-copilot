@@ -9,40 +9,10 @@ import {
   type ReviewItem,
 } from "../api/client";
 import { bump } from "../counter";
+import { splitAtQuote } from "../splitAtQuote";
 import { usePageTitle } from "../usePageTitle";
 
 const GONE = "Already resolved or expired";
-
-/**
- * Splits chunk text into plain and marked segments that concatenate back to `text`.
- * Each quote is marked at its first occurrence; empty or missing quotes mark nothing,
- * and overlapping or touching ranges merge so no character is printed twice.
- */
-export function splitAtQuote(
-  text: string,
-  quotes: string[],
-): { text: string; hit: boolean }[] {
-  const ranges = quotes
-    .map((q) => ({ at: q === "" ? -1 : text.indexOf(q), len: q.length }))
-    .filter((r) => r.at >= 0)
-    .map((r) => ({ from: r.at, to: r.at + r.len }))
-    .sort((x, y) => x.from - y.from);
-  const merged: { from: number; to: number }[] = [];
-  for (const r of ranges) {
-    const last = merged[merged.length - 1];
-    if (last && r.from <= last.to) last.to = Math.max(last.to, r.to);
-    else merged.push({ ...r });
-  }
-  const out: { text: string; hit: boolean }[] = [];
-  let pos = 0;
-  for (const r of merged) {
-    if (r.from > pos) out.push({ text: text.slice(pos, r.from), hit: false });
-    out.push({ text: text.slice(r.from, r.to), hit: true });
-    pos = r.to;
-  }
-  if (pos < text.length) out.push({ text: text.slice(pos), hit: false });
-  return out;
-}
 
 /** Groups citations by chunk, in order of first appearance. */
 function groupByChunk(cs: ReviewCitation[]): ReviewCitation[][] {
@@ -53,7 +23,7 @@ function groupByChunk(cs: ReviewCitation[]): ReviewCitation[][] {
 }
 
 const flag = (v: boolean | null) =>
-  v === null ? "not asked" : v ? "yes" : "no";
+  v === null ? "no verdict" : v ? "yes" : "no";
 
 function ChunkText({ group }: { group: ReviewCitation[] }) {
   const text = group[0].chunk_text;

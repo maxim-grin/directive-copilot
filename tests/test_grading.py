@@ -8,7 +8,7 @@ import pytest
 
 from copilot.grading import ON_TOPIC_Q, SUPPORTED_Q, Grade, grade, judge_inputs
 from copilot.graph import Citation, Draft
-from copilot.judges.base import Decision, JudgeError
+from copilot.judges.base import Decision, JudgeError, UnreadableReply
 from copilot.judges.fake import FakeJudge
 from copilot.runs import UsageRow
 from copilot.search import Passage
@@ -39,17 +39,20 @@ class Recorder:
 
     name = "rec"
 
-    def __init__(self, fail_on: int | None = None) -> None:
-        """Fail on the ``fail_on``-th call (1-based) if given."""
+    def __init__(
+        self, fail_on: int | None = None, error: type[JudgeError] = JudgeError
+    ) -> None:
+        """Raise ``error`` on the ``fail_on``-th call (1-based) if given."""
         self.calls: list[tuple[str, dict[str, str]]] = []
         self.fail_on = fail_on
+        self.error = error
 
     def decide(self, question: str, fields: dict[str, str]) -> Decision:
         """Record the call, then answer 1.0 with one usage row, or fail."""
         self.calls.append((question, fields))
         row = UsageRow("judge", "chat", "p", "m", len(self.calls), 1, Decimal("0.01"))
         if self.fail_on == len(self.calls):
-            raise JudgeError("bad", (row,))
+            raise self.error("bad", (row,))
         return Decision(p_yes=1.0, usage=(row,))
 
 
@@ -76,6 +79,72 @@ def test_a_chunk_id_that_was_not_retrieved_zeroes_confidence() -> None:
 def test_a_quote_that_differs_only_in_case_fails_the_check() -> None:
     """Quotes match exactly, case included."""
     assert not grade("q", draft("FLARE less"), [CHUNK], FakeJudge(), 0.5).checks_ok
+
+
+# Stored text of 060 8.10.4 and 7.3. The breaks around list markers are the PDF's.
+REPAIR = (
+    "1) The duty holder must repair sources of fugitive emissions or take other action"
+    " to eliminate fugitive emissions within 24 hours of identification if fugitive"
+    " emissions\na)\nare causing off-lease odours,\nb)\nare the result of a failed"
+    " pilot or ignitor on a flare stack, incinerator, or enclosed combustor, or"
+)
+INSPECT = (
+    "address, correct, or repair the following:\na)\nimproperly positioned pilots and"
+    " autoignition devices\nb) warped, deformed, or cracked flare tips"
+)
+ADMINISTRATOR = "Residents, schools, the chief administrator or equivalent of a town"
+REPAIR_QUOTE = (
+    "The duty holder must repair sources of fugitive emissions or take other action to"
+    " eliminate fugitive emissions within 24 hours of identification if fugitive"
+    " emissions a) are causing off-lease odours, b) are the result of a failed pilot or"
+    " ignitor on a flare stack"
+)
+
+
+def quote_passes(quote: str, text: str) -> bool:
+    """Return whether the check accepts ``quote`` from a chunk holding ``text``."""
+    return grade(
+        "q", draft(quote), [replace(CHUNK, text=text)], FakeJudge(), 0.5
+    ).checks_ok
+
+
+@pytest.mark.parametrize(
+    ("quote", "text"),
+    [
+        (REPAIR_QUOTE, REPAIR),
+        (
+            "address, correct, or repair the following: a) improperly positioned pilots"
+            " and autoignition devices",
+            INSPECT,
+        ),
+        (REPAIR_QUOTE.replace(" a) ", "\ta)\u00a0"), REPAIR),
+        (f"\n{REPAIR_QUOTE}\n", REPAIR),
+    ],
+)
+def test_a_quote_that_differs_only_in_whitespace_passes(quote: str, text: str) -> None:
+    """A list copied onto one line is still the directive's words."""
+    assert quote_passes(quote, text)
+
+
+@pytest.mark.parametrize(
+    ("quote", "text"),
+    [
+        ("within 24 hours ... are causing off-lease odours", REPAIR),
+        ("within 24 hours \u2026 are causing off-lease odours", REPAIR),
+        ("within 24 hours [...] are causing off-lease odours", REPAIR),
+        ("are causing off-lease odours...", REPAIR),
+        ("the chief administrative officer or equivalent of a town", ADMINISTRATOR),
+        (REPAIR_QUOTE.replace("The duty", "the duty"), REPAIR),
+        ("are causing off- lease odours", REPAIR),
+        ("are causing offlease odours", REPAIR),
+        ("are causing off-leaseodours", REPAIR),
+    ],
+)
+def test_a_quote_that_differs_in_more_than_whitespace_fails(
+    quote: str, text: str
+) -> None:
+    """A shortened or reworded quote is not what the directive says."""
+    assert not quote_passes(quote, text)
 
 
 def test_an_answer_with_no_citations_gets_confidence_zero() -> None:
@@ -134,6 +203,20 @@ def test_a_failed_second_call_keeps_the_first_calls_usage() -> None:
     with pytest.raises(JudgeError) as e:
         grade("q", draft(), [CHUNK], Recorder(fail_on=2), 0.5)
     assert [r.input_tokens for r in e.value.usage] == [1, 2]
+
+
+@pytest.mark.parametrize(("fail_on", "supported"), [(1, None), (2, 1.0)])
+def test_an_unreadable_reply_holds_the_answer(
+    fail_on: int, supported: float | None, caplog: pytest.LogCaptureFixture
+) -> None:
+    """No verdict is not a yes, so a person decides; what was paid is kept."""
+    j = Recorder(fail_on, UnreadableReply)
+    g = grade("q", draft(), [CHUNK], j, 0.5)
+    assert (g.checks_ok, g.supported, g.on_topic) == (True, supported, None)
+    assert (g.confidence, g.held) == (0.0, True)
+    # Nothing more is asked once the answer is held.
+    assert len(j.calls) == len(g.usage) == fail_on
+    assert "bad" in caplog.text
 
 
 def test_as_json_omits_usage_and_has_the_stored_fields() -> None:

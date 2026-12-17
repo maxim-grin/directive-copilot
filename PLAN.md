@@ -140,7 +140,7 @@ namespace: directive-copilot (Talos prod cluster)
   ```
   If the context doesn't contain the answer, it must say so and set `answerable: false`. Use the provider's structured-output mode, still validate with Pydantic, and retry once with the validation error before failing the run (free dev models are less reliable at JSON).
 - **grade(state) → grade**:
-  1. Deterministic checks: every `quote` is an exact substring of its chunk, and every `chunk_id` was retrieved. Any failure → confidence 0.
+  1. Deterministic checks: every `quote` is a substring of its chunk, ignoring only differences in whitespace ([ADR 0026](docs/decisions/0026-quotes-may-differ-in-whitespace.md)), and every `chunk_id` was retrieved. Any failure → confidence 0.
   2. Judge decisions (see below): `supported` = P(the answer is fully supported by the cited text) and `on_topic` = P(the answer addresses the question). With the `decision` judge these are asked as one joint decision, so the two answers can't contradict each other.
   3. `confidence = min(supported, on_topic)`. `answerable: false` skips the judge and returns the refusal with confidence 1 (refusing is the correct behaviour).
   We don't ask the model to rate its own confidence: self-reported scores are poorly calibrated.
@@ -160,7 +160,7 @@ class Judge(Protocol):
     def decide(self, question: str, fields: dict[str, str]) -> Decision: ...
 ```
 
-- **`LLMJudge`** (default, the baseline): Claude Haiku 5.5 through the `judge` alias, with structured output returning a yes/no verdict, at low or no reasoning effort (reasoning tokens bill as output and add latency). If the provider returns logprobs, `p_yes` comes from the yes/no token logprobs; reasoning models often don't, and then it's 0 or 1. That's the main reason to measure the decision judge, which always returns a probability.
+- **`LLMJudge`** (default, the baseline): Claude Haiku 5.5 through the `judge` alias, with structured output returning a yes/no verdict, at low or no reasoning effort (reasoning tokens bill as output and add latency). If the provider returns logprobs, `p_yes` comes from the yes/no token logprobs; reasoning models often don't, and then it's 0 or 1. That's the main reason to measure the decision judge, which always returns a probability. A reply that is neither yes nor no holds the answer for review ([ADR 0027](docs/decisions/0027-hold-when-the-judge-gives-no-verdict.md)).
 - **`DecisionJudge`** → **GLiNER2.5-Decide**: an open-weight (Apache 2.0) 340M encoder decision model from Fastino. It doesn't generate text: it takes text plus typed questions and returns probabilities for each answer, and it can decode related questions jointly so they stay consistent. It runs on CPU, so it's a small Deployment in the cluster (`services/decision/`: a FastAPI wrapper around the `gliner2` library, one `/decide` endpoint). Check the model's maximum input length; if chunk + question + answer doesn't fit, judge each citation separately and take the minimum.
 - Both are used by the **grade node** (live traffic) and by the **eval runner**, and both report usage to `llm_usage` (node = `judge`) so their cost shows up on `/costs`.
 

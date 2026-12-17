@@ -27,26 +27,19 @@ get a short answer that points to the exact clause it came from. And
 because the subject is regulation, the system has to know when it isn't
 sure and hand the question to a person instead of guessing.
 
-## What it does
+## Status
 
-> **Status:** in progress. Release 0.6.0 was confirmed running on the homelab
-> cluster (migrations through 0007 applied): accounts, ingestion of both directives,
-> and asking a question. An answer comes with its quotes checked against the
-> source, token counts and cost, and links to the AER PDF; the page greets the
-> user and answers in English only. Doubtful answers are held for review, with
-> a reviewer queue page, and expire with a notice to the customer. The queue
-> and detail pages have been opened on the cluster with real held answers; the
-> approve and edit paths have not.
-> Release 0.7.0 added wrapped PDF lines joined at ingest and an answer card
-> that lists each source once; 0.7.1 adds a restyled interface with a light,
-> dark and auto theme. Neither has been checked on the cluster.
-> The `judge` alias has been called on the real gateway with six synthetic
-> cases ([ADR 0018](docs/decisions/0018-the-live-judge-returns-a-verdict-not-a-probability.md));
-> nothing has measured it on real directives yet. The eval runner is built, but
-> its question set is not written and no run has been made. Not built yet: the
-> cost totals. The features below are the design.
-> [PLAN.md](PLAN.md#milestones-about-25-days-7-and-the-cost-management-part-of-9-can-be-cut)
-> tracks progress.
+In progress. It runs on my homelab Kubernetes cluster.
+
+- **Works:** accounts, questions with quoted sources and cost, the judge, the review
+  queue, and the evals.
+- **Not built yet:** cost totals, the local decision model as a second judge, and the
+  Azure deployment.
+- **Quality:** still being improved. The latest eval numbers and limits are in the
+  [decision records](docs/decisions/README.md), and [PLAN.md](PLAN.md) has the
+  milestones.
+
+## What it does
 
 - **Answers with citations.** Retrieval over the current editions of
   Directive 060 (flaring, incinerating, venting) and Directive 017
@@ -55,15 +48,54 @@ sure and hand the question to a person instead of guessing.
   answer is supported by its citations; below the threshold, the answer
   waits in a review queue to be approved, edited or rejected.
 - **Measures itself.** A hand-written eval set scores correctness, citation
-  accuracy and refusals. It compares an LLM judge with a small local
+  accuracy and refusals. _Planned:_ comparing the LLM judge with a small local
   decision model, and the homelab with Azure on the same models.
-- **Shows the cost.** Tokens and dollars per answer, plus an all-in cost per
-  question that includes infrastructure.
+- **Shows the cost.** Tokens and dollars per answer. _Planned:_ an all-in cost
+  per question that includes infrastructure.
 
 It runs on a homelab Kubernetes cluster first (one CPU-only mini PC; chat
 models are hosted, through OpenRouter), and is designed to then run on
 Azure with the same image, the same models through Microsoft Foundry, and
 different configuration.
+
+## How a question is answered
+
+```mermaid
+flowchart TD
+    Q([Question in English]) --> R["Search finds 6 passages,<br/>by meaning and keywords"]
+    R --> A["Chat model answers<br/>from those passages only"]
+    A -- "nothing found" --> N(["Says it couldn't find it"])
+    A -- "answer with quotes" --> C{"Quotes really<br/>in the passages?"}
+    C -- no --> H[Held for review]
+    C -- yes --> J{"Judge: supported<br/>and on topic?"}
+    J -- "no, or unclear" --> H
+    J -- yes --> O(["Answer with<br/>sources and cost"])
+    H --> P{Reviewer}
+    P -- "approves or edits" --> O
+    P -- "rejects, or 72 h pass" --> X([No answer released])
+```
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U([Browser]) --> APP
+    subgraph K8S["Homelab Kubernetes cluster"]
+        APP["App<br/>FastAPI + LangGraph,<br/>serves the React pages"]
+        ING["Ingest job<br/>PDF to passages"]
+        DB[("Postgres + pgvector<br/>passages, runs, reviews")]
+        GW["LiteLLM gateway"]
+        OL["Ollama<br/>embeddings, on CPU"]
+    end
+    OR["OpenRouter<br/>GPT-6 Luna answers,<br/>Claude Haiku 5.5 judges"]
+    PDF[/"AER PDFs<br/>Directives 017 and 060"/] --> ING
+    ING --> DB
+    ING --> GW
+    APP --> DB
+    APP --> GW
+    GW --> OL
+    GW --> OR
+```
 
 ## Try it
 
@@ -77,7 +109,7 @@ Questions to ask once it's running:
 
 ## Run it locally
 
-Prerequisites: `uv`, Node 22 and Docker.
+Prerequisites: `uv`, Node 22.18 or later and Docker.
 
 > Run anything that migrates or tests against a local database container,
 > never a port-forward to the cluster: the database there is the live one.
@@ -208,9 +240,13 @@ an unknown cost, and that run's total is shown as unknown.
 A run still `running` after 10 minutes is marked `failed`. The app checks every
 minute, so a run whose process was lost ends up there.
 
-Citations are checked before any judge runs: each quote must be an exact
-substring of the chunk it names. An answer with a citation that fails the check
-is held for review, and only citations that pass are released.
+Citations are checked before any judge runs: each quote must be a substring of
+the chunk it names, and only whitespace may differ. An answer with a citation
+that fails the check is held for review, and only citations that pass are
+released.
+
+An answer is also held when the judge replies with neither yes nor no. If the
+judge cannot be reached, the run fails.
 
 ## Reviewing
 
@@ -232,8 +268,8 @@ All styles are in `web/src/styles.css`, with the rules for new screens in
 [web/DESIGN.md](web/DESIGN.md). There is no CSS framework and no web font. The
 header has an Auto / Light / Dark switch; Auto follows the system, and the
 choice is remembered in the browser. `make check-web` checks formatting, types
-and the build; there is no browser test suite, so look at a new screen in light
-and dark and at phone width.
+and the build, and runs the few tests in `web/tests` with Node. There is no browser
+test suite, so look at a new screen in light and dark and at phone width.
 
 ## Source documents
 
@@ -272,13 +308,13 @@ which nothing runs by itself.
 ## Evals
 
 `make eval` asks every question in `evals/cases.yaml` three times through the
-app's own pipeline and scores the answers. **It calls paid models**: about $0.05
-to $0.10 for 20 questions, an estimate nobody has checked yet. It reads the
+app's own pipeline and scores the answers. **It calls paid models**: a full run is
+32 cases × 3 = 96 questions, about $0.055 by the app's own count. It reads the
 cluster's database without writing to it
 ([ADR 0021](docs/decisions/0021-evals-run-from-a-working-tree.md)).
 
-First write `evals/cases.yaml` by hand; [PLAN.md](PLAN.md#writing-the-cases) has
-the format. In two other terminals, forward the database and the gateway:
+The cases are written by hand; [PLAN.md](PLAN.md#writing-the-cases) has the
+format. In two other terminals, forward the database and the gateway:
 
 ```bash
 kubectl -n directive-copilot port-forward svc/postgres 5432:5432
