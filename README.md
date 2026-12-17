@@ -232,8 +232,8 @@ All styles are in `web/src/styles.css`, with the rules for new screens in
 [web/DESIGN.md](web/DESIGN.md). There is no CSS framework and no web font. The
 header has an Auto / Light / Dark switch; Auto follows the system, and the
 choice is remembered in the browser. `make check-web` checks formatting, types
-and the build; there is no browser test suite, so look at a new screen in light
-and dark and at phone width.
+and the build, and runs the few tests in `web/tests` with Node. There is no browser
+test suite, so look at a new screen in light and dark and at phone width.
 
 ## Source documents
 
