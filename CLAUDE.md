@@ -92,8 +92,8 @@ headers or checklists except for multi-task feature landings.
 
 Load-bearing, not enforced by a tool. Breaking one breaks the demo's claims.
 
-- **Answers come only from retrieved chunks.** Every citation quote is an
-  exact substring of its chunk, checked in code before any judge runs.
+- **Answers come only from retrieved chunks.** Every citation quote is a
+  substring of its chunk, whitespace aside, checked in code before any judge runs.
 - **The model never rates its own confidence.** Confidence is the judge's
   probability; self-reported scores are poorly calibrated.
 - **One embedding model per `chunks` table.** pgvector dimensions are fixed;

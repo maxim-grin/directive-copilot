@@ -77,7 +77,7 @@ Questions to ask once it's running:
 
 ## Run it locally
 
-Prerequisites: `uv`, Node 22 and Docker.
+Prerequisites: `uv`, Node 22.18 or later and Docker.
 
 > Run anything that migrates or tests against a local database container,
 > never a port-forward to the cluster: the database there is the live one.
@@ -208,9 +208,10 @@ an unknown cost, and that run's total is shown as unknown.
 A run still `running` after 10 minutes is marked `failed`. The app checks every
 minute, so a run whose process was lost ends up there.
 
-Citations are checked before any judge runs: each quote must be an exact
-substring of the chunk it names. An answer with a citation that fails the check
-is held for review, and only citations that pass are released.
+Citations are checked before any judge runs: each quote must be a substring of
+the chunk it names, and only whitespace may differ. An answer with a citation
+that fails the check is held for review, and only citations that pass are
+released.
 
 ## Reviewing
 
@@ -232,8 +233,8 @@ All styles are in `web/src/styles.css`, with the rules for new screens in
 [web/DESIGN.md](web/DESIGN.md). There is no CSS framework and no web font. The
 header has an Auto / Light / Dark switch; Auto follows the system, and the
 choice is remembered in the browser. `make check-web` checks formatting, types
-and the build; there is no browser test suite, so look at a new screen in light
-and dark and at phone width.
+and the build, and runs the few tests in `web/tests` with Node. There is no browser
+test suite, so look at a new screen in light and dark and at phone width.
 
 ## Source documents
 
