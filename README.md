@@ -212,6 +212,9 @@ Citations are checked before any judge runs: each quote must be an exact
 substring of the chunk it names. An answer with a citation that fails the check
 is held for review, and only citations that pass are released.
 
+An answer is also held when the judge replies with neither yes nor no. If the
+judge cannot be reached, the run fails.
+
 ## Reviewing
 
 A reviewer's home is the paged queue of held answers at `/review`, oldest

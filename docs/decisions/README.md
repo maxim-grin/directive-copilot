@@ -52,3 +52,4 @@ record accepts an edit to its Status line and nothing else.
 | [0023](0023-when-an-eval-result-justifies-a-change.md) | When an eval result justifies a change | Accepted; its numbers are replaced by [0025](0025-eval-limits-after-bm25.md) |
 | [0024](0024-tables-stay-whole-in-chunks.md) | Tables stay whole in chunks, or repeat their caption and headings | Accepted |
 | [0025](0025-eval-limits-after-bm25.md) | Eval limits after BM25 | Accepted |
+| [0027](0027-hold-when-the-judge-gives-no-verdict.md) | Hold an answer when the judge gives no verdict | Accepted |

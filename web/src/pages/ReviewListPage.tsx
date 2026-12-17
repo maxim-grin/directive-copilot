@@ -12,7 +12,7 @@ function age(iso: string): string {
 }
 
 const flag = (v: boolean | null) =>
-  v === null ? "not asked" : v ? "yes" : "no";
+  v === null ? "no verdict" : v ? "yes" : "no";
 
 export default function ReviewListPage() {
   usePageTitle("Review queue");
