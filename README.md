@@ -77,7 +77,7 @@ Questions to ask once it's running:
 
 ## Run it locally
 
-Prerequisites: `uv`, Node 22 and Docker.
+Prerequisites: `uv`, Node 22.18 or later and Docker.
 
 > Run anything that migrates or tests against a local database container,
 > never a port-forward to the cluster: the database there is the live one.
