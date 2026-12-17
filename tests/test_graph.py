@@ -588,12 +588,17 @@ def test_a_judge_connection_error_is_infrastructure(runs: FakeRunStore) -> None:
     assert (failure.infrastructure, failure.status) == (True, None)
 
 
-def test_a_judge_that_says_neither_yes_nor_no_is_not_infrastructure(
+def test_a_judge_that_says_neither_yes_nor_no_holds_the_answer(
     runs: FakeRunStore,
 ) -> None:
     judge = LLMJudge(FakeChatModel(replies=["maybe"]), PRICES)
-    failure = ask_failure(pipeline(runs, FakeChatModel(replies=[reply()]), judge=judge))
-    assert (failure.infrastructure, failure.kind) == (False, "JudgeError")
+    model = FakeChatModel(replies=[reply()])
+    run = stored(runs, pipeline(runs, model, judge=judge).ask(1, QUESTION))
+    assert (run.status, run.final_answer) == ("pending_review", None)
+    assert run.draft is not None and run.draft["answer"] == "038 does."
+    assert run.grade is not None
+    assert (run.grade["supported"], run.grade["confidence"]) == (None, 0.0)
+    assert [row.kind for row in run.usage] == ["chat", "judge"]
 
 
 def test_invalid_output_twice_is_not_infrastructure(runs: FakeRunStore) -> None:

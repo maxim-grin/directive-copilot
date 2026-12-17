@@ -19,7 +19,7 @@ from sqlalchemy.exc import OperationalError
 from copilot.evals.cases import Case
 from copilot.evals.runner import Attempt, MemoryRuns, RunResult, run_cases
 from copilot.graph import Retriever
-from copilot.judges.base import Decision, Judge, JudgeError
+from copilot.judges.base import Decision, Judge, JudgeError, UnreadableReply
 from copilot.judges.fake import FakeJudge
 from copilot.llm import EmbeddingError, FakeChatModel
 from copilot.runs import UsageRow
@@ -90,6 +90,12 @@ def broken_mark(cause: Exception | None = None) -> JudgeError:
     error = JudgeError("no verdict", () if cause else (row,))
     error.__cause__ = cause
     return error
+
+
+def unreadable() -> UnreadableReply:
+    return UnreadableReply(
+        "no verdict", (UsageRow("judge", "judge", "litellm", "m", 1, 1, MARK),)
+    )
 
 
 def retriever(*steps: Any) -> Retriever:
@@ -321,7 +327,9 @@ def test_a_failed_search_does_not_keep_the_previous_attempts_chunks() -> None:
 
 
 @pytest.mark.parametrize(
-    "broken", [broken_mark(DOWN), broken_mark(), ValueError()], ids=repr
+    "broken",
+    [broken_mark(DOWN), broken_mark(), unreadable(), ValueError()],
+    ids=repr,
 )
 def test_a_failed_marker_call_keeps_the_answer_and_its_outcome(
     broken: Exception,
@@ -343,6 +351,15 @@ def test_a_marker_that_recovers_leaves_the_run_complete(broken: Exception) -> No
     assert result.complete
     paid = len(broken.usage) if isinstance(broken, JudgeError) else 0
     assert result.attempts[0].cost_usd == CALL + MARK * (1 + paid)
+
+
+def test_an_unreadable_live_verdict_holds_the_answer_and_it_is_still_marked() -> None:
+    result = run(judge=Marker(unreadable()))
+    [attempt] = result.attempts
+    assert (attempt.outcome, attempt.checks.passed) == ("held", False)
+    assert [call["reply"] for call in attempt.judge_calls] == [None, None, 1.0]
+    assert result.complete
+    assert attempt.cost_usd == CALL + 2 * MARK
 
 
 def test_judge_inputs_are_saved_for_an_answer_held_before_judging() -> None:

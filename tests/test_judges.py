@@ -12,7 +12,7 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_openai import ChatOpenAI
 from pydantic import SecretStr, ValidationError
 
-from copilot.judges.base import Decision, JudgeError
+from copilot.judges.base import Decision, JudgeError, UnreadableReply
 from copilot.judges.fake import FakeJudge
 from copilot.judges.llm import LLMJudge
 from copilot.llm import JUDGE_MAX_OUTPUT_TOKENS, get_judge
@@ -24,6 +24,8 @@ class GatewayModel(BaseChatModel):
     """Replies like the gateway: text, optional logprobs, and what it was sent."""
 
     reply: str = "yes"
+    finish: str | None = None
+    error: Exception | None = None
     logprobs: dict[str, Any] | None = None
     seen: list[list[BaseMessage]] = []
 
@@ -41,7 +43,11 @@ class GatewayModel(BaseChatModel):
     ) -> ChatResult:
         """Return the canned reply with the metadata the gateway adds."""
         self.seen.append(messages)
+        if self.error:
+            raise self.error
         meta: dict[str, Any] = {"model_name": "judge-model"}
+        if self.finish:
+            meta["finish_reason"] = self.finish
         if self.logprobs:
             meta["logprobs"] = self.logprobs
         message = AIMessage(
@@ -76,10 +82,34 @@ def test_yes_with_punctuation_or_capitals_parses(reply: str, expected: float) ->
     assert judge(reply=reply)[0].decide("Q?", {}).p_yes == expected
 
 
-def test_an_unparseable_reply_raises_judge_error() -> None:
+@pytest.mark.parametrize(
+    ("reply", "finish", "reason"),
+    [
+        ("maybe", "stop", "stop"),
+        ("", "length", "length"),
+        ("", "content_filter", "content_filter"),
+        ("maybe", "maybe, said the question", "other"),
+        ("maybe", None, "other"),
+    ],
+)
+def test_an_unreadable_reply_says_its_length_and_finish_reason_only(
+    reply: str, finish: str | None, reason: str
+) -> None:
+    with pytest.raises(UnreadableReply) as err:
+        judge(reply=reply, finish=finish)[0].decide("Q?", {})
+    assert str(err.value) == (
+        f"neither yes nor no: {len(reply)} characters, finish reason {reason}"
+    )
+
+
+@pytest.mark.parametrize(
+    "broken", [{"error": RuntimeError("secret")}, {"reply": "", "finish": "error"}]
+)
+def test_a_failed_call_is_not_an_unreadable_reply(broken: dict[str, Any]) -> None:
     with pytest.raises(JudgeError) as err:
-        judge(reply="maybe")[0].decide("Q?", {})
-    assert "maybe" not in str(err.value)
+        judge(**broken)[0].decide("Q?", {})
+    assert not isinstance(err.value, UnreadableReply)
+    assert "secret" not in str(err.value)
 
 
 def test_logprobs_on_the_first_token_give_p_yes_from_yes_and_no_mass() -> None:

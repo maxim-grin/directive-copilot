@@ -23,7 +23,7 @@ function groupByChunk(cs: ReviewCitation[]): ReviewCitation[][] {
 }
 
 const flag = (v: boolean | null) =>
-  v === null ? "not asked" : v ? "yes" : "no";
+  v === null ? "no verdict" : v ? "yes" : "no";
 
 function ChunkText({ group }: { group: ReviewCitation[] }) {
   const text = group[0].chunk_text;

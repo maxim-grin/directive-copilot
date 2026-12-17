@@ -367,7 +367,7 @@ class Pipeline:
         return {"draft": None}
 
     def _grade(self, state: State) -> dict[str, Any]:
-        """Grade the draft; ``JudgeError`` propagates and fails the run."""
+        """Grade the draft; a failed judge call propagates and fails the run."""
         draft = state["draft"]
         if draft is None:
             return {}
