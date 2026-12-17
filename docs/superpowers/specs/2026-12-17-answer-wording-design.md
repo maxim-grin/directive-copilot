@@ -89,7 +89,8 @@ limits in 0028.
    prompt runs after it.
 3. **The owner reads the answers side by side,** old and new, question by question. I
    prepare that page from the two result files. It shows each answer's outcome and
-   marks three things to check: "the directives do not" still there, a number in the
+   marks three things to check: a leftover claim that the directives (or "they") do not,
+   or don't, state, give, provide or establish something, a number in the
    old answers that is missing from the new ones, and a refusal that became an answer
    or the reverse.
 

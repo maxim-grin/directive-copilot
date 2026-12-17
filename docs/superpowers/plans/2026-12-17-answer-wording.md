@@ -42,4 +42,4 @@ The eval and the owner's reading cover these; no unit test can:
 - [x] **Step 4: Run** it again. Expected: pass.
 - [x] **Step 5: Write the record:** why the model cannot say what the directives lack, the rule, and what it costs (someone may not learn of a gap they did not ask about; the marker may reject the new words).
 - [x] **Step 6: Run** `make lint test`. Expected: pass. Commit `fix: answers say what could not be found`.
-- [ ] **Step 7: Review.** One fresh reviewer for the branch. Fix, run everything again, push once. Keep the draft.
+- [x] **Step 7: Review.** One fresh reviewer for the branch. Fix, run everything again, push once. Keep the draft.

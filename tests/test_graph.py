@@ -190,7 +190,9 @@ def test_the_system_prompt_states_the_answering_rules() -> None:
         "never drop a condition",
         "only if the question asks for it",
         '"I couldn\'t find ... in the directives"',
+        "Never write that the directives do not state",
         "does not mean the answer is no",
+        "what you couldn't find in the directives",
     ]:
         assert rule in SYSTEM_PROMPT
     # The model sees six passages, so it cannot say what the directives lack.
