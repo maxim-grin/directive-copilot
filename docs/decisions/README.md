@@ -54,3 +54,4 @@ record accepts an edit to its Status line and nothing else.
 | [0025](0025-eval-limits-after-bm25.md) | Eval limits after BM25 | Accepted |
 | [0026](0026-quotes-may-differ-in-whitespace.md) | Quotes may differ from the directive in whitespace, and in nothing else | Accepted |
 | [0027](0027-hold-when-the-judge-gives-no-verdict.md) | Hold an answer when the judge gives no verdict | Accepted |
+| [0029](0029-answers-say-what-was-not-found.md) | Answers say what was not found, not what the directives lack | Accepted |

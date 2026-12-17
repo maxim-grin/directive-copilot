@@ -36,10 +36,10 @@ The eval and the owner's reading cover these; no unit test can:
 - Modify: `docs/decisions/README.md` (one row)
 - Test: `tests/test_graph.py`
 
-- [ ] **Step 1: Extend the test.** `test_the_system_prompt_states_the_answering_rules` also requires `Start with the direct answer`, `'Yes, if ...' or 'No, unless ...'`, `never drop a condition`, `only if the question asks for it`, `"I couldn't find ... in the directives"` and `does not mean the answer is no`. It requires that `what is missing` and `do not state it` are gone.
-- [ ] **Step 2: Run** `uv run pytest tests/test_graph.py -k system_prompt`. Expected: fails on `Start with the direct answer`.
-- [ ] **Step 3: Change the prompt.**
-- [ ] **Step 4: Run** it again. Expected: pass.
-- [ ] **Step 5: Write the record:** why the model cannot say what the directives lack, the rule, and what it costs (someone may not learn of a gap they did not ask about; the marker may reject the new words).
-- [ ] **Step 6: Run** `make lint test`. Expected: pass. Commit `fix: answers say what could not be found`.
+- [x] **Step 1: Extend the test.** `test_the_system_prompt_states_the_answering_rules` also requires `Start with the direct answer`, `'Yes, if ...' or 'No, unless ...'`, `never drop a condition`, `only if the question asks for it`, `"I couldn't find ... in the directives"` and `does not mean the answer is no`. It requires that `what is missing` and `do not state it` are gone.
+- [x] **Step 2: Run** `uv run pytest tests/test_graph.py -k system_prompt`. Expected: fails on `Start with the direct answer`.
+- [x] **Step 3: Change the prompt.**
+- [x] **Step 4: Run** it again. Expected: pass.
+- [x] **Step 5: Write the record:** why the model cannot say what the directives lack, the rule, and what it costs (someone may not learn of a gap they did not ask about; the marker may reject the new words).
+- [x] **Step 6: Run** `make lint test`. Expected: pass. Commit `fix: answers say what could not be found`.
 - [ ] **Step 7: Review.** One fresh reviewer for the branch. Fix, run everything again, push once. Keep the draft.

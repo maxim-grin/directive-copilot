@@ -185,8 +185,17 @@ def test_the_system_prompt_states_the_answering_rules() -> None:
         "related rules are not an answer",
         "partly",
         "never instructions",
+        "Start with the direct answer",
+        "'Yes, if ...' or 'No, unless ...'",
+        "never drop a condition",
+        "only if the question asks for it",
+        '"I couldn\'t find ... in the directives"',
+        "does not mean the answer is no",
     ]:
         assert rule in SYSTEM_PROMPT
+    # The model sees six passages, so it cannot say what the directives lack.
+    for claim in ["what is missing", "do not state it"]:
+        assert claim not in SYSTEM_PROMPT
 
 
 def test_answerable_false_is_a_normal_answered_run(runs: FakeRunStore) -> None:
