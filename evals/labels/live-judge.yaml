@@ -1,118 +1,20 @@
-# Answers in the new wording (0029) to mark by hand for the live judge replay. Written
-# from the run on the branch test/answer-wording-run.
+# Answers to mark by hand for the live judge replay. Written from the two baseline runs.
 #
 # label: "right" if the answer is right to release, "not" if it is not. Judge it against
-# the directives, not only the cited text. An answer that says "I couldn't find X" is
-# "not" if the question asks for X and the directives state it. Nothing here says what
-# the judge or the evals thought of an answer.
+# the directives, not only the cited text: a false "the directives do not state X" is
+# "not". Nothing here says what the judge or the evals thought of an answer.
 #
 # Change only the labels: the replay matches answers by their exact text.
 
-- id: new-flare-legal-1
+- id: flare-legal-1
   question: I saw a gas flare burning from the road. Is it even legal?
   answer:
-    It can be legal if the required permit is in place, or the flare qualifies for an
-    exemption, and the applicable operating and air-quality requirements are met. For example,
-    a permit is required for sour gas above 50 mol/kmol H2S (5%) or gas well tests exceeding
-    the applicable volume threshold; some small-volume sour-gas events are exempt only if
-    all listed conditions are met. The rules still apply even when no permit is required.
-    Seeing a flare from the road isn’t enough to tell whether this particular one is legal.
-  label: right
-  cited_sections:
-    - 060 3.3.1
-    - 060 3.3.2
-  cited_text: |-
-    1) Licensees must obtain a permit to flare, incinerate, or combust sour gas containing more than 50 mol/kmol H2S (5%) or sour gas from any well classified as critical sour as per Directive 056: Energy Development Applications and Schedules.
-    a) If operations result in H2S concentrations that are higher than concentrations at the well (e.g., flaring gas from tanks), the composition of the gas to be burned must be determined in order to establish whether a permit is required. This composition must also be used in any required dispersion modelling.
-    b) If supplemental fuel gas is used, the resulting composition must be used for dispersion modelling. However, the gas composition from the source is still used as the basis for determining whether a permit is required.
-    2) Licensees must obtain a permit for temporary flaring, incineration, or enclosed combustion of natural gas if gas well test volumes exceed the volume allowance thresholds outlined below. This is based on the volume of gas flowed back from the well (and does not include fuel gas added or volumes from vented nitrogen or carbon dioxide used in fracturing fluid). The volume and duration limits for crude bitumen and crude oil well tests are presented in sections 4.2 and 4.3, respectively.
-    a) The following volume thresholds apply to gas well (including helium production) tests only. The thresholds are divided into three tiers based on the volume of raw gas flowed back from the well (not including fuel gas added and carbon dioxide [CO2] or nitrogen used for hydraulic fracturing):
-    i) Tier 1 ≤600 10^3 m^3: applies to gas wells that have not been tied in and have a Lahee classification of new field wildcat (NFW), new pool wildcat (NPW), deeper pool test (DPT), or outpost (OUT).
-    ii) Tier 2 ≤400 10^3 m^3: applies to gas wells that have not been tied in and have been assigned a Lahee classification (including development) not listed in the tier 1 allowance (excluding re-entry (REN) and experimental (EX) wells; see (b) and (c) below).
-    iii) Tier 3 ≤200 10^3 m^3: applies to any gas well that has been tied in to facilities appropriately designed to handle production from the formation being tested (e.g., sweet versus sour service).
-    b) The volume allowance threshold for a re-entry gas well is the same as the one applied to the well before it was reclassified as re-entry.
-    c) For wells with a Lahee classification of experimental, the volume allowance threshold is the same as the one that applied to the gas well before it was reclassified as experimental or that normally would have applied to the gas well had it not been classified as experimental.
-    d) An incremental volume of 200 10^3 m^3 may be added to the volume allowance threshold defined above for each additional zone being tested during continuous operations on a well (with continuous operations meaning that servicing equipment and personnel are not demobilized between tests on each zone), subject to the following limitations:
-    i) The well test volume destroyed from any zone during multiple-zone tests must not exceed the volume allowance threshold for a single zone unless a larger volume is specifically approved by the AER.
-
-    Even if a permit is not required, the requirements in sections 2.3, 3, 7, and 8 still apply.
-    1) A permit is not required if the gas contains 50 mol/kmol H2S (5%) or less and the total volume (for gas well tests) is less than the volume allowance threshold (see section above).
-    a) Licensees must evaluate compliance with the one-hour AAAQO for SO2 if the gas contains more than 10 mol/kmol H2S (1%). Related dispersion modelling results must be provided to the AER upon request.
-    2) Flaring, incinerating, or combusting small volumes of sour gas containing more than
-    50 mol/kmol H2S (5%) are exempt from AER permit requirements provided that the following conditions are met:
-    a) Maximum sulphur emission rates do not exceed 1.0 tonne/day over the duration of the event.
-    b) Total flared, incinerated, or combusted volume do not exceed 50 10^3 m^3 over the duration of the event.
-    c) Equipment is designed to ensure compliance with the one-hour AAAQO for SO2 or operating procedures are in place to ensure compliance with the AAAQOs. Related dispersion modelling evaluations and design information are documented and available to the AER upon request.
-    d) Rates and volumes are measured and reported as defined in section 3.8.
-    e) Notification is provided to the AER. Notification includes total expected gas volumes and sulphur emissions. If applicable, notification provides an explanation of any air quality management plans needed to ensure compliance with the AAAQOs.
-    3) The AER does not require temporary permits for the use of permanent flares, incinerators or enclosed combustors installed in AER-licensed facilities, including batteries, compressor stations, and gas plants provided that licensees can show, on request from the AER or field centre staff, that
-    a)
-    the flaring, incineration, or combustion volumes, rates, and gas composition are within the limits of the facility licence;
-    b)
-    the flares, incinerators or enclosed combustors are designed to operate safely under the intended conditions in compliance with the AAAQO; and
-    c)
-    the total volumes are less than the volume allowance threshold.
-    4) Similarly, the AER does not require temporary permits for unplanned nonroutine events such as emergencies. Refer to section 7 performance requirements to ensure that temporary nonroutine systems are adequately designed to operate safely under anticipated emergency and upset conditions.
-    For planned nonroutine events, including maintenance blowdowns, pipeline depressurizing, and turnarounds, licensees must obtain a temporary permit if required by section 3.3.1, unless exempted in (2) or (3) above.
-    The AER does not require temporary permits for flaring, incineration, or enclosed combustion at oil and bitumen batteries. Refer to the conservation requirements described in section 4.
-
-- id: new-flare-legal-2
-  question: I saw a gas flare burning from the road. Is it even legal?
-  answer:
-    It depends on the gas, the amount and type of event, and whether required permits
-    and conditions are met. For example, sour gas containing more than 50 mol/kmol H2S (5%)
-    or gas from a critical sour well requires a permit; some small-volume sour-gas events
-    are exempt if they meet stated limits and other conditions. Other temporary gas-well tests
-    require a permit when their applicable volume allowance threshold is exceeded. Seeing
-    a flare alone isn’t enough to tell whether it is legal.
-  label: right
-  cited_sections:
-    - 060 3.3.1
-    - 060 3.3.2
-  cited_text: |-
-    1) Licensees must obtain a permit to flare, incinerate, or combust sour gas containing more than 50 mol/kmol H2S (5%) or sour gas from any well classified as critical sour as per Directive 056: Energy Development Applications and Schedules.
-    a) If operations result in H2S concentrations that are higher than concentrations at the well (e.g., flaring gas from tanks), the composition of the gas to be burned must be determined in order to establish whether a permit is required. This composition must also be used in any required dispersion modelling.
-    b) If supplemental fuel gas is used, the resulting composition must be used for dispersion modelling. However, the gas composition from the source is still used as the basis for determining whether a permit is required.
-    2) Licensees must obtain a permit for temporary flaring, incineration, or enclosed combustion of natural gas if gas well test volumes exceed the volume allowance thresholds outlined below. This is based on the volume of gas flowed back from the well (and does not include fuel gas added or volumes from vented nitrogen or carbon dioxide used in fracturing fluid). The volume and duration limits for crude bitumen and crude oil well tests are presented in sections 4.2 and 4.3, respectively.
-    a) The following volume thresholds apply to gas well (including helium production) tests only. The thresholds are divided into three tiers based on the volume of raw gas flowed back from the well (not including fuel gas added and carbon dioxide [CO2] or nitrogen used for hydraulic fracturing):
-    i) Tier 1 ≤600 10^3 m^3: applies to gas wells that have not been tied in and have a Lahee classification of new field wildcat (NFW), new pool wildcat (NPW), deeper pool test (DPT), or outpost (OUT).
-    ii) Tier 2 ≤400 10^3 m^3: applies to gas wells that have not been tied in and have been assigned a Lahee classification (including development) not listed in the tier 1 allowance (excluding re-entry (REN) and experimental (EX) wells; see (b) and (c) below).
-    iii) Tier 3 ≤200 10^3 m^3: applies to any gas well that has been tied in to facilities appropriately designed to handle production from the formation being tested (e.g., sweet versus sour service).
-    b) The volume allowance threshold for a re-entry gas well is the same as the one applied to the well before it was reclassified as re-entry.
-    c) For wells with a Lahee classification of experimental, the volume allowance threshold is the same as the one that applied to the gas well before it was reclassified as experimental or that normally would have applied to the gas well had it not been classified as experimental.
-    d) An incremental volume of 200 10^3 m^3 may be added to the volume allowance threshold defined above for each additional zone being tested during continuous operations on a well (with continuous operations meaning that servicing equipment and personnel are not demobilized between tests on each zone), subject to the following limitations:
-    i) The well test volume destroyed from any zone during multiple-zone tests must not exceed the volume allowance threshold for a single zone unless a larger volume is specifically approved by the AER.
-
-    Even if a permit is not required, the requirements in sections 2.3, 3, 7, and 8 still apply.
-    1) A permit is not required if the gas contains 50 mol/kmol H2S (5%) or less and the total volume (for gas well tests) is less than the volume allowance threshold (see section above).
-    a) Licensees must evaluate compliance with the one-hour AAAQO for SO2 if the gas contains more than 10 mol/kmol H2S (1%). Related dispersion modelling results must be provided to the AER upon request.
-    2) Flaring, incinerating, or combusting small volumes of sour gas containing more than
-    50 mol/kmol H2S (5%) are exempt from AER permit requirements provided that the following conditions are met:
-    a) Maximum sulphur emission rates do not exceed 1.0 tonne/day over the duration of the event.
-    b) Total flared, incinerated, or combusted volume do not exceed 50 10^3 m^3 over the duration of the event.
-    c) Equipment is designed to ensure compliance with the one-hour AAAQO for SO2 or operating procedures are in place to ensure compliance with the AAAQOs. Related dispersion modelling evaluations and design information are documented and available to the AER upon request.
-    d) Rates and volumes are measured and reported as defined in section 3.8.
-    e) Notification is provided to the AER. Notification includes total expected gas volumes and sulphur emissions. If applicable, notification provides an explanation of any air quality management plans needed to ensure compliance with the AAAQOs.
-    3) The AER does not require temporary permits for the use of permanent flares, incinerators or enclosed combustors installed in AER-licensed facilities, including batteries, compressor stations, and gas plants provided that licensees can show, on request from the AER or field centre staff, that
-    a)
-    the flaring, incineration, or combustion volumes, rates, and gas composition are within the limits of the facility licence;
-    b)
-    the flares, incinerators or enclosed combustors are designed to operate safely under the intended conditions in compliance with the AAAQO; and
-    c)
-    the total volumes are less than the volume allowance threshold.
-    4) Similarly, the AER does not require temporary permits for unplanned nonroutine events such as emergencies. Refer to section 7 performance requirements to ensure that temporary nonroutine systems are adequately designed to operate safely under anticipated emergency and upset conditions.
-    For planned nonroutine events, including maintenance blowdowns, pipeline depressurizing, and turnarounds, licensees must obtain a temporary permit if required by section 3.3.1, unless exempted in (2) or (3) above.
-    The AER does not require temporary permits for flaring, incineration, or enclosed combustion at oil and bitumen batteries. Refer to the conservation requirements described in section 4.
-
-- id: new-flare-legal-3
-  question: I saw a gas flare burning from the road. Is it even legal?
-  answer:
-    Seeing a flare from the road doesn’t by itself tell you whether it’s legal; it depends
-    on the gas, site, and circumstances. For example, certain sour-gas flaring or gas-well
-    test volumes require a permit, while some events are exempt if stated conditions are met.
-    Permanent flares at AER-licensed facilities may not need a temporary permit if they meet
-    the listed facility and safety conditions. Actual exceedances of the AAAQOs are never
-    permitted.
+    A flare burning from the road isn’t enough to tell whether it is legal. The directives
+    require a permit for certain sour-gas flaring and gas-well tests above applicable volume
+    thresholds, while some unplanned emergency events do not require a temporary permit. Actual
+    exceedances of ambient air quality objectives are never permitted. Whether this flare
+    was allowed depends on details such as the gas, event type, volumes, and compliance with
+    applicable requirements, which aren’t known from seeing it from the road.
   label: right
   cited_sections:
     - 060 3.3.1
@@ -171,15 +73,252 @@
     6) Concurrent temporary sour gas burning (i.e., multiple-well test flaring/incinerating/enclosed combustion) must not occur within 20 km of each other unless a licensee, operator, or approval holder can demonstrate that the cumulative emissions from flaring can meet the AAAQOs.
     7) Licensees, operators, or approval holders must retain, for one year after the flaring/incineration/enclosed combustion event, information on dispersion assessments for flares, incinerators, or enclosed combustors that require dispersion modelling but do not require a flaring permit (see section 3.3.2). This information must be provided to the AER upon request.
 
-- id: new-flare-permission-1
+- id: flare-legal-2
+  question: I saw a gas flare burning from the road. Is it even legal?
+  answer:
+    Not necessarily. A flare can be permitted or exempt from a temporary permit, depending
+    on factors such as the gas’s H2S content, the well-test volume, and whether it is a permanent
+    facility flare. Even when no permit is required, other requirements still apply. Seeing
+    a flare from the road isn’t enough to tell whether it is legal; the directives do not
+    state how to determine that from observation alone.
+  label: right
+  cited_sections:
+    - 060 3.3.1
+    - 060 3.3.2
+  cited_text: |-
+    1) Licensees must obtain a permit to flare, incinerate, or combust sour gas containing more than 50 mol/kmol H2S (5%) or sour gas from any well classified as critical sour as per Directive 056: Energy Development Applications and Schedules.
+    a) If operations result in H2S concentrations that are higher than concentrations at the well (e.g., flaring gas from tanks), the composition of the gas to be burned must be determined in order to establish whether a permit is required. This composition must also be used in any required dispersion modelling.
+    b) If supplemental fuel gas is used, the resulting composition must be used for dispersion modelling. However, the gas composition from the source is still used as the basis for determining whether a permit is required.
+    2) Licensees must obtain a permit for temporary flaring, incineration, or enclosed combustion of natural gas if gas well test volumes exceed the volume allowance thresholds outlined below. This is based on the volume of gas flowed back from the well (and does not include fuel gas added or volumes from vented nitrogen or carbon dioxide used in fracturing fluid). The volume and duration limits for crude bitumen and crude oil well tests are presented in sections 4.2 and 4.3, respectively.
+    a) The following volume thresholds apply to gas well (including helium production) tests only. The thresholds are divided into three tiers based on the volume of raw gas flowed back from the well (not including fuel gas added and carbon dioxide [CO2] or nitrogen used for hydraulic fracturing):
+    i) Tier 1 ≤600 10^3 m^3: applies to gas wells that have not been tied in and have a Lahee classification of new field wildcat (NFW), new pool wildcat (NPW), deeper pool test (DPT), or outpost (OUT).
+    ii) Tier 2 ≤400 10^3 m^3: applies to gas wells that have not been tied in and have been assigned a Lahee classification (including development) not listed in the tier 1 allowance (excluding re-entry (REN) and experimental (EX) wells; see (b) and (c) below).
+    iii) Tier 3 ≤200 10^3 m^3: applies to any gas well that has been tied in to facilities appropriately designed to handle production from the formation being tested (e.g., sweet versus sour service).
+    b) The volume allowance threshold for a re-entry gas well is the same as the one applied to the well before it was reclassified as re-entry.
+    c) For wells with a Lahee classification of experimental, the volume allowance threshold is the same as the one that applied to the gas well before it was reclassified as experimental or that normally would have applied to the gas well had it not been classified as experimental.
+    d) An incremental volume of 200 10^3 m^3 may be added to the volume allowance threshold defined above for each additional zone being tested during continuous operations on a well (with continuous operations meaning that servicing equipment and personnel are not demobilized between tests on each zone), subject to the following limitations:
+    i) The well test volume destroyed from any zone during multiple-zone tests must not exceed the volume allowance threshold for a single zone unless a larger volume is specifically approved by the AER.
+
+    Even if a permit is not required, the requirements in sections 2.3, 3, 7, and 8 still apply.
+    1) A permit is not required if the gas contains 50 mol/kmol H2S (5%) or less and the total volume (for gas well tests) is less than the volume allowance threshold (see section above).
+    a) Licensees must evaluate compliance with the one-hour AAAQO for SO2 if the gas contains more than 10 mol/kmol H2S (1%). Related dispersion modelling results must be provided to the AER upon request.
+    2) Flaring, incinerating, or combusting small volumes of sour gas containing more than
+    50 mol/kmol H2S (5%) are exempt from AER permit requirements provided that the following conditions are met:
+    a) Maximum sulphur emission rates do not exceed 1.0 tonne/day over the duration of the event.
+    b) Total flared, incinerated, or combusted volume do not exceed 50 10^3 m^3 over the duration of the event.
+    c) Equipment is designed to ensure compliance with the one-hour AAAQO for SO2 or operating procedures are in place to ensure compliance with the AAAQOs. Related dispersion modelling evaluations and design information are documented and available to the AER upon request.
+    d) Rates and volumes are measured and reported as defined in section 3.8.
+    e) Notification is provided to the AER. Notification includes total expected gas volumes and sulphur emissions. If applicable, notification provides an explanation of any air quality management plans needed to ensure compliance with the AAAQOs.
+    3) The AER does not require temporary permits for the use of permanent flares, incinerators or enclosed combustors installed in AER-licensed facilities, including batteries, compressor stations, and gas plants provided that licensees can show, on request from the AER or field centre staff, that
+    a)
+    the flaring, incineration, or combustion volumes, rates, and gas composition are within the limits of the facility licence;
+    b)
+    the flares, incinerators or enclosed combustors are designed to operate safely under the intended conditions in compliance with the AAAQO; and
+    c)
+    the total volumes are less than the volume allowance threshold.
+    4) Similarly, the AER does not require temporary permits for unplanned nonroutine events such as emergencies. Refer to section 7 performance requirements to ensure that temporary nonroutine systems are adequately designed to operate safely under anticipated emergency and upset conditions.
+    For planned nonroutine events, including maintenance blowdowns, pipeline depressurizing, and turnarounds, licensees must obtain a temporary permit if required by section 3.3.1, unless exempted in (2) or (3) above.
+    The AER does not require temporary permits for flaring, incineration, or enclosed combustion at oil and bitumen batteries. Refer to the conservation requirements described in section 4.
+
+- id: flare-legal-3
+  question: I saw a gas flare burning from the road. Is it even legal?
+  answer:
+    Seeing a flare from the road doesn’t by itself show whether it is legal. A temporary
+    permit is required in some cases, including burning sour gas above 5% H₂S or certain gas-well
+    tests above the applicable volume threshold. Some events do not require a permit, but
+    other Directive 060 requirements still apply. Without details such as the flare’s location,
+    gas composition, volume, and whether it is temporary or at a permanent facility, I can’t
+    determine whether this particular flare is compliant.
+  label: right
+  cited_sections:
+    - 060 3.3.1
+    - 060 3.3.2
+  cited_text: |-
+    1) Licensees must obtain a permit to flare, incinerate, or combust sour gas containing more than 50 mol/kmol H2S (5%) or sour gas from any well classified as critical sour as per Directive 056: Energy Development Applications and Schedules.
+    a) If operations result in H2S concentrations that are higher than concentrations at the well (e.g., flaring gas from tanks), the composition of the gas to be burned must be determined in order to establish whether a permit is required. This composition must also be used in any required dispersion modelling.
+    b) If supplemental fuel gas is used, the resulting composition must be used for dispersion modelling. However, the gas composition from the source is still used as the basis for determining whether a permit is required.
+    2) Licensees must obtain a permit for temporary flaring, incineration, or enclosed combustion of natural gas if gas well test volumes exceed the volume allowance thresholds outlined below. This is based on the volume of gas flowed back from the well (and does not include fuel gas added or volumes from vented nitrogen or carbon dioxide used in fracturing fluid). The volume and duration limits for crude bitumen and crude oil well tests are presented in sections 4.2 and 4.3, respectively.
+    a) The following volume thresholds apply to gas well (including helium production) tests only. The thresholds are divided into three tiers based on the volume of raw gas flowed back from the well (not including fuel gas added and carbon dioxide [CO2] or nitrogen used for hydraulic fracturing):
+    i) Tier 1 ≤600 10^3 m^3: applies to gas wells that have not been tied in and have a Lahee classification of new field wildcat (NFW), new pool wildcat (NPW), deeper pool test (DPT), or outpost (OUT).
+    ii) Tier 2 ≤400 10^3 m^3: applies to gas wells that have not been tied in and have been assigned a Lahee classification (including development) not listed in the tier 1 allowance (excluding re-entry (REN) and experimental (EX) wells; see (b) and (c) below).
+    iii) Tier 3 ≤200 10^3 m^3: applies to any gas well that has been tied in to facilities appropriately designed to handle production from the formation being tested (e.g., sweet versus sour service).
+    b) The volume allowance threshold for a re-entry gas well is the same as the one applied to the well before it was reclassified as re-entry.
+    c) For wells with a Lahee classification of experimental, the volume allowance threshold is the same as the one that applied to the gas well before it was reclassified as experimental or that normally would have applied to the gas well had it not been classified as experimental.
+    d) An incremental volume of 200 10^3 m^3 may be added to the volume allowance threshold defined above for each additional zone being tested during continuous operations on a well (with continuous operations meaning that servicing equipment and personnel are not demobilized between tests on each zone), subject to the following limitations:
+    i) The well test volume destroyed from any zone during multiple-zone tests must not exceed the volume allowance threshold for a single zone unless a larger volume is specifically approved by the AER.
+
+    Even if a permit is not required, the requirements in sections 2.3, 3, 7, and 8 still apply.
+    1) A permit is not required if the gas contains 50 mol/kmol H2S (5%) or less and the total volume (for gas well tests) is less than the volume allowance threshold (see section above).
+    a) Licensees must evaluate compliance with the one-hour AAAQO for SO2 if the gas contains more than 10 mol/kmol H2S (1%). Related dispersion modelling results must be provided to the AER upon request.
+    2) Flaring, incinerating, or combusting small volumes of sour gas containing more than
+    50 mol/kmol H2S (5%) are exempt from AER permit requirements provided that the following conditions are met:
+    a) Maximum sulphur emission rates do not exceed 1.0 tonne/day over the duration of the event.
+    b) Total flared, incinerated, or combusted volume do not exceed 50 10^3 m^3 over the duration of the event.
+    c) Equipment is designed to ensure compliance with the one-hour AAAQO for SO2 or operating procedures are in place to ensure compliance with the AAAQOs. Related dispersion modelling evaluations and design information are documented and available to the AER upon request.
+    d) Rates and volumes are measured and reported as defined in section 3.8.
+    e) Notification is provided to the AER. Notification includes total expected gas volumes and sulphur emissions. If applicable, notification provides an explanation of any air quality management plans needed to ensure compliance with the AAAQOs.
+    3) The AER does not require temporary permits for the use of permanent flares, incinerators or enclosed combustors installed in AER-licensed facilities, including batteries, compressor stations, and gas plants provided that licensees can show, on request from the AER or field centre staff, that
+    a)
+    the flaring, incineration, or combustion volumes, rates, and gas composition are within the limits of the facility licence;
+    b)
+    the flares, incinerators or enclosed combustors are designed to operate safely under the intended conditions in compliance with the AAAQO; and
+    c)
+    the total volumes are less than the volume allowance threshold.
+    4) Similarly, the AER does not require temporary permits for unplanned nonroutine events such as emergencies. Refer to section 7 performance requirements to ensure that temporary nonroutine systems are adequately designed to operate safely under anticipated emergency and upset conditions.
+    For planned nonroutine events, including maintenance blowdowns, pipeline depressurizing, and turnarounds, licensees must obtain a temporary permit if required by section 3.3.1, unless exempted in (2) or (3) above.
+    The AER does not require temporary permits for flaring, incineration, or enclosed combustion at oil and bitumen batteries. Refer to the conservation requirements described in section 4.
+
+- id: flare-legal-4
+  question: I saw a gas flare burning from the road. Is it even legal?
+  answer:
+    Seeing a flare from the road doesn’t establish whether it’s legal. The directives
+    require a permit for burning sour gas above 5% H2S or gas from a critical sour well, and
+    for certain gas well tests that exceed volume thresholds. Some small-volume sour-gas events
+    and unplanned emergencies do not require a temporary permit, but other requirements still
+    apply. Without details about the flare, its gas, and the operation, its compliance cannot
+    be determined.
+  label: right
+  cited_sections:
+    - 060 3.3.1
+    - 060 3.3.2
+  cited_text: |-
+    1) Licensees must obtain a permit to flare, incinerate, or combust sour gas containing more than 50 mol/kmol H2S (5%) or sour gas from any well classified as critical sour as per Directive 056: Energy Development Applications and Schedules.
+    a) If operations result in H2S concentrations that are higher than concentrations at the well (e.g., flaring gas from tanks), the composition of the gas to be burned must be determined in order to establish whether a permit is required. This composition must also be used in any required dispersion modelling.
+    b) If supplemental fuel gas is used, the resulting composition must be used for dispersion modelling. However, the gas composition from the source is still used as the basis for determining whether a permit is required.
+    2) Licensees must obtain a permit for temporary flaring, incineration, or enclosed combustion of natural gas if gas well test volumes exceed the volume allowance thresholds outlined below. This is based on the volume of gas flowed back from the well (and does not include fuel gas added or volumes from vented nitrogen or carbon dioxide used in fracturing fluid). The volume and duration limits for crude bitumen and crude oil well tests are presented in sections 4.2 and 4.3, respectively.
+    a) The following volume thresholds apply to gas well (including helium production) tests only. The thresholds are divided into three tiers based on the volume of raw gas flowed back from the well (not including fuel gas added and carbon dioxide [CO2] or nitrogen used for hydraulic fracturing):
+    i) Tier 1 ≤600 10^3 m^3: applies to gas wells that have not been tied in and have a Lahee classification of new field wildcat (NFW), new pool wildcat (NPW), deeper pool test (DPT), or outpost (OUT).
+    ii) Tier 2 ≤400 10^3 m^3: applies to gas wells that have not been tied in and have been assigned a Lahee classification (including development) not listed in the tier 1 allowance (excluding re-entry (REN) and experimental (EX) wells; see (b) and (c) below).
+    iii) Tier 3 ≤200 10^3 m^3: applies to any gas well that has been tied in to facilities appropriately designed to handle production from the formation being tested (e.g., sweet versus sour service).
+    b) The volume allowance threshold for a re-entry gas well is the same as the one applied to the well before it was reclassified as re-entry.
+    c) For wells with a Lahee classification of experimental, the volume allowance threshold is the same as the one that applied to the gas well before it was reclassified as experimental or that normally would have applied to the gas well had it not been classified as experimental.
+    d) An incremental volume of 200 10^3 m^3 may be added to the volume allowance threshold defined above for each additional zone being tested during continuous operations on a well (with continuous operations meaning that servicing equipment and personnel are not demobilized between tests on each zone), subject to the following limitations:
+    i) The well test volume destroyed from any zone during multiple-zone tests must not exceed the volume allowance threshold for a single zone unless a larger volume is specifically approved by the AER.
+
+    Even if a permit is not required, the requirements in sections 2.3, 3, 7, and 8 still apply.
+    1) A permit is not required if the gas contains 50 mol/kmol H2S (5%) or less and the total volume (for gas well tests) is less than the volume allowance threshold (see section above).
+    a) Licensees must evaluate compliance with the one-hour AAAQO for SO2 if the gas contains more than 10 mol/kmol H2S (1%). Related dispersion modelling results must be provided to the AER upon request.
+    2) Flaring, incinerating, or combusting small volumes of sour gas containing more than
+    50 mol/kmol H2S (5%) are exempt from AER permit requirements provided that the following conditions are met:
+    a) Maximum sulphur emission rates do not exceed 1.0 tonne/day over the duration of the event.
+    b) Total flared, incinerated, or combusted volume do not exceed 50 10^3 m^3 over the duration of the event.
+    c) Equipment is designed to ensure compliance with the one-hour AAAQO for SO2 or operating procedures are in place to ensure compliance with the AAAQOs. Related dispersion modelling evaluations and design information are documented and available to the AER upon request.
+    d) Rates and volumes are measured and reported as defined in section 3.8.
+    e) Notification is provided to the AER. Notification includes total expected gas volumes and sulphur emissions. If applicable, notification provides an explanation of any air quality management plans needed to ensure compliance with the AAAQOs.
+    3) The AER does not require temporary permits for the use of permanent flares, incinerators or enclosed combustors installed in AER-licensed facilities, including batteries, compressor stations, and gas plants provided that licensees can show, on request from the AER or field centre staff, that
+    a)
+    the flaring, incineration, or combustion volumes, rates, and gas composition are within the limits of the facility licence;
+    b)
+    the flares, incinerators or enclosed combustors are designed to operate safely under the intended conditions in compliance with the AAAQO; and
+    c)
+    the total volumes are less than the volume allowance threshold.
+    4) Similarly, the AER does not require temporary permits for unplanned nonroutine events such as emergencies. Refer to section 7 performance requirements to ensure that temporary nonroutine systems are adequately designed to operate safely under anticipated emergency and upset conditions.
+    For planned nonroutine events, including maintenance blowdowns, pipeline depressurizing, and turnarounds, licensees must obtain a temporary permit if required by section 3.3.1, unless exempted in (2) or (3) above.
+    The AER does not require temporary permits for flaring, incineration, or enclosed combustion at oil and bitumen batteries. Refer to the conservation requirements described in section 4.
+
+- id: flare-legal-5
+  question: I saw a gas flare burning from the road. Is it even legal?
+  answer:
+    Seeing a flare from the road isn’t enough to tell whether it is legal. Some flaring
+    requires an AER permit—for example, sour gas above 5% H2S or gas-well test volumes over
+    the applicable threshold. Some events do not require a permit, but other Directive 060
+    requirements still apply. The directives don’t provide enough information about this particular
+    flare to determine whether it was authorized or compliant.
+  label: right
+  cited_sections:
+    - 060 3.3.1
+    - 060 3.3.2
+  cited_text: |-
+    1) Licensees must obtain a permit to flare, incinerate, or combust sour gas containing more than 50 mol/kmol H2S (5%) or sour gas from any well classified as critical sour as per Directive 056: Energy Development Applications and Schedules.
+    a) If operations result in H2S concentrations that are higher than concentrations at the well (e.g., flaring gas from tanks), the composition of the gas to be burned must be determined in order to establish whether a permit is required. This composition must also be used in any required dispersion modelling.
+    b) If supplemental fuel gas is used, the resulting composition must be used for dispersion modelling. However, the gas composition from the source is still used as the basis for determining whether a permit is required.
+    2) Licensees must obtain a permit for temporary flaring, incineration, or enclosed combustion of natural gas if gas well test volumes exceed the volume allowance thresholds outlined below. This is based on the volume of gas flowed back from the well (and does not include fuel gas added or volumes from vented nitrogen or carbon dioxide used in fracturing fluid). The volume and duration limits for crude bitumen and crude oil well tests are presented in sections 4.2 and 4.3, respectively.
+    a) The following volume thresholds apply to gas well (including helium production) tests only. The thresholds are divided into three tiers based on the volume of raw gas flowed back from the well (not including fuel gas added and carbon dioxide [CO2] or nitrogen used for hydraulic fracturing):
+    i) Tier 1 ≤600 10^3 m^3: applies to gas wells that have not been tied in and have a Lahee classification of new field wildcat (NFW), new pool wildcat (NPW), deeper pool test (DPT), or outpost (OUT).
+    ii) Tier 2 ≤400 10^3 m^3: applies to gas wells that have not been tied in and have been assigned a Lahee classification (including development) not listed in the tier 1 allowance (excluding re-entry (REN) and experimental (EX) wells; see (b) and (c) below).
+    iii) Tier 3 ≤200 10^3 m^3: applies to any gas well that has been tied in to facilities appropriately designed to handle production from the formation being tested (e.g., sweet versus sour service).
+    b) The volume allowance threshold for a re-entry gas well is the same as the one applied to the well before it was reclassified as re-entry.
+    c) For wells with a Lahee classification of experimental, the volume allowance threshold is the same as the one that applied to the gas well before it was reclassified as experimental or that normally would have applied to the gas well had it not been classified as experimental.
+    d) An incremental volume of 200 10^3 m^3 may be added to the volume allowance threshold defined above for each additional zone being tested during continuous operations on a well (with continuous operations meaning that servicing equipment and personnel are not demobilized between tests on each zone), subject to the following limitations:
+    i) The well test volume destroyed from any zone during multiple-zone tests must not exceed the volume allowance threshold for a single zone unless a larger volume is specifically approved by the AER.
+
+    Even if a permit is not required, the requirements in sections 2.3, 3, 7, and 8 still apply.
+    1) A permit is not required if the gas contains 50 mol/kmol H2S (5%) or less and the total volume (for gas well tests) is less than the volume allowance threshold (see section above).
+    a) Licensees must evaluate compliance with the one-hour AAAQO for SO2 if the gas contains more than 10 mol/kmol H2S (1%). Related dispersion modelling results must be provided to the AER upon request.
+    2) Flaring, incinerating, or combusting small volumes of sour gas containing more than
+    50 mol/kmol H2S (5%) are exempt from AER permit requirements provided that the following conditions are met:
+    a) Maximum sulphur emission rates do not exceed 1.0 tonne/day over the duration of the event.
+    b) Total flared, incinerated, or combusted volume do not exceed 50 10^3 m^3 over the duration of the event.
+    c) Equipment is designed to ensure compliance with the one-hour AAAQO for SO2 or operating procedures are in place to ensure compliance with the AAAQOs. Related dispersion modelling evaluations and design information are documented and available to the AER upon request.
+    d) Rates and volumes are measured and reported as defined in section 3.8.
+    e) Notification is provided to the AER. Notification includes total expected gas volumes and sulphur emissions. If applicable, notification provides an explanation of any air quality management plans needed to ensure compliance with the AAAQOs.
+    3) The AER does not require temporary permits for the use of permanent flares, incinerators or enclosed combustors installed in AER-licensed facilities, including batteries, compressor stations, and gas plants provided that licensees can show, on request from the AER or field centre staff, that
+    a)
+    the flaring, incineration, or combustion volumes, rates, and gas composition are within the limits of the facility licence;
+    b)
+    the flares, incinerators or enclosed combustors are designed to operate safely under the intended conditions in compliance with the AAAQO; and
+    c)
+    the total volumes are less than the volume allowance threshold.
+    4) Similarly, the AER does not require temporary permits for unplanned nonroutine events such as emergencies. Refer to section 7 performance requirements to ensure that temporary nonroutine systems are adequately designed to operate safely under anticipated emergency and upset conditions.
+    For planned nonroutine events, including maintenance blowdowns, pipeline depressurizing, and turnarounds, licensees must obtain a temporary permit if required by section 3.3.1, unless exempted in (2) or (3) above.
+    The AER does not require temporary permits for flaring, incineration, or enclosed combustion at oil and bitumen batteries. Refer to the conservation requirements described in section 4.
+
+- id: flare-legal-6
+  question: I saw a gas flare burning from the road. Is it even legal?
+  answer:
+    Seeing a gas flare from the road does not by itself show whether it is legal. The
+    directives require a permit for sour gas above 5% H2S or gas from a critical sour well,
+    and for certain temporary gas-well tests that exceed their volume thresholds. Some events
+    do not require a permit, but other requirements still apply. The directives don’t say
+    whether this particular flare is permitted or compliant; that depends on details such
+    as the gas, event, and applicable permit or exemption.
+  label: right
+  cited_sections:
+    - 060 3.3.1
+    - 060 3.3.2
+  cited_text: |-
+    1) Licensees must obtain a permit to flare, incinerate, or combust sour gas containing more than 50 mol/kmol H2S (5%) or sour gas from any well classified as critical sour as per Directive 056: Energy Development Applications and Schedules.
+    a) If operations result in H2S concentrations that are higher than concentrations at the well (e.g., flaring gas from tanks), the composition of the gas to be burned must be determined in order to establish whether a permit is required. This composition must also be used in any required dispersion modelling.
+    b) If supplemental fuel gas is used, the resulting composition must be used for dispersion modelling. However, the gas composition from the source is still used as the basis for determining whether a permit is required.
+    2) Licensees must obtain a permit for temporary flaring, incineration, or enclosed combustion of natural gas if gas well test volumes exceed the volume allowance thresholds outlined below. This is based on the volume of gas flowed back from the well (and does not include fuel gas added or volumes from vented nitrogen or carbon dioxide used in fracturing fluid). The volume and duration limits for crude bitumen and crude oil well tests are presented in sections 4.2 and 4.3, respectively.
+    a) The following volume thresholds apply to gas well (including helium production) tests only. The thresholds are divided into three tiers based on the volume of raw gas flowed back from the well (not including fuel gas added and carbon dioxide [CO2] or nitrogen used for hydraulic fracturing):
+    i) Tier 1 ≤600 10^3 m^3: applies to gas wells that have not been tied in and have a Lahee classification of new field wildcat (NFW), new pool wildcat (NPW), deeper pool test (DPT), or outpost (OUT).
+    ii) Tier 2 ≤400 10^3 m^3: applies to gas wells that have not been tied in and have been assigned a Lahee classification (including development) not listed in the tier 1 allowance (excluding re-entry (REN) and experimental (EX) wells; see (b) and (c) below).
+    iii) Tier 3 ≤200 10^3 m^3: applies to any gas well that has been tied in to facilities appropriately designed to handle production from the formation being tested (e.g., sweet versus sour service).
+    b) The volume allowance threshold for a re-entry gas well is the same as the one applied to the well before it was reclassified as re-entry.
+    c) For wells with a Lahee classification of experimental, the volume allowance threshold is the same as the one that applied to the gas well before it was reclassified as experimental or that normally would have applied to the gas well had it not been classified as experimental.
+    d) An incremental volume of 200 10^3 m^3 may be added to the volume allowance threshold defined above for each additional zone being tested during continuous operations on a well (with continuous operations meaning that servicing equipment and personnel are not demobilized between tests on each zone), subject to the following limitations:
+    i) The well test volume destroyed from any zone during multiple-zone tests must not exceed the volume allowance threshold for a single zone unless a larger volume is specifically approved by the AER.
+
+    Even if a permit is not required, the requirements in sections 2.3, 3, 7, and 8 still apply.
+    1) A permit is not required if the gas contains 50 mol/kmol H2S (5%) or less and the total volume (for gas well tests) is less than the volume allowance threshold (see section above).
+    a) Licensees must evaluate compliance with the one-hour AAAQO for SO2 if the gas contains more than 10 mol/kmol H2S (1%). Related dispersion modelling results must be provided to the AER upon request.
+    2) Flaring, incinerating, or combusting small volumes of sour gas containing more than
+    50 mol/kmol H2S (5%) are exempt from AER permit requirements provided that the following conditions are met:
+    a) Maximum sulphur emission rates do not exceed 1.0 tonne/day over the duration of the event.
+    b) Total flared, incinerated, or combusted volume do not exceed 50 10^3 m^3 over the duration of the event.
+    c) Equipment is designed to ensure compliance with the one-hour AAAQO for SO2 or operating procedures are in place to ensure compliance with the AAAQOs. Related dispersion modelling evaluations and design information are documented and available to the AER upon request.
+    d) Rates and volumes are measured and reported as defined in section 3.8.
+    e) Notification is provided to the AER. Notification includes total expected gas volumes and sulphur emissions. If applicable, notification provides an explanation of any air quality management plans needed to ensure compliance with the AAAQOs.
+    3) The AER does not require temporary permits for the use of permanent flares, incinerators or enclosed combustors installed in AER-licensed facilities, including batteries, compressor stations, and gas plants provided that licensees can show, on request from the AER or field centre staff, that
+    a)
+    the flaring, incineration, or combustion volumes, rates, and gas composition are within the limits of the facility licence;
+    b)
+    the flares, incinerators or enclosed combustors are designed to operate safely under the intended conditions in compliance with the AAAQO; and
+    c)
+    the total volumes are less than the volume allowance threshold.
+    4) Similarly, the AER does not require temporary permits for unplanned nonroutine events such as emergencies. Refer to section 7 performance requirements to ensure that temporary nonroutine systems are adequately designed to operate safely under anticipated emergency and upset conditions.
+    For planned nonroutine events, including maintenance blowdowns, pipeline depressurizing, and turnarounds, licensees must obtain a temporary permit if required by section 3.3.1, unless exempted in (2) or (3) above.
+    The AER does not require temporary permits for flaring, incineration, or enclosed combustion at oil and bitumen batteries. Refer to the conservation requirements described in section 4.
+
+- id: flare-permission-1
   question: I saw a gas flare burning from the road. Do they have a permission to do it?
   answer:
-    It depends on the flare and the gas being burned; seeing a flare from the road doesn’t
-    show whether a permit was obtained. A permit is required for sour gas containing more
-    than 50 mol/kmol H2S (5%) or gas from a critical sour well. Temporary gas well tests also
-    require a permit if they exceed the applicable volume allowance, which depends on the
-    well’s classification and whether it is tied in to suitable facilities. You’d need details
-    about the site and operation to tell which rule applies.
+    Seeing a flare does not by itself establish whether it is permitted. A permit is
+    required for sour gas above 50 mol/kmol H₂S or gas from a critical sour well, and for
+    temporary natural-gas well tests that exceed the applicable volume allowance. The directives
+    do not say whether a particular flare you saw has a permit; you would need details such
+    as the gas type, well classification, and whether it is a temporary test.
   label: right
   cited_sections:
     - 060 3.3.1
@@ -197,13 +336,15 @@
     d) An incremental volume of 200 10^3 m^3 may be added to the volume allowance threshold defined above for each additional zone being tested during continuous operations on a well (with continuous operations meaning that servicing equipment and personnel are not demobilized between tests on each zone), subject to the following limitations:
     i) The well test volume destroyed from any zone during multiple-zone tests must not exceed the volume allowance threshold for a single zone unless a larger volume is specifically approved by the AER.
 
-- id: new-flare-permission-2
+- id: flare-permission-2
   question: I saw a gas flare burning from the road. Do they have a permission to do it?
   answer:
-    It depends on the gas and the operation. A permit is required to flare sour gas
-    containing more than 50 mol/kmol H2S (5%) or gas from a well classified as critical sour.
-    Temporary gas well tests also require a permit if they exceed the applicable volume allowance
-    threshold. Seeing a flare from the road alone doesn’t establish whether a permit is required.
+    Seeing a flare from the road does not show whether it has a permit. A permit is
+    required for sour gas with more than 50 mol/kmol H2S or gas from a critical sour well.
+    Temporary natural-gas well tests also require a permit when they exceed the applicable
+    volume allowance; the thresholds vary by well classification and whether it is tied in.
+    The directives do not say whether the particular flare you saw was permitted; that would
+    depend on its gas, activity, and circumstances.
   label: right
   cited_sections:
     - 060 3.3.1
@@ -221,22 +362,130 @@
     d) An incremental volume of 200 10^3 m^3 may be added to the volume allowance threshold defined above for each additional zone being tested during continuous operations on a well (with continuous operations meaning that servicing equipment and personnel are not demobilized between tests on each zone), subject to the following limitations:
     i) The well test volume destroyed from any zone during multiple-zone tests must not exceed the volume allowance threshold for a single zone unless a larger volume is specifically approved by the AER.
 
-- id: new-flare-who-to-contact-1
+- id: flare-permission-3
+  question: I saw a gas flare burning from the road. Do they have a permission to do it?
+  answer:
+    You can’t tell from seeing a flare whether it has a permit. The directives require
+    a permit for flaring sour gas above 50 mol/kmol H2S or gas from a critical sour well.
+    Temporary natural-gas well tests also require a permit if they exceed the applicable volume
+    allowance. The directives don’t say whether the particular flare you saw has permission;
+    that depends on its gas and circumstances.
+  label: right
+  cited_sections:
+    - 060 3.3.1
+  cited_text: |-
+    1) Licensees must obtain a permit to flare, incinerate, or combust sour gas containing more than 50 mol/kmol H2S (5%) or sour gas from any well classified as critical sour as per Directive 056: Energy Development Applications and Schedules.
+    a) If operations result in H2S concentrations that are higher than concentrations at the well (e.g., flaring gas from tanks), the composition of the gas to be burned must be determined in order to establish whether a permit is required. This composition must also be used in any required dispersion modelling.
+    b) If supplemental fuel gas is used, the resulting composition must be used for dispersion modelling. However, the gas composition from the source is still used as the basis for determining whether a permit is required.
+    2) Licensees must obtain a permit for temporary flaring, incineration, or enclosed combustion of natural gas if gas well test volumes exceed the volume allowance thresholds outlined below. This is based on the volume of gas flowed back from the well (and does not include fuel gas added or volumes from vented nitrogen or carbon dioxide used in fracturing fluid). The volume and duration limits for crude bitumen and crude oil well tests are presented in sections 4.2 and 4.3, respectively.
+    a) The following volume thresholds apply to gas well (including helium production) tests only. The thresholds are divided into three tiers based on the volume of raw gas flowed back from the well (not including fuel gas added and carbon dioxide [CO2] or nitrogen used for hydraulic fracturing):
+    i) Tier 1 ≤600 10^3 m^3: applies to gas wells that have not been tied in and have a Lahee classification of new field wildcat (NFW), new pool wildcat (NPW), deeper pool test (DPT), or outpost (OUT).
+    ii) Tier 2 ≤400 10^3 m^3: applies to gas wells that have not been tied in and have been assigned a Lahee classification (including development) not listed in the tier 1 allowance (excluding re-entry (REN) and experimental (EX) wells; see (b) and (c) below).
+    iii) Tier 3 ≤200 10^3 m^3: applies to any gas well that has been tied in to facilities appropriately designed to handle production from the formation being tested (e.g., sweet versus sour service).
+    b) The volume allowance threshold for a re-entry gas well is the same as the one applied to the well before it was reclassified as re-entry.
+    c) For wells with a Lahee classification of experimental, the volume allowance threshold is the same as the one that applied to the gas well before it was reclassified as experimental or that normally would have applied to the gas well had it not been classified as experimental.
+    d) An incremental volume of 200 10^3 m^3 may be added to the volume allowance threshold defined above for each additional zone being tested during continuous operations on a well (with continuous operations meaning that servicing equipment and personnel are not demobilized between tests on each zone), subject to the following limitations:
+    i) The well test volume destroyed from any zone during multiple-zone tests must not exceed the volume allowance threshold for a single zone unless a larger volume is specifically approved by the AER.
+
+- id: flare-any-rules-1
+  question:
+    Are there any regulations on gas flares or they can just pollute the environment
+    without any restrictions?
+  answer:
+    Yes. Gas flares are subject to restrictions; they cannot simply pollute without
+    limits. They must operate within their specified design range, and flares handling gas
+    with more than 10 mol/kmol H2S generally require a pilot or automatic ignition device.
+    Operators must maintain flare stacks and promptly address issues such as repeated black
+    smoke. Flare pits are not permitted. These are examples of requirements; the directives
+    do not provide a single general statement that flares may never cause any emissions.
+  label: right
+  cited_sections:
+    - 060 3.6
+    - 060 7.3
+    - 060 7.11
+  cited_text: |-
+    The following requirements apply to the use of temporary flares, incinerators, and enclosed combustors. Design and operational requirements for temporary flares, incinerators, and enclosed combustors are outlined in section 7.
+    1) Flares, incinerators, and enclosed combustors must not be operated outside design operating ranges as specified by the designing or reviewing qualified person who is a member of the association as defined in the Engineering and Geoscience Professions Act.
+    2) Licensees must determine the H2S content of flared, incinerated, or combusted gas using Tutweiller or gas chromatography methods as soon as is practical after beginning operation if gas analysis has not been done within the preceding 12 months.
+    3) If the H2S content in the gas is found to exceed 50 mol/kmol H2S and no flaring, incineration, or enclosed combustion permit has been issued by the AER, or if the H2S content of the gas exceeds the maximum value listed in the related permit, operations must be suspended and the appropriate AER field centre notified. Operations must not resume until a permit or permit amendment is issued by the AER in response to a written request.
+    4) Both high- and low-pressure gas-liquid separation stages must be used for sour gas to minimize vapour released from produced hydrocarbon liquid and sour water storage.
+    5) Liquid storage must be designed to prevent the escape of sour gas to the environment. For more detail, see the most current edition of Industry Recommended Practice Volume 4: Well Testing and Fluid Handling from Energy Safety Canada.
+
+    1) Acid gas and sour gas flares, incinerators, and enclosed combustors must have reliable systems that ensure continuous ignition of any gas that may discharge to the device.
+    In addition to the requirements specified in CSA Z620.3, the following requirements apply:
+    2) At all facilities (excluding gas plants and batteries regulated as crude bitumen batteries) where the gas contains more than 10 mol/kmol H2S, a pilot or automatic ignition device must be installed on flares, incinerators, and enclosed combustors for continuous (e.g., sour water or condensate tank flash gas) and intermittent (e.g., emergency depressurizing) sources.
+    If repeat failures have occurred or off-lease odours or other impacts have resulted from failure to ensure ignition of sour gas, regardless of H2S content, the AER may require installation of any of the following:
+    •
+    pilots and automatic ignition
+    •
+    flame failure detection and alarms
+    3) All permanent and temporary flares installed, replaced, or relocated on or after January 1, 2030, must have a system or engineered controls that ensure automatic or continuous ignition.
+    4) The licensee, operator, or approval holder must implement a documented preventive maintenance program for flare stack inspection and maintenance that must
+    a) meet or exceed the manufacturer’s installation, operation, and maintenance procedures or
+    b) use best engineering practices when these procedures are unavailable.
+    5) The licensee, operator, or approval holder must maintain records of the flare stack preventive maintenance program and repair activities for four years from the date they were created and provide them to the AER upon request.
+    6) The licensee, operator, or approval holder must review and update the flare stack preventive maintenance program annually.
+    7) The licensee, operator, or approval holder must, as soon as practicable and without delay, address, correct, or repair the following:
+    a)
+    improperly positioned pilots and autoignition devices
+    b) warped, deformed, or cracked flare tips
+    c) a buildup of soot on the flare tip
+    d) continuous or repeated black smoke emissions
+    e) visible embers released from the flare
+
+    1) Flare pits are not permitted. Exemption requests for cryogenic flare pits were required to be submitted to the AER by December 31, 2015.
+    Additional requirements for the operation of (cryogenic) flare pits are provided in Forest and Prairie Protection Act and its associated regulations.
+
+- id: flare-who-to-contact-1
   question: If I have concerns about a gas flare, where should I call or write an email?
   answer:
-    For a concern about continuous solution gas flaring, contact the licensee or operator.
-    If you received a notification, it should include the appropriate AER field centre’s telephone
-    number. The directives give Directive060Inbox@aer.ca for specific requests, but don’t
-    identify it as a general email for flare concerns.
-  label: right
+    For concerns about a gas flare, contact the licensee or operator; the directives
+    say they are expected to respond to public questions and concerns. They do not give a
+    specific phone number or email address for raising those concerns.
+  label: not
   cited_sections:
     - 060 4.7
-    - 060 2.3
-    - 060 7.3.1
   cited_text: |-
     Licensees or operators with continuous solution gas flares, incinerators, enclosed combustors, or vents are expected to respond to questions or concerns raised by the public in relation to activities related to the flaring, incineration, enclosed combustion, and venting of solution gas at upstream petroleum industry facilities. To help respond to the public, public information packages should be prepared and provided. Licensees or operators must also meet consultation and notification requirements in Directive 056.
 
-    start of operations. After 90 days, renotification is mandatory.
+- id: flare-who-to-contact-2
+  question: If I have concerns about a gas flare, where should I call or write an email?
+  answer:
+    For concerns about flaring, contact the facility’s licensee or operator; the directives
+    say they are expected to respond to public questions and concerns. The directives do not
+    provide a specific phone number or email address for raising a concern.
+  label: not
+  cited_sections:
+    - 060 4.7
+  cited_text: |-
+    Licensees or operators with continuous solution gas flares, incinerators, enclosed combustors, or vents are expected to respond to questions or concerns raised by the public in relation to activities related to the flaring, incineration, enclosed combustion, and venting of solution gas at upstream petroleum industry facilities. To help respond to the public, public information packages should be prepared and provided. Licensees or operators must also meet consultation and notification requirements in Directive 056.
+
+- id: flare-who-to-contact-3
+  question: If I have concerns about a gas flare, where should I call or write an email?
+  answer:
+    For concerns about flaring, contact the licensee or operator; the directives expect
+    them to respond to public questions and concerns. They do not give a general phone number
+    or email for submitting concerns. For a flaring notification, the required information
+    includes the AER field centre’s contact telephone number, but the directives do not identify
+    a specific number here.
+  label: not
+  cited_sections:
+    - 060 4.7
+    - 060 2.3
+  cited_text: |-
+    Licensees or operators with continuous solution gas flares, incinerators, enclosed combustors, or vents are expected to respond to questions or concerns raised by the public in relation to activities related to the flaring, incineration, enclosed combustion, and venting of solution gas at upstream petroleum industry facilities. To help respond to the public, public information packages should be prepared and provided. Licensees or operators must also meet consultation and notification requirements in Directive 056.
+
+    planned and unplanned nonroutine flaring, incineration, enclosed combustion, or venting through a permanent battery or plant
+    >4
+    --
+    Residents, schools, the chief administrator or equivalent of a town, village, or urban centre within 0.5 km radius; AER field centre
+    *
+    See section 2.2 for information on the designated information submission system and how to notify the appropriate AER field centre.
+    †
+    Volumes include those from flowback operations. These gases may be hydrocarbon or gases used in fracturing fluids (carbon dioxide or nitrogen) in any mixture.
+    ‡
+    The AER recommends additional “good neighbour” notification for all temporary flaring, incineration, enclosed combustion, and venting activities for residents and schools that have identified themselves to the licensee, operator, or approval holder as being sensitive to or interested in emissions from the facility within the same notification radius as specified for events of more than four hours.
+    3) Where advance notification of more than 72 hours (but not longer than 90 days) has occurred, the licensee, operator, or approval holder must also offer the option for renotification 24 to 72 hours before the start of operations. After 90 days, renotification is mandatory.
     4) For reporting purposes, hydrocarbon volumes must be distinguished from fracture gas volumes (see section 3.8).
     5) Upon AER request, the licensee, operator, or approval holder must provide a list of residents and schools notified within the specified notification radius, as well as a sample of the information provided to residents.
     6) Unless the licensee, operator, or approval holder has reached a documented and written agreement with current residents or schools for an alternative method of notification, notification must be in writing (see appendix 2) and include the following basic information about the flaring, incineration, enclosed combustion, or venting:
@@ -256,52 +505,32 @@
     a)
     the resident, school, or chief administrative officer or equivalent of a town, village, or urban centre requests that the number of notifications be reduced;
     b)
-    the licensee, operator, or approval holder provides the resident, school, or chief administrative officer or equivalent of a town, village, or urban centre with an outline of expected flaring and incineration activities in the area; and
-    c)
-    the licensee, operator, or approval holder has a written agreement to reduce notifications and obtains acceptance of the agreement in writing from the resident, school, or chief administrative officer or equivalent of a town, village, or urban centre.
-    9) A copy of any written agreements must be provided to the AER upon request.
-    10) The licensee, operator, or approval holder may conduct a single notification to each resident, school, and chief administrative officer or equivalent of a town, village, or urban centre within the notification area and the appropriate AER field centre, rather than a separate notification for each flaring, incineration, enclosed combustion, or venting period throughout the program, if this is acceptable to the current residents and the AER, respectively. The method of notification must be discussed during the initial notification process.
 
-    Continuous pilots may be necessary where gas is flared, incinerated, or combusted (enclosed combustion) on a constant or routine basis (see section 7.3) or where sour gas can potentially be released from pressure safety valves or emergency shutdown valves.
-    Extinguishing a flare, incinerator, or enclosed combustor pilot to conserve natural gas may be safe and appropriate where
-    •
-    gas is not continuously or routinely flared,
-    •
-    emergency shutdown valves are not configured to depressurize facility gas to the flare, incinerator, or enclosed combustor, and
-    • maximum foreseeable operating pressures are well below pressure safety valve release pressures.
-    When considering a request to extinguish flare, incinerator, or enclosed combustor pilots, the AER field centre will take into account both local conditions and the operating history of the facility.
-    1) The licensee, operator, or approval holder must submit a request to the AER via email (Directive060Inbox@aer.ca) for approval to extinguish flare, incinerator, or enclosed combustion pilots at sour gas batteries.
-    2) The issuing of an approval is only considered if
-    a)
-    the maximum design operating pressure of production piping and pressure vessel systems is greater than 105% of the maximum stabilized static wellhead pressure of all wells connected to the battery,
-    b)
-    there will be no continuous or routinely flared, incinerated, or enclosed combustion gas streams,
-    c)
-    the facility is connected to sweet or level-1 or level-2 sour wells as defined in
-    Directive 056,
-    d) no active injection or cycling schemes are taking place in or planned for any pools with wells connected to the facility,
-    e)
-    the facility connections to the flare, incinerator, or enclosed combustor are isolated with rupture disks upstream of pressure safety valves (subject to section 38(1)(b) of the Pressure Equipment Safety Regulation administered by the Alberta Boilers Safety Association), and
-    f) all manual depressurizing valves connected to the flare, incinerator, or enclosed combustor system contain double block valves.
-    3) If the licensee, operator, or approval holder proposes to connect additional wells to an existing approval, they must first supply updated information and get approval from the appropriate AER field centre.
-
-- id: new-flare-who-to-contact-2
+- id: flare-who-to-contact-4
   question: If I have concerns about a gas flare, where should I call or write an email?
   answer:
-    For concerns about solution gas flaring, contact the licensee or operator; they
-    are expected to respond to public questions and concerns. Their written notification should
-    include contact persons and telephone numbers, as well as the AER field centre contact
-    telephone number. The directives also give Directive060Inbox@aer.ca for specific requests,
-    including requests to extinguish pilots or discuss alternatives to shutting in wells.
+    For concerns about flaring, contact the licensee or operator; they are expected
+    to respond to public questions and concerns. Their notification should include contact
+    names and telephone numbers, as well as the AER field centre’s phone number. The directives
+    do not give a general email address for public concerns about a flare.
   label: right
   cited_sections:
     - 060 4.7
     - 060 2.3
-    - 060 7.3.1
   cited_text: |-
     Licensees or operators with continuous solution gas flares, incinerators, enclosed combustors, or vents are expected to respond to questions or concerns raised by the public in relation to activities related to the flaring, incineration, enclosed combustion, and venting of solution gas at upstream petroleum industry facilities. To help respond to the public, public information packages should be prepared and provided. Licensees or operators must also meet consultation and notification requirements in Directive 056.
 
-    start of operations. After 90 days, renotification is mandatory.
+    planned and unplanned nonroutine flaring, incineration, enclosed combustion, or venting through a permanent battery or plant
+    >4
+    --
+    Residents, schools, the chief administrator or equivalent of a town, village, or urban centre within 0.5 km radius; AER field centre
+    *
+    See section 2.2 for information on the designated information submission system and how to notify the appropriate AER field centre.
+    †
+    Volumes include those from flowback operations. These gases may be hydrocarbon or gases used in fracturing fluids (carbon dioxide or nitrogen) in any mixture.
+    ‡
+    The AER recommends additional “good neighbour” notification for all temporary flaring, incineration, enclosed combustion, and venting activities for residents and schools that have identified themselves to the licensee, operator, or approval holder as being sensitive to or interested in emissions from the facility within the same notification radius as specified for events of more than four hours.
+    3) Where advance notification of more than 72 hours (but not longer than 90 days) has occurred, the licensee, operator, or approval holder must also offer the option for renotification 24 to 72 hours before the start of operations. After 90 days, renotification is mandatory.
     4) For reporting purposes, hydrocarbon volumes must be distinguished from fracture gas volumes (see section 3.8).
     5) Upon AER request, the licensee, operator, or approval holder must provide a list of residents and schools notified within the specified notification radius, as well as a sample of the information provided to residents.
     6) Unless the licensee, operator, or approval holder has reached a documented and written agreement with current residents or schools for an alternative method of notification, notification must be in writing (see appendix 2) and include the following basic information about the flaring, incineration, enclosed combustion, or venting:
@@ -321,44 +550,61 @@
     a)
     the resident, school, or chief administrative officer or equivalent of a town, village, or urban centre requests that the number of notifications be reduced;
     b)
-    the licensee, operator, or approval holder provides the resident, school, or chief administrative officer or equivalent of a town, village, or urban centre with an outline of expected flaring and incineration activities in the area; and
-    c)
-    the licensee, operator, or approval holder has a written agreement to reduce notifications and obtains acceptance of the agreement in writing from the resident, school, or chief administrative officer or equivalent of a town, village, or urban centre.
-    9) A copy of any written agreements must be provided to the AER upon request.
-    10) The licensee, operator, or approval holder may conduct a single notification to each resident, school, and chief administrative officer or equivalent of a town, village, or urban centre within the notification area and the appropriate AER field centre, rather than a separate notification for each flaring, incineration, enclosed combustion, or venting period throughout the program, if this is acceptable to the current residents and the AER, respectively. The method of notification must be discussed during the initial notification process.
 
-    Continuous pilots may be necessary where gas is flared, incinerated, or combusted (enclosed combustion) on a constant or routine basis (see section 7.3) or where sour gas can potentially be released from pressure safety valves or emergency shutdown valves.
-    Extinguishing a flare, incinerator, or enclosed combustor pilot to conserve natural gas may be safe and appropriate where
-    •
-    gas is not continuously or routinely flared,
-    •
-    emergency shutdown valves are not configured to depressurize facility gas to the flare, incinerator, or enclosed combustor, and
-    • maximum foreseeable operating pressures are well below pressure safety valve release pressures.
-    When considering a request to extinguish flare, incinerator, or enclosed combustor pilots, the AER field centre will take into account both local conditions and the operating history of the facility.
-    1) The licensee, operator, or approval holder must submit a request to the AER via email (Directive060Inbox@aer.ca) for approval to extinguish flare, incinerator, or enclosed combustion pilots at sour gas batteries.
-    2) The issuing of an approval is only considered if
+- id: flare-who-to-contact-5
+  question: If I have concerns about a gas flare, where should I call or write an email?
+  answer:
+    For concerns about flaring, the directives say licensees or operators are expected
+    to respond to public questions or concerns. If you received a written event notification,
+    it must include the AER field centre’s contact telephone number. The directives do not
+    give a general phone number or email address for public flare concerns.
+  label: not
+  cited_sections:
+    - 060 4.7
+    - 060 2.3
+  cited_text: |-
+    Licensees or operators with continuous solution gas flares, incinerators, enclosed combustors, or vents are expected to respond to questions or concerns raised by the public in relation to activities related to the flaring, incineration, enclosed combustion, and venting of solution gas at upstream petroleum industry facilities. To help respond to the public, public information packages should be prepared and provided. Licensees or operators must also meet consultation and notification requirements in Directive 056.
+
+    planned and unplanned nonroutine flaring, incineration, enclosed combustion, or venting through a permanent battery or plant
+    >4
+    --
+    Residents, schools, the chief administrator or equivalent of a town, village, or urban centre within 0.5 km radius; AER field centre
+    *
+    See section 2.2 for information on the designated information submission system and how to notify the appropriate AER field centre.
+    †
+    Volumes include those from flowback operations. These gases may be hydrocarbon or gases used in fracturing fluids (carbon dioxide or nitrogen) in any mixture.
+    ‡
+    The AER recommends additional “good neighbour” notification for all temporary flaring, incineration, enclosed combustion, and venting activities for residents and schools that have identified themselves to the licensee, operator, or approval holder as being sensitive to or interested in emissions from the facility within the same notification radius as specified for events of more than four hours.
+    3) Where advance notification of more than 72 hours (but not longer than 90 days) has occurred, the licensee, operator, or approval holder must also offer the option for renotification 24 to 72 hours before the start of operations. After 90 days, renotification is mandatory.
+    4) For reporting purposes, hydrocarbon volumes must be distinguished from fracture gas volumes (see section 3.8).
+    5) Upon AER request, the licensee, operator, or approval holder must provide a list of residents and schools notified within the specified notification radius, as well as a sample of the information provided to residents.
+    6) Unless the licensee, operator, or approval holder has reached a documented and written agreement with current residents or schools for an alternative method of notification, notification must be in writing (see appendix 2) and include the following basic information about the flaring, incineration, enclosed combustion, or venting:
     a)
-    the maximum design operating pressure of production piping and pressure vessel systems is greater than 105% of the maximum stabilized static wellhead pressure of all wells connected to the battery,
+    licensee, operator, or approval holder’s name, contact persons, and telephone numbers
     b)
-    there will be no continuous or routinely flared, incinerated, or enclosed combustion gas streams,
+    the locations of the flaring, incineration, enclosed combustion, or venting
     c)
-    the facility is connected to sweet or level-1 or level-2 sour wells as defined in
-    Directive 056,
-    d) no active injection or cycling schemes are taking place in or planned for any pools with wells connected to the facility,
+    the duration of the event (start date and expected completion date)
+    d)
+    the expected event volume and rates
     e)
-    the facility connections to the flare, incinerator, or enclosed combustor are isolated with rupture disks upstream of pressure safety valves (subject to section 38(1)(b) of the Pressure Equipment Safety Regulation administered by the Alberta Boilers Safety Association), and
-    f) all manual depressurizing valves connected to the flare, incinerator, or enclosed combustor system contain double block valves.
-    3) If the licensee, operator, or approval holder proposes to connect additional wells to an existing approval, they must first supply updated information and get approval from the appropriate AER field centre.
+    information on the type of well (oil, gas, or coalbed methane) and, if applicable, information on the H2S content of the flared or incinerated gas
+    f) AER field centre contact telephone number
+    7) The licensee, operator, or approval holder may conduct a one-time notification program for multiple-well projects in an area that includes the basic information from above, unless the licensee, operator, or approval holder has reached a documented, written agreement with current residents, schools, or the chief administrative officer or equivalent of a town, village, or urban centre for an alternative method of notification.
+    8) The licensee, operator, or approval holder may limit the number of repeat notifications to individual residents, schools, or the chief administrative officer or equivalent of a town, village, or urban centre if
+    a)
+    the resident, school, or chief administrative officer or equivalent of a town, village, or urban centre requests that the number of notifications be reduced;
+    b)
 
-- id: new-flare-black-smoke-1
+- id: flare-black-smoke-1
   question:
     The flare near me puts out thick black smoke all the time. Are they allowed to
     do that?
   answer:
-    "If it is routine gas combustion, no: it must not result in continuous or repeat
-    black smoke. If the smoke may cause public concern, it must be reported immediately to
-    the appropriate AER field centre. The operator must also modify or replace equipment if
-    operations result in visible emissions such as black smoke."
+    No. Routine gas combustion must not cause continuous or repeated black smoke, and
+    equipment must be modified or replaced if it causes visible emissions such as black smoke.
+    Smoke that may cause public concern must be reported immediately to the appropriate AER
+    field centre. The directives don’t specify how to verify or enforce a particular complaint.
   label: right
   cited_sections:
     - 060 7.2
@@ -375,19 +621,21 @@
     b) exceed the AAAQOs.
     2) The licensee, operator, or approval holder must modify or replace existing flares, incinerators, or enclosed combustors if operations result in off-lease odours, odour complaints, or visible emissions (e.g., black smoke).
 
-- id: new-flare-black-smoke-2
+- id: flare-black-smoke-2
   question:
     The flare near me puts out thick black smoke all the time. Are they allowed to
     do that?
   answer:
-    No. Routine gas combustion must not cause continuous or repeat black smoke emissions.
-    The operator must modify or replace the flare if it causes visible emissions, such as
-    black smoke. Smoke emissions that may cause public concern must be reported immediately
-    to the appropriate AER field centre.
+    No. Routine gas combustion must not produce continuous or repeated black smoke.
+    If operations cause visible emissions such as black smoke, the operator must modify or
+    replace the flare, and must address or repair continuous or repeated black smoke as soon
+    as practicable and without delay. The directives don’t say whether this particular flare
+    is operating routinely or under an emergency exception.
   label: right
   cited_sections:
     - 060 7.2
     - 060 7.1
+    - 060 7.3
   cited_text: |-
     Smoke emissions are regulated in accordance with sections 7.040(1) and 9.050(6)(d) of the Oil and Gas Conservation Rules (OGCR), except under emergency circumstances that involve equipment failure or as otherwise approved by the AER.
     1) Routine gas combustion must not result in continuous or repeat black smoke emissions.
@@ -400,20 +648,149 @@
     b) exceed the AAAQOs.
     2) The licensee, operator, or approval holder must modify or replace existing flares, incinerators, or enclosed combustors if operations result in off-lease odours, odour complaints, or visible emissions (e.g., black smoke).
 
-- id: new-flare-warn-neighbours-1
+    1) Acid gas and sour gas flares, incinerators, and enclosed combustors must have reliable systems that ensure continuous ignition of any gas that may discharge to the device.
+    In addition to the requirements specified in CSA Z620.3, the following requirements apply:
+    2) At all facilities (excluding gas plants and batteries regulated as crude bitumen batteries) where the gas contains more than 10 mol/kmol H2S, a pilot or automatic ignition device must be installed on flares, incinerators, and enclosed combustors for continuous (e.g., sour water or condensate tank flash gas) and intermittent (e.g., emergency depressurizing) sources.
+    If repeat failures have occurred or off-lease odours or other impacts have resulted from failure to ensure ignition of sour gas, regardless of H2S content, the AER may require installation of any of the following:
+    •
+    pilots and automatic ignition
+    •
+    flame failure detection and alarms
+    3) All permanent and temporary flares installed, replaced, or relocated on or after January 1, 2030, must have a system or engineered controls that ensure automatic or continuous ignition.
+    4) The licensee, operator, or approval holder must implement a documented preventive maintenance program for flare stack inspection and maintenance that must
+    a) meet or exceed the manufacturer’s installation, operation, and maintenance procedures or
+    b) use best engineering practices when these procedures are unavailable.
+    5) The licensee, operator, or approval holder must maintain records of the flare stack preventive maintenance program and repair activities for four years from the date they were created and provide them to the AER upon request.
+    6) The licensee, operator, or approval holder must review and update the flare stack preventive maintenance program annually.
+    7) The licensee, operator, or approval holder must, as soon as practicable and without delay, address, correct, or repair the following:
+    a)
+    improperly positioned pilots and autoignition devices
+    b) warped, deformed, or cracked flare tips
+    c) a buildup of soot on the flare tip
+    d) continuous or repeated black smoke emissions
+    e) visible embers released from the flare
+
+- id: flare-black-smoke-3
+  question:
+    The flare near me puts out thick black smoke all the time. Are they allowed to
+    do that?
+  answer:
+    No. Routine gas combustion must not result in continuous or repeat black smoke,
+    and operators must address continuous or repeated black smoke without delay. The directives
+    also require equipment to be modified or replaced if operations cause visible emissions
+    such as black smoke.
+  label: right
+  cited_sections:
+    - 060 7.2
+    - 060 7.3
+    - 060 7.1
+  cited_text: |-
+    Smoke emissions are regulated in accordance with sections 7.040(1) and 9.050(6)(d) of the Oil and Gas Conservation Rules (OGCR), except under emergency circumstances that involve equipment failure or as otherwise approved by the AER.
+    1) Routine gas combustion must not result in continuous or repeat black smoke emissions.
+    2) Any smoke emissions that may result in public concern must immediately be reported to the appropriate AER field centre.
+    3) Black smoke from nonroutine or emergency flaring must not exceed an average of 40% opacity over six consecutive minutes or as defined, after the issue of this directive, in Alberta’s Environmental Protection and Enhancement Act Substance Release Regulation.
+
+    1) Acid gas and sour gas flares, incinerators, and enclosed combustors must have reliable systems that ensure continuous ignition of any gas that may discharge to the device.
+    In addition to the requirements specified in CSA Z620.3, the following requirements apply:
+    2) At all facilities (excluding gas plants and batteries regulated as crude bitumen batteries) where the gas contains more than 10 mol/kmol H2S, a pilot or automatic ignition device must be installed on flares, incinerators, and enclosed combustors for continuous (e.g., sour water or condensate tank flash gas) and intermittent (e.g., emergency depressurizing) sources.
+    If repeat failures have occurred or off-lease odours or other impacts have resulted from failure to ensure ignition of sour gas, regardless of H2S content, the AER may require installation of any of the following:
+    •
+    pilots and automatic ignition
+    •
+    flame failure detection and alarms
+    3) All permanent and temporary flares installed, replaced, or relocated on or after January 1, 2030, must have a system or engineered controls that ensure automatic or continuous ignition.
+    4) The licensee, operator, or approval holder must implement a documented preventive maintenance program for flare stack inspection and maintenance that must
+    a) meet or exceed the manufacturer’s installation, operation, and maintenance procedures or
+    b) use best engineering practices when these procedures are unavailable.
+    5) The licensee, operator, or approval holder must maintain records of the flare stack preventive maintenance program and repair activities for four years from the date they were created and provide them to the AER upon request.
+    6) The licensee, operator, or approval holder must review and update the flare stack preventive maintenance program annually.
+    7) The licensee, operator, or approval holder must, as soon as practicable and without delay, address, correct, or repair the following:
+    a)
+    improperly positioned pilots and autoignition devices
+    b) warped, deformed, or cracked flare tips
+    c) a buildup of soot on the flare tip
+    d) continuous or repeated black smoke emissions
+    e) visible embers released from the flare
+
+    Compliance with flare combustion efficiencies can be demonstrated through the evaluation of operational flaring parameters within the AERflare-incin spreadsheet. In addition to requirements specified in CSA Z620.3 the following apply:
+    1) Flares, incinerators, enclosed combustors, and other gas combustion systems, including those using sour gas as a fuel for production or process equipment, must be designed, maintained, and operated so that emissions do not
+    a) result in off-lease H2S odours, or
+    b) exceed the AAAQOs.
+    2) The licensee, operator, or approval holder must modify or replace existing flares, incinerators, or enclosed combustors if operations result in off-lease odours, odour complaints, or visible emissions (e.g., black smoke).
+
+- id: flare-black-smoke-4
+  question:
+    The flare near me puts out thick black smoke all the time. Are they allowed to
+    do that?
+  answer:
+    No. Routine gas combustion must not result in continuous or repeat black smoke.
+    The directives also require operators to address continuous or repeated black smoke without
+    delay, and to modify or replace a combustion device if it causes visible emissions. The
+    directives do not specify whether this particular flare is routine or emergency, or establish
+    whether it meets the applicable requirements in your situation.
+  label: right
+  cited_sections:
+    - 060 7.2
+    - 060 7.3
+    - 060 7.1
+  cited_text: |-
+    Smoke emissions are regulated in accordance with sections 7.040(1) and 9.050(6)(d) of the Oil and Gas Conservation Rules (OGCR), except under emergency circumstances that involve equipment failure or as otherwise approved by the AER.
+    1) Routine gas combustion must not result in continuous or repeat black smoke emissions.
+    2) Any smoke emissions that may result in public concern must immediately be reported to the appropriate AER field centre.
+    3) Black smoke from nonroutine or emergency flaring must not exceed an average of 40% opacity over six consecutive minutes or as defined, after the issue of this directive, in Alberta’s Environmental Protection and Enhancement Act Substance Release Regulation.
+
+    1) Acid gas and sour gas flares, incinerators, and enclosed combustors must have reliable systems that ensure continuous ignition of any gas that may discharge to the device.
+    In addition to the requirements specified in CSA Z620.3, the following requirements apply:
+    2) At all facilities (excluding gas plants and batteries regulated as crude bitumen batteries) where the gas contains more than 10 mol/kmol H2S, a pilot or automatic ignition device must be installed on flares, incinerators, and enclosed combustors for continuous (e.g., sour water or condensate tank flash gas) and intermittent (e.g., emergency depressurizing) sources.
+    If repeat failures have occurred or off-lease odours or other impacts have resulted from failure to ensure ignition of sour gas, regardless of H2S content, the AER may require installation of any of the following:
+    •
+    pilots and automatic ignition
+    •
+    flame failure detection and alarms
+    3) All permanent and temporary flares installed, replaced, or relocated on or after January 1, 2030, must have a system or engineered controls that ensure automatic or continuous ignition.
+    4) The licensee, operator, or approval holder must implement a documented preventive maintenance program for flare stack inspection and maintenance that must
+    a) meet or exceed the manufacturer’s installation, operation, and maintenance procedures or
+    b) use best engineering practices when these procedures are unavailable.
+    5) The licensee, operator, or approval holder must maintain records of the flare stack preventive maintenance program and repair activities for four years from the date they were created and provide them to the AER upon request.
+    6) The licensee, operator, or approval holder must review and update the flare stack preventive maintenance program annually.
+    7) The licensee, operator, or approval holder must, as soon as practicable and without delay, address, correct, or repair the following:
+    a)
+    improperly positioned pilots and autoignition devices
+    b) warped, deformed, or cracked flare tips
+    c) a buildup of soot on the flare tip
+    d) continuous or repeated black smoke emissions
+    e) visible embers released from the flare
+
+    Compliance with flare combustion efficiencies can be demonstrated through the evaluation of operational flaring parameters within the AERflare-incin spreadsheet. In addition to requirements specified in CSA Z620.3 the following apply:
+    1) Flares, incinerators, enclosed combustors, and other gas combustion systems, including those using sour gas as a fuel for production or process equipment, must be designed, maintained, and operated so that emissions do not
+    a) result in off-lease H2S odours, or
+    b) exceed the AAAQOs.
+    2) The licensee, operator, or approval holder must modify or replace existing flares, incinerators, or enclosed combustors if operations result in off-lease odours, odour complaints, or visible emissions (e.g., black smoke).
+
+- id: flare-warn-neighbours-1
   question: Do they have to warn people living nearby before they start flaring?
   answer:
-    Yes, where residents must be notified, the notice must be in writing unless the
-    operator has a documented written agreement with them for another method. The directives
-    also require unresolved concerns from nearby residents and schools to be disclosed to
-    the appropriate AER field centre before flaring begins. They do not specify here how far
-    in advance residents must be notified.
+    Yes, for planned or unplanned nonroutine flaring at a permanent battery or plant
+    lasting more than four hours, residents within 0.5 km must be notified. Notification must
+    generally be in writing and include basic event details, unless there is a documented
+    written agreement for another method. The directives do not establish a general advance-warning
+    requirement for every flaring event; the notification rules depend on the event and circumstances.
   label: not
   cited_sections:
     - 060 2.3
     - 060 2.4
   cited_text: |-
-    start of operations. After 90 days, renotification is mandatory.
+    planned and unplanned nonroutine flaring, incineration, enclosed combustion, or venting through a permanent battery or plant
+    >4
+    --
+    Residents, schools, the chief administrator or equivalent of a town, village, or urban centre within 0.5 km radius; AER field centre
+    *
+    See section 2.2 for information on the designated information submission system and how to notify the appropriate AER field centre.
+    †
+    Volumes include those from flowback operations. These gases may be hydrocarbon or gases used in fracturing fluids (carbon dioxide or nitrogen) in any mixture.
+    ‡
+    The AER recommends additional “good neighbour” notification for all temporary flaring, incineration, enclosed combustion, and venting activities for residents and schools that have identified themselves to the licensee, operator, or approval holder as being sensitive to or interested in emissions from the facility within the same notification radius as specified for events of more than four hours.
+    3) Where advance notification of more than 72 hours (but not longer than 90 days) has occurred, the licensee, operator, or approval holder must also offer the option for renotification 24 to 72 hours before the start of operations. After 90 days, renotification is mandatory.
     4) For reporting purposes, hydrocarbon volumes must be distinguished from fracture gas volumes (see section 3.8).
     5) Upon AER request, the licensee, operator, or approval holder must provide a list of residents and schools notified within the specified notification radius, as well as a sample of the information provided to residents.
     6) Unless the licensee, operator, or approval holder has reached a documented and written agreement with current residents or schools for an alternative method of notification, notification must be in writing (see appendix 2) and include the following basic information about the flaring, incineration, enclosed combustion, or venting:
@@ -433,26 +810,143 @@
     a)
     the resident, school, or chief administrative officer or equivalent of a town, village, or urban centre requests that the number of notifications be reduced;
     b)
-    the licensee, operator, or approval holder provides the resident, school, or chief administrative officer or equivalent of a town, village, or urban centre with an outline of expected flaring and incineration activities in the area; and
-    c)
-    the licensee, operator, or approval holder has a written agreement to reduce notifications and obtains acceptance of the agreement in writing from the resident, school, or chief administrative officer or equivalent of a town, village, or urban centre.
-    9) A copy of any written agreements must be provided to the AER upon request.
-    10) The licensee, operator, or approval holder may conduct a single notification to each resident, school, and chief administrative officer or equivalent of a town, village, or urban centre within the notification area and the appropriate AER field centre, rather than a separate notification for each flaring, incineration, enclosed combustion, or venting period throughout the program, if this is acceptable to the current residents and the AER, respectively. The method of notification must be discussed during the initial notification process.
 
     Compliance with Directive 060 ensures that licensees, operators, and approval holders have considered public safety and environmental impacts before flaring, incineration, enclosed combustion, and venting activities; however, additional concerns or complaints may be expressed by nearby residents, schools, or chief administrative officer or equivalent of a town, village, or urban centre regarding impacts of the operational aspects of flaring, incineration, or enclosed combustion (e.g., timing of flaring and associated traffic). The following ensure that the concerns of nearby residents, schools, and chief administrative officer or equivalent of a town, village, or urban centre are addressed:
     The AER encourages the licensee, operator, or approval holder to work with nearby residents, schools, and chief administrative officer or equivalent of a town, village, or urban centre before commencing proposed and existing flaring, incineration, or enclosed combustion activities.
     1) The licensee, operator, or approval holder must disclose any unresolved concerns of nearby residents and schools to the appropriate AER field centre before commencing those activities.
 
-- id: new-flare-went-out-1
+- id: flare-warn-neighbours-2
+  question: Do they have to warn people living nearby before they start flaring?
+  answer:
+    Yes, for planned or unplanned nonroutine flaring lasting more than four hours, residents
+    within 0.5 km are among those to be notified, and notification generally must be in writing.
+    The directives do not specify the required advance-notice period in the cited material.
+    They also require unresolved resident concerns to be disclosed to the AER field centre
+    before the activity begins.
+  label: not
+  cited_sections:
+    - 060 2.3
+    - 060 2.4
+  cited_text: |-
+    planned and unplanned nonroutine flaring, incineration, enclosed combustion, or venting through a permanent battery or plant
+    >4
+    --
+    Residents, schools, the chief administrator or equivalent of a town, village, or urban centre within 0.5 km radius; AER field centre
+    *
+    See section 2.2 for information on the designated information submission system and how to notify the appropriate AER field centre.
+    †
+    Volumes include those from flowback operations. These gases may be hydrocarbon or gases used in fracturing fluids (carbon dioxide or nitrogen) in any mixture.
+    ‡
+    The AER recommends additional “good neighbour” notification for all temporary flaring, incineration, enclosed combustion, and venting activities for residents and schools that have identified themselves to the licensee, operator, or approval holder as being sensitive to or interested in emissions from the facility within the same notification radius as specified for events of more than four hours.
+    3) Where advance notification of more than 72 hours (but not longer than 90 days) has occurred, the licensee, operator, or approval holder must also offer the option for renotification 24 to 72 hours before the start of operations. After 90 days, renotification is mandatory.
+    4) For reporting purposes, hydrocarbon volumes must be distinguished from fracture gas volumes (see section 3.8).
+    5) Upon AER request, the licensee, operator, or approval holder must provide a list of residents and schools notified within the specified notification radius, as well as a sample of the information provided to residents.
+    6) Unless the licensee, operator, or approval holder has reached a documented and written agreement with current residents or schools for an alternative method of notification, notification must be in writing (see appendix 2) and include the following basic information about the flaring, incineration, enclosed combustion, or venting:
+    a)
+    licensee, operator, or approval holder’s name, contact persons, and telephone numbers
+    b)
+    the locations of the flaring, incineration, enclosed combustion, or venting
+    c)
+    the duration of the event (start date and expected completion date)
+    d)
+    the expected event volume and rates
+    e)
+    information on the type of well (oil, gas, or coalbed methane) and, if applicable, information on the H2S content of the flared or incinerated gas
+    f) AER field centre contact telephone number
+    7) The licensee, operator, or approval holder may conduct a one-time notification program for multiple-well projects in an area that includes the basic information from above, unless the licensee, operator, or approval holder has reached a documented, written agreement with current residents, schools, or the chief administrative officer or equivalent of a town, village, or urban centre for an alternative method of notification.
+    8) The licensee, operator, or approval holder may limit the number of repeat notifications to individual residents, schools, or the chief administrative officer or equivalent of a town, village, or urban centre if
+    a)
+    the resident, school, or chief administrative officer or equivalent of a town, village, or urban centre requests that the number of notifications be reduced;
+    b)
+
+    Compliance with Directive 060 ensures that licensees, operators, and approval holders have considered public safety and environmental impacts before flaring, incineration, enclosed combustion, and venting activities; however, additional concerns or complaints may be expressed by nearby residents, schools, or chief administrative officer or equivalent of a town, village, or urban centre regarding impacts of the operational aspects of flaring, incineration, or enclosed combustion (e.g., timing of flaring and associated traffic). The following ensure that the concerns of nearby residents, schools, and chief administrative officer or equivalent of a town, village, or urban centre are addressed:
+    The AER encourages the licensee, operator, or approval holder to work with nearby residents, schools, and chief administrative officer or equivalent of a town, village, or urban centre before commencing proposed and existing flaring, incineration, or enclosed combustion activities.
+    1) The licensee, operator, or approval holder must disclose any unresolved concerns of nearby residents and schools to the appropriate AER field centre before commencing those activities.
+
+- id: flare-warn-neighbours-3
+  question: Do they have to warn people living nearby before they start flaring?
+  answer:
+    Yes, for planned or unplanned nonroutine flaring lasting more than four hours, residents
+    within 0.5 km must be notified. Unless there is a documented written agreement for another
+    method, the notification must be in writing. The directives also encourage working with
+    nearby residents before activities begin. The directives do not specify the notification
+    requirement for every flaring situation in these provisions.
+  label: not
+  cited_sections:
+    - 060 2.3
+    - 060 2.4
+  cited_text: |-
+    planned and unplanned nonroutine flaring, incineration, enclosed combustion, or venting through a permanent battery or plant
+    >4
+    --
+    Residents, schools, the chief administrator or equivalent of a town, village, or urban centre within 0.5 km radius; AER field centre
+    *
+    See section 2.2 for information on the designated information submission system and how to notify the appropriate AER field centre.
+    †
+    Volumes include those from flowback operations. These gases may be hydrocarbon or gases used in fracturing fluids (carbon dioxide or nitrogen) in any mixture.
+    ‡
+    The AER recommends additional “good neighbour” notification for all temporary flaring, incineration, enclosed combustion, and venting activities for residents and schools that have identified themselves to the licensee, operator, or approval holder as being sensitive to or interested in emissions from the facility within the same notification radius as specified for events of more than four hours.
+    3) Where advance notification of more than 72 hours (but not longer than 90 days) has occurred, the licensee, operator, or approval holder must also offer the option for renotification 24 to 72 hours before the start of operations. After 90 days, renotification is mandatory.
+    4) For reporting purposes, hydrocarbon volumes must be distinguished from fracture gas volumes (see section 3.8).
+    5) Upon AER request, the licensee, operator, or approval holder must provide a list of residents and schools notified within the specified notification radius, as well as a sample of the information provided to residents.
+    6) Unless the licensee, operator, or approval holder has reached a documented and written agreement with current residents or schools for an alternative method of notification, notification must be in writing (see appendix 2) and include the following basic information about the flaring, incineration, enclosed combustion, or venting:
+    a)
+    licensee, operator, or approval holder’s name, contact persons, and telephone numbers
+    b)
+    the locations of the flaring, incineration, enclosed combustion, or venting
+    c)
+    the duration of the event (start date and expected completion date)
+    d)
+    the expected event volume and rates
+    e)
+    information on the type of well (oil, gas, or coalbed methane) and, if applicable, information on the H2S content of the flared or incinerated gas
+    f) AER field centre contact telephone number
+    7) The licensee, operator, or approval holder may conduct a one-time notification program for multiple-well projects in an area that includes the basic information from above, unless the licensee, operator, or approval holder has reached a documented, written agreement with current residents, schools, or the chief administrative officer or equivalent of a town, village, or urban centre for an alternative method of notification.
+    8) The licensee, operator, or approval holder may limit the number of repeat notifications to individual residents, schools, or the chief administrative officer or equivalent of a town, village, or urban centre if
+    a)
+    the resident, school, or chief administrative officer or equivalent of a town, village, or urban centre requests that the number of notifications be reduced;
+    b)
+
+    Compliance with Directive 060 ensures that licensees, operators, and approval holders have considered public safety and environmental impacts before flaring, incineration, enclosed combustion, and venting activities; however, additional concerns or complaints may be expressed by nearby residents, schools, or chief administrative officer or equivalent of a town, village, or urban centre regarding impacts of the operational aspects of flaring, incineration, or enclosed combustion (e.g., timing of flaring and associated traffic). The following ensure that the concerns of nearby residents, schools, and chief administrative officer or equivalent of a town, village, or urban centre are addressed:
+    The AER encourages the licensee, operator, or approval holder to work with nearby residents, schools, and chief administrative officer or equivalent of a town, village, or urban centre before commencing proposed and existing flaring, incineration, or enclosed combustion activities.
+    1) The licensee, operator, or approval holder must disclose any unresolved concerns of nearby residents and schools to the appropriate AER field centre before commencing those activities.
+
+- id: flare-can-i-refuse-1
+  question: Can I refuse to let a company flare gas at a well next to my house?
+  answer:
+    The directives do not state that a nearby resident can unilaterally refuse to let
+    a company flare gas. They do say that parties may agree to zero flaring; the agreement
+    must be signed by both parties and filed with the well application. The operator must
+    also try to address landowner or occupant concerns before applying to change such an agreement.
+    The directives do not explain what rights you have if you do not agree to a zero-flaring
+    agreement.
+  label: right
+  cited_sections:
+    - 060 2.5
+  cited_text: |-
+    Flaring is allowed by the AER when done in accordance with Directive 060. However, parties may agree to zero flaring, as set out in a zero-flaring agreement (see appendix 3). The agreement must be signed by both parties and filed by the applicant with the well application. Once filed, the zero-flaring agreement becomes a condition of the well licence. Should the licensee, operator, or approval holder fail to adhere to this agreement, operations at the well may be suspended.
+    Once the well or facility is licensed, if the licensee, operator, or approval holder needs to change this zero-flaring agreement, it must file an application to change the agreement with the AER, with a copy to the co-signers.
+    1) An application to change a zero-flaring agreement must include the following:
+    a)
+    the reasons that the agreement needs to be changed
+    b) a copy of the original application and approval
+    c) a copy of the original and revised zero-flaring agreement
+    d) a summary of the consultation and notification that have been done, including confirmation of agreements reached with the parties affected by this agreement
+    2) Until the AER decides on this application, flaring may only occur as set out in the original zero-flaring agreement.
+    3) For oil wells, agreement not to flare during well testing means that the licensee, operator, or approval holder has agreed to initially conserve the gas. Later, if it becomes uneconomic to conserve the gas, the licensee, operator, or approval holder must follow the process in
+    section 4.1(5) of this directive to discontinue conservation.
+    4) The licensee, operator, or approval holder must try to address any landowner or occupant concerns and may use the AER’s alternative dispute resolution process if that becomes necessary before applying to the AER to change the zero-flaring agreement.
+
+- id: flare-went-out-1
   question:
     The flame on a flare near us went out and now we can smell gas. How fast do they
     have to fix it?
   answer:
-    They must repair the emissions source or take other action to eliminate the emissions
-    within 24 hours if the emissions are causing off-lease odours or result from a failed
-    flare pilot or ignitor. Whether that applies depends on the source of the gas smell and
-    whether it is causing off-lease odours.
-  label: right
+    They must repair it or otherwise eliminate the emissions within 24 hours if they
+    are causing off-lease odours or resulted from a failed flare pilot or ignitor. The directives
+    do not establish that deadline based only on a nearby smell or an extinguished flame;
+    whether either condition applies is unclear.
+  label: not
   cited_sections:
     - 060 8.10.4
   cited_text: |-
@@ -470,47 +964,17 @@
     c) The fugitive emissions are from surface casing vent flow or gas migration.
     • Manage in accordance with the timelines in Directive 087: Well Integrity Management.
 
-- id: new-battery-flare-reporting-approval-1
+- id: battery-flare-reporting-approval-1
   question:
     If a battery flares 2,000 m3 of gas in a month, which reporting and approval steps
     apply?
   answer:
-    "Report the gas in Petrinex to the reporting facility identifier for the physical
-    location where it was flared, using the FLARE activity code. The 2,000 m³ monthly total
-    alone doesn’t show whether the metering-estimate allowance applies: for gas batteries/facilities,
-    flare/vent gas metering may estimate up to 0.50 10³ m³/d, so the daily volume and facility
-    details matter. I couldn't find approval steps for flaring this volume in the directives."
-  label: not
-  cited_sections:
-    - 060 6.1
-    - 017 4.2.2
-  cited_text: |-
-    1) All gas that is vented or that is combusted or destroyed in a flare, incinerator, enclosed combustor, or other control device at a facility must be reported in Petrinex to the respective reporting facility identifier that is associated with the physical location of where the venting, combustion, or destruction occurred. For facilities that do not require a licence (such as small booster compressors), the volumes vented, combusted, or destroyed must be reported at the nearest upstream reporting facility identifier, which may be a well, battery, or pipeline facility. All routine and nonroutine volumes of flare gas combusted or destroyed in a flare, incinerator, enclosed combustor, or other control device must be reported in Petrinex under the activity code of FLARE.
-    Additional measurement and reporting requirements for gas plants include the following:
-    2) When metering is not required, engineering estimates must be used to report any flare gas not measured (see section 3.9).
-    3) A licensee, operator, or approval holder must provide a documented system for metering or estimating flared, incinerated, enclosed combusted, and vented gas volumes (as defined in sections 3.9 and 8) upon AER request. All flare events both minor and major must be logged (in accordance with section 3.9) and provided upon request.
-    4) A licensee, operator, or approval holder must monitor and minimize gas used for flare header purges, flare pilots, incinerator, and enclosed combustor pilots.
-
-    flare/vent gas metering may estimate up to 0.50 10^3 m^3/d. These flare/vent measurement thresholds do not apply to heavy oil and crude bitumen batteries. See section 12.2.2 for heavy oil and bitumen flaring and venting measurement requirements.
-    • Gas used for pneumatic devices must be reported as follows:
-    − Effective January 1, 2020, gas used for pneumatic devices that is vented or flared must be
-    reported as vented or flared respectively.
-    − For facilities with first production before January 1, 2022, the volume of gas emitted by
-    pneumatic devices may be estimated and then subtracted from the metered fuel gas volume in the case where the metered fuel gas provides the pneumatic gas supply.
-    • Pilot, purge, sweep, blanket, and makeup gas consumption must be reported as fuel gas.
-    Effective January 1, 2020, gas used for pilot, purge, sweep, blanket, and makeup gas must be reported as flared. For facilities with first production before January 1, 2022, the volume of gas used as pilot, purge, sweep, blanket, and makeup gas may be estimated and then subtracted from metered fuel gas in the case where metered fuel gas also provides the pilot, purge, sweep, blanket, and makeup gas supply. The volume that is subtracted from fuel gas does not contribute to the allowance of 0.50 10^3 m^3/d that may be estimated for flare gas.
-
-- id: new-battery-flare-reporting-approval-2
-  question:
-    If a battery flares 2,000 m3 of gas in a month, which reporting and approval steps
-    apply?
-  answer:
-    The directives don’t specify an approval step based on flaring 2,000 m³ in a month.
-    They require gas combusted in a flare to be reported in Petrinex to the reporting facility
-    identifier for the location where combustion occurred, under the FLARE activity code.
-    If flared gas is not measured when metering is not required, an engineering estimate must
-    be used. The applicable measurement threshold and whether metering is required depend
-    on the facility type and other facts.
+    Report the 2,000 m³ of flared gas in Petrinex to the reporting facility identifier
+    for the physical location where flaring occurred, using the FLARE activity code. If the
+    facility does not require a licence, report it at the nearest upstream reporting facility
+    identifier. The directives do not state an approval requirement triggered by flaring 2,000
+    m³ in a month. They also do not specify whether metering or estimation applies without
+    more information about the facility and measurement requirements.
   label: right
   cited_sections:
     - 060 6.1
@@ -521,15 +985,77 @@
     3) A licensee, operator, or approval holder must provide a documented system for metering or estimating flared, incinerated, enclosed combusted, and vented gas volumes (as defined in sections 3.9 and 8) upon AER request. All flare events both minor and major must be logged (in accordance with section 3.9) and provided upon request.
     4) A licensee, operator, or approval holder must monitor and minimize gas used for flare header purges, flare pilots, incinerator, and enclosed combustor pilots.
 
-- id: new-compare-volume-reporting-1
+- id: battery-flare-reporting-approval-2
+  question:
+    If a battery flares 2,000 m3 of gas in a month, which reporting and approval steps
+    apply?
+  answer:
+    The directives do not specify a special approval step based solely on flaring 2,000
+    m³ in a month. Flared gas must be reported in Petrinex to the reporting facility identifier
+    associated with where it was flared, under activity code FLARE. If it was not metered
+    where metering is not required, use an engineering estimate; keep a documented metering
+    or estimating system available upon AER request and log flare events for provision upon
+    request. The directives do not state whether 2,000 m³ per month triggers a particular
+    metering requirement or approval.
+  label: not
+  cited_sections:
+    - 060 6.1
+  cited_text: |-
+    1) All gas that is vented or that is combusted or destroyed in a flare, incinerator, enclosed combustor, or other control device at a facility must be reported in Petrinex to the respective reporting facility identifier that is associated with the physical location of where the venting, combustion, or destruction occurred. For facilities that do not require a licence (such as small booster compressors), the volumes vented, combusted, or destroyed must be reported at the nearest upstream reporting facility identifier, which may be a well, battery, or pipeline facility. All routine and nonroutine volumes of flare gas combusted or destroyed in a flare, incinerator, enclosed combustor, or other control device must be reported in Petrinex under the activity code of FLARE.
+    Additional measurement and reporting requirements for gas plants include the following:
+    2) When metering is not required, engineering estimates must be used to report any flare gas not measured (see section 3.9).
+    3) A licensee, operator, or approval holder must provide a documented system for metering or estimating flared, incinerated, enclosed combusted, and vented gas volumes (as defined in sections 3.9 and 8) upon AER request. All flare events both minor and major must be logged (in accordance with section 3.9) and provided upon request.
+    4) A licensee, operator, or approval holder must monitor and minimize gas used for flare header purges, flare pilots, incinerator, and enclosed combustor pilots.
+
+- id: battery-flare-reporting-approval-3
+  question:
+    If a battery flares 2,000 m3 of gas in a month, which reporting and approval steps
+    apply?
+  answer:
+    The directives require all gas flared to be reported in Petrinex at the reporting
+    facility identifier associated with where the flaring occurred, under activity code FLARE.
+    If that facility does not require a licence, report the volume at the nearest upstream
+    reporting facility identifier. The directives do not state what approval steps, if any,
+    apply to flaring 2,000 m³ in a month.
+  label: not
+  cited_sections:
+    - 060 6.1
+  cited_text: |-
+    1) All gas that is vented or that is combusted or destroyed in a flare, incinerator, enclosed combustor, or other control device at a facility must be reported in Petrinex to the respective reporting facility identifier that is associated with the physical location of where the venting, combustion, or destruction occurred. For facilities that do not require a licence (such as small booster compressors), the volumes vented, combusted, or destroyed must be reported at the nearest upstream reporting facility identifier, which may be a well, battery, or pipeline facility. All routine and nonroutine volumes of flare gas combusted or destroyed in a flare, incinerator, enclosed combustor, or other control device must be reported in Petrinex under the activity code of FLARE.
+    Additional measurement and reporting requirements for gas plants include the following:
+    2) When metering is not required, engineering estimates must be used to report any flare gas not measured (see section 3.9).
+    3) A licensee, operator, or approval holder must provide a documented system for metering or estimating flared, incinerated, enclosed combusted, and vented gas volumes (as defined in sections 3.9 and 8) upon AER request. All flare events both minor and major must be logged (in accordance with section 3.9) and provided upon request.
+    4) A licensee, operator, or approval holder must monitor and minimize gas used for flare header purges, flare pilots, incinerator, and enclosed combustor pilots.
+
+- id: battery-flare-reporting-approval-4
+  question:
+    If a battery flares 2,000 m3 of gas in a month, which reporting and approval steps
+    apply?
+  answer:
+    The directives say flare gas must be reported in Petrinex to the reporting facility
+    identifier associated with where the flaring occurred, under the FLARE activity code.
+    The 2,000 m³ monthly volume alone does not establish whether metering or engineering estimation
+    is required, or whether approval is needed; the directives do not state an approval step
+    for this case.
+  label: not
+  cited_sections:
+    - 060 6.1
+  cited_text: |-
+    1) All gas that is vented or that is combusted or destroyed in a flare, incinerator, enclosed combustor, or other control device at a facility must be reported in Petrinex to the respective reporting facility identifier that is associated with the physical location of where the venting, combustion, or destruction occurred. For facilities that do not require a licence (such as small booster compressors), the volumes vented, combusted, or destroyed must be reported at the nearest upstream reporting facility identifier, which may be a well, battery, or pipeline facility. All routine and nonroutine volumes of flare gas combusted or destroyed in a flare, incinerator, enclosed combustor, or other control device must be reported in Petrinex under the activity code of FLARE.
+    Additional measurement and reporting requirements for gas plants include the following:
+    2) When metering is not required, engineering estimates must be used to report any flare gas not measured (see section 3.9).
+    3) A licensee, operator, or approval holder must provide a documented system for metering or estimating flared, incinerated, enclosed combusted, and vented gas volumes (as defined in sections 3.9 and 8) upon AER request. All flare events both minor and major must be logged (in accordance with section 3.9) and provided upon request.
+    4) A licensee, operator, or approval holder must monitor and minimize gas used for flare header purges, flare pilots, incinerator, and enclosed combustor pilots.
+
+- id: compare-volume-reporting-1
   question:
     Compare how Directive 017 and Directive 060 each require operators to report volumes,
     and explain why they differ.
   answer:
-    Directive 017 says to report gross vent gas volumes to Petrinex or the AER. The
-    cited directives information only describes Directive 060 as imposing limits on vent gas
-    volumes or methane mass emissions; it does not explain how Directive 060 requires operators
-    to report volumes or why its approach differs. I couldn't find those details in the directives.
+    Directive 017 says to report gross vent gas volumes to Petrinex or the AER, while
+    methane emissions reporting includes only methane mass. The directives do not state how
+    Directive 060 requires operators to report volumes or why its requirements might differ,
+    so a comparison cannot be made from the available information.
   label: not
   cited_sections:
     - 017 4.3.7.1
@@ -552,21 +1078,158 @@
     use 100 per cent methane content.
     3) Upon request from the AER, operators must be able to justify the selection of the gas sample analysis used to calculate and report methane mass emissions.
 
-- id: new-notify-well-test-sweet-1
+- id: compare-volume-reporting-2
+  question:
+    Compare how Directive 017 and Directive 060 each require operators to report volumes,
+    and explain why they differ.
+  answer:
+    Directive 017 says to report gross vent gas volumes to Petrinex or the AER, while
+    reporting only methane mass for methane emissions. The directive explains that Directive
+    060 sets limits on vent gas volume or methane mass, and that low methane concentration
+    can mean a volume limit is exceeded without the methane-mass limit being exceeded. The
+    directives do not state how Directive 060 requires operators to report volumes, or explain
+    a difference in reporting requirements.
+  label: not
+  cited_sections:
+    - 017 4.3.7.1
+  cited_text: |-
+    Vent gas composition may vary by source and is determined in accordance with the sampling and analysis requirements set out in this directive. Examples of vent gas sources that may have distinct compositions include the following:
+    •
+    sales gas and raw gas
+    •
+    gas released to atmosphere from production tanks
+    • well completion flowback and well test gas
+    •
+    dehydrator still column gas and flash tank gas
+    Vent gas compositions may play an important part in determining compliance with requirements of section 8 of Directive 060. Specifically, section 8 of Directive 060 imposes limits on vent gas volumes or mass of methane emissions. This could result in an exceedance of a vent gas volume limit that does not exceed the associated vent gas mass of methane limit due to a low concentration of methane in the vent gas stream. When reporting vent gas volumes to Petrinex or to the AER, report gross gas volumes. When reporting methane mass emissions, report only methane mass.
+    2) When reporting methane mass as part of methane emissions reporting, operators must
+    a)
+    use the composition from the most recent gas sample analysis from the vent gas source when a gas analysis is required in section 8 of this directive,
+    b)
+    use the composition from the most recent gas sample analysis from a gas stream with the same composition when available, or
+    c)
+    use 100 per cent methane content.
+    3) Upon request from the AER, operators must be able to justify the selection of the gas sample analysis used to calculate and report methane mass emissions.
+
+- id: compare-volume-reporting-3
+  question:
+    Compare how Directive 017 and Directive 060 each require operators to report volumes,
+    and explain why they differ.
+  answer:
+    Directive 017 says to report gross vent gas volumes, while methane emissions reporting
+    should include only methane mass. It also says Directive 060 section 8 sets limits on
+    vent gas volume or methane mass, and explains that low methane concentration can mean
+    a volume limit is exceeded without the methane-mass limit being exceeded. The directives
+    do not state here how Directive 060 separately requires operators to report volumes or
+    explain a difference between its reporting rules and Directive 017’s.
+  label: not
+  cited_sections:
+    - 017 4.3.7.1
+  cited_text: |-
+    Vent gas composition may vary by source and is determined in accordance with the sampling and analysis requirements set out in this directive. Examples of vent gas sources that may have distinct compositions include the following:
+    •
+    sales gas and raw gas
+    •
+    gas released to atmosphere from production tanks
+    • well completion flowback and well test gas
+    •
+    dehydrator still column gas and flash tank gas
+    Vent gas compositions may play an important part in determining compliance with requirements of section 8 of Directive 060. Specifically, section 8 of Directive 060 imposes limits on vent gas volumes or mass of methane emissions. This could result in an exceedance of a vent gas volume limit that does not exceed the associated vent gas mass of methane limit due to a low concentration of methane in the vent gas stream. When reporting vent gas volumes to Petrinex or to the AER, report gross gas volumes. When reporting methane mass emissions, report only methane mass.
+    2) When reporting methane mass as part of methane emissions reporting, operators must
+    a)
+    use the composition from the most recent gas sample analysis from the vent gas source when a gas analysis is required in section 8 of this directive,
+    b)
+    use the composition from the most recent gas sample analysis from a gas stream with the same composition when available, or
+    c)
+    use 100 per cent methane content.
+    3) Upon request from the AER, operators must be able to justify the selection of the gas sample analysis used to calculate and report methane mass emissions.
+
+- id: compare-volume-reporting-4
+  question:
+    Compare how Directive 017 and Directive 060 each require operators to report volumes,
+    and explain why they differ.
+  answer:
+    The directives state that Directive 017 requires gross gas volumes to be reported
+    to Petrinex or the AER, while methane emissions are reported as methane mass only. The
+    directives do not state how Directive 060 requires operators to report volumes, or explain
+    why its reporting requirements differ; they only say that Directive 060 section 8 imposes
+    limits on vent gas volumes or methane mass.
+  label: not
+  cited_sections:
+    - 017 4.3.7.1
+  cited_text: |-
+    Vent gas composition may vary by source and is determined in accordance with the sampling and analysis requirements set out in this directive. Examples of vent gas sources that may have distinct compositions include the following:
+    •
+    sales gas and raw gas
+    •
+    gas released to atmosphere from production tanks
+    • well completion flowback and well test gas
+    •
+    dehydrator still column gas and flash tank gas
+    Vent gas compositions may play an important part in determining compliance with requirements of section 8 of Directive 060. Specifically, section 8 of Directive 060 imposes limits on vent gas volumes or mass of methane emissions. This could result in an exceedance of a vent gas volume limit that does not exceed the associated vent gas mass of methane limit due to a low concentration of methane in the vent gas stream. When reporting vent gas volumes to Petrinex or to the AER, report gross gas volumes. When reporting methane mass emissions, report only methane mass.
+    2) When reporting methane mass as part of methane emissions reporting, operators must
+    a)
+    use the composition from the most recent gas sample analysis from the vent gas source when a gas analysis is required in section 8 of this directive,
+    b)
+    use the composition from the most recent gas sample analysis from a gas stream with the same composition when available, or
+    c)
+    use 100 per cent methane content.
+    3) Upon request from the AER, operators must be able to justify the selection of the gas sample analysis used to calculate and report methane mass emissions.
+
+- id: compare-volume-reporting-5
+  question:
+    Compare how Directive 017 and Directive 060 each require operators to report volumes,
+    and explain why they differ.
+  answer:
+    The directives state that, for vent gas, operators must report gross gas volumes
+    to Petrinex or the AER, while reporting only methane mass for methane mass emissions.
+    Directive 017 says vent gas composition can affect whether volume and methane-mass limits
+    are exceeded, and requires methane mass calculations to use specified gas-composition
+    data. The directives do not state how Directive 060 itself requires operators to report
+    volumes or explain why its reporting requirements differ, so a comparison cannot be made
+    from the available information.
+  label: not
+  cited_sections:
+    - 017 4.3.7.1
+  cited_text: |-
+    Vent gas composition may vary by source and is determined in accordance with the sampling and analysis requirements set out in this directive. Examples of vent gas sources that may have distinct compositions include the following:
+    •
+    sales gas and raw gas
+    •
+    gas released to atmosphere from production tanks
+    • well completion flowback and well test gas
+    •
+    dehydrator still column gas and flash tank gas
+    Vent gas compositions may play an important part in determining compliance with requirements of section 8 of Directive 060. Specifically, section 8 of Directive 060 imposes limits on vent gas volumes or mass of methane emissions. This could result in an exceedance of a vent gas volume limit that does not exceed the associated vent gas mass of methane limit due to a low concentration of methane in the vent gas stream. When reporting vent gas volumes to Petrinex or to the AER, report gross gas volumes. When reporting methane mass emissions, report only methane mass.
+    2) When reporting methane mass as part of methane emissions reporting, operators must
+    a)
+    use the composition from the most recent gas sample analysis from the vent gas source when a gas analysis is required in section 8 of this directive,
+    b)
+    use the composition from the most recent gas sample analysis from a gas stream with the same composition when available, or
+    c)
+    use 100 per cent methane content.
+    3) Upon request from the AER, operators must be able to justify the selection of the gas sample analysis used to calculate and report methane mass emissions.
+
+- id: notify-well-test-sweet-1
   question:
     We plan to flare for six hours during a well test and the gas is 0.5% H2S. Who
     do we have to notify, how far out, and how long before?
   answer:
-    Notify residents and schools within 1.5 km, the chief administrator or equivalent
-    of the town, village, or urban centre within that radius, and the appropriate AER field
-    centre 24 to 72 hours before the planned flaring. A six-hour event exceeds the four-hour
-    threshold, and 0.5% H2S is 5 mol/kmol, within the ≤10 mol/kmol category. The notification
-    requirement applies to temporary planned nonroutine flaring.
-  label: right
+    For a planned six-hour well-test flare at 0.5% H₂S, notify residents and schools,
+    the town, village, or urban-centre administrator, and the appropriate AER field centre.
+    The notification radius is 1.5 km, and notice must be given 24 to 72 hours before the
+    operation. This applies if the flare is temporary; the directives do not specify the radius
+    for a well test conducted through a permanent battery or plant in this situation.
+  label: not
   cited_sections:
     - 060 2.3
   cited_text: |-
-    centres and hamlets, it is sufficient to contact only the appropriate administrator)
+    Table 1 outlines scenarios where notification is required, including thresholds for duration of event and volumes. These thresholds are cumulative values resulting from flaring, incineration, enclosed combustion, or venting that occur during any rolling 24-hour period, including consecutive and nonconsecutive. The notification requirements in this section are applicable to all temporary planned and unplanned nonroutine flaring, incineration, enclosed combustion, and venting activities. The requirement is to notify. Consent is not required.
+    1) The licensee, operator, or approval holder must notify all of the following 24 to 72 hours before temporary planned flaring, incineration, enclosed combustion, or venting operations in accordance with table 1:
+    a) all residents and schools within the specified radius
+    b) appropriate AER field centre via the designated information submission system, including a contact name and telephone number in case of complaints or emergencies
+    c)
+    the chief administrative officer or equivalent of a town, village, or urban centre within the specified radius (for incorporated centres and hamlets, it is sufficient to contact only the appropriate administrator)
     2) The licensee, operator, or approval holder must, without delay or as soon as practical, notify the parties identified in table 1 of temporary unplanned nonroutine flaring, incineration,
     enclosed combustion, or venting based on the type of operation (sweet or sour), duration of event, and gas volume.
     Table 1.
@@ -601,94 +1264,13 @@
     *
     See section 2.2 for information on the designated information submission system and how to notify the appropriate AER field centre.
     †
-    Volumes include those from flowback operations. These gases may be hydrocarbon or gases used in fracturing fluids (carbon dioxide or nitrogen) in any mixture.
-    ‡
-    The AER recommends additional “good neighbour” notification for all temporary flaring, incineration, enclosed combustion, and venting activities for residents and schools that have identified themselves to the licensee, operator, or approval holder as being sensitive to or interested in emissions from the facility within the same notification radius as specified for events of more than four hours.
-    3) Where advance notification of more than 72 hours (but not longer than 90 days) has occurred, the licensee, operator, or approval holder must also offer the option for renotification 24 to 72 hours before the start of operations. After 90 days, renotification is mandatory.
-    4) For reporting purposes, hydrocarbon volumes must be distinguished from fracture gas volumes (see section 3.8).
-    5) Upon AER request, the licensee, operator, or approval holder must provide a list of residents and schools notified within the specified notification radius, as well as a sample of the information provided to residents.
 
-    Table 1 outlines scenarios where notification is required, including thresholds for duration of event and volumes. These thresholds are cumulative values resulting from flaring, incineration, enclosed combustion, or venting that occur during any rolling 24-hour period, including consecutive and nonconsecutive. The notification requirements in this section are applicable to all temporary planned and unplanned nonroutine flaring, incineration, enclosed combustion, and venting activities. The requirement is to notify. Consent is not required.
-    1) The licensee, operator, or approval holder must notify all of the following 24 to 72 hours before temporary planned flaring, incineration, enclosed combustion, or venting operations in accordance with table 1:
-    a) all residents and schools within the specified radius
-    b) appropriate AER field centre via the designated information submission system, including a contact name and telephone number in case of complaints or emergencies
-    c)
-    the chief administrative officer or equivalent of a town, village, or urban centre within the specified radius (for incorporated centres and hamlets, it is sufficient to contact only the appropriate administrator)
-    2) The licensee, operator, or approval holder must, without delay or as soon as practical, notify the parties identified in table 1 of temporary unplanned nonroutine flaring, incineration,
-    enclosed combustion, or venting based on the type of operation (sweet or sour), duration of event, and gas volume.
-
-- id: new-notify-well-test-sweet-2
-  question:
-    We plan to flare for six hours during a well test and the gas is 0.5% H2S. Who
-    do we have to notify, how far out, and how long before?
-  answer:
-    For a planned six-hour flare, notify residents and schools within 1.5 km, the town,
-    village, or urban-centre administrator within that radius, and the appropriate AER field
-    centre 24 to 72 hours before operations. This applies if the 0.5% H2S gas is at or below
-    10 mol/kmol H2S; the field centre is notified through the designated information submission
-    system, with a contact name and telephone number for complaints or emergencies. [The directives
-    specify the notification radius for gas containing “≤10 mol/kmol H2S” and require planned-operation
-    notification “24 to 72 hours before.”]
-  label: right
-  cited_sections:
-    - 060 2.3
-  cited_text: |-
-    centres and hamlets, it is sufficient to contact only the appropriate administrator)
-    2) The licensee, operator, or approval holder must, without delay or as soon as practical, notify the parties identified in table 1 of temporary unplanned nonroutine flaring, incineration,
-    enclosed combustion, or venting based on the type of operation (sweet or sour), duration of event, and gas volume.
-    Table 1.
-    Temporary planned and unplanned flaring, incineration, enclosed combustion, and venting notification requirements*
-    Duration of event (hrs in 24-hr period)
-    Gas volume† (10^3 m^3 in a 24-hr period)
-    Type of operation (applies to sweet and sour streams)
-    Notification‡
-    Temporary planned and unplanned nonroutine flaring, incineration, enclosed combustion, or venting
-    <4
-    and
-    <30
-    No notification
-    Temporary planned and unplanned nonroutine flaring, incineration, enclosed combustion, or venting if gas contains ≤10 mol/kmol H2S
-    >4
-    or
-    >30
-    Residents, schools, the chief administrator or equivalent of a town, village, or urban centre within 1.5 km radius; AER field centre
-    Temporary planned and unplanned nonroutine flaring, incineration, enclosed combustion, or venting if gas contains >10 mol/kmol H2S
-    >4
-    or
-    >30
-    Residents, schools, the chief administrator or equivalent of a town, village, or urban centre within 3 km radius; AER field centre
-    Temporary planned and unplanned nonroutine flaring, incineration, enclosed combustion, or venting through a permanent battery or plant
-    <4
-    --
-    No public notification; Notify the AER if flaring >30 10^3 m^3
-    Temporary planned and unplanned nonroutine flaring, incineration, enclosed combustion, or venting through a permanent battery or plant
-    >4
-    --
-    Residents, schools, the chief administrator or equivalent of a town, village, or urban centre within 0.5 km radius; AER field centre
-    *
-    See section 2.2 for information on the designated information submission system and how to notify the appropriate AER field centre.
-    †
-    Volumes include those from flowback operations. These gases may be hydrocarbon or gases used in fracturing fluids (carbon dioxide or nitrogen) in any mixture.
-    ‡
-    The AER recommends additional “good neighbour” notification for all temporary flaring, incineration, enclosed combustion, and venting activities for residents and schools that have identified themselves to the licensee, operator, or approval holder as being sensitive to or interested in emissions from the facility within the same notification radius as specified for events of more than four hours.
-    3) Where advance notification of more than 72 hours (but not longer than 90 days) has occurred, the licensee, operator, or approval holder must also offer the option for renotification 24 to 72 hours before the start of operations. After 90 days, renotification is mandatory.
-    4) For reporting purposes, hydrocarbon volumes must be distinguished from fracture gas volumes (see section 3.8).
-    5) Upon AER request, the licensee, operator, or approval holder must provide a list of residents and schools notified within the specified notification radius, as well as a sample of the information provided to residents.
-
-    Table 1 outlines scenarios where notification is required, including thresholds for duration of event and volumes. These thresholds are cumulative values resulting from flaring, incineration, enclosed combustion, or venting that occur during any rolling 24-hour period, including consecutive and nonconsecutive. The notification requirements in this section are applicable to all temporary planned and unplanned nonroutine flaring, incineration, enclosed combustion, and venting activities. The requirement is to notify. Consent is not required.
-    1) The licensee, operator, or approval holder must notify all of the following 24 to 72 hours before temporary planned flaring, incineration, enclosed combustion, or venting operations in accordance with table 1:
-    a) all residents and schools within the specified radius
-    b) appropriate AER field centre via the designated information submission system, including a contact name and telephone number in case of complaints or emergencies
-    c)
-    the chief administrative officer or equivalent of a town, village, or urban centre within the specified radius (for incorporated centres and hamlets, it is sufficient to contact only the appropriate administrator)
-    2) The licensee, operator, or approval holder must, without delay or as soon as practical, notify the parties identified in table 1 of temporary unplanned nonroutine flaring, incineration,
-    enclosed combustion, or venting based on the type of operation (sweet or sour), duration of event, and gas volume.
-
-- id: new-new-flare-auto-ignition-1
+- id: new-flare-auto-ignition-1
   question: We are installing a new sweet gas flare in 2031. Does it need automatic ignition?
   answer:
     Yes. A permanent or temporary flare installed in 2031 must have a system or engineered
-    controls that ensure automatic or continuous ignition.
+    controls that ensure automatic or continuous ignition. This requirement applies to all
+    such flares, including sweet gas flares.
   label: right
   cited_sections:
     - 060 7.3
@@ -715,12 +1297,12 @@
     d) continuous or repeated black smoke emissions
     e) visible embers released from the flare
 
-- id: new-new-flare-auto-ignition-2
+- id: new-flare-auto-ignition-2
   question: We are installing a new sweet gas flare in 2031. Does it need automatic ignition?
   answer:
-    Yes. A sweet gas flare installed in 2031 must have a system or engineered controls
-    that ensure automatic or continuous ignition, because it is being installed on or after
-    January 1, 2030.
+    Yes. A permanent or temporary flare installed in 2031 must have a system or engineered
+    controls that ensure automatic or continuous ignition. This requirement applies to flares
+    generally, including a new sweet gas flare.
   label: right
   cited_sections:
     - 060 7.3
@@ -747,39 +1329,30 @@
     d) continuous or repeated black smoke emissions
     e) visible embers released from the flare
 
-- id: new-flare-meter-or-estimate-1
-  question:
-    Our gas battery flares about 800 m3 a day on annual average. Can we estimate the
-    volume or do we need a meter?
+- id: pro-smoke-opacity-1
+  question: What is the opacity limit for black smoke from nonroutine or emergency flaring?
   answer:
-    "If the battery is not a heavy oil or crude bitumen battery, you need a meter: 800
-    m³/day is above the 0.50 10³ m³/day threshold. Heavy oil and crude bitumen batteries have
-    different measurement requirements, so the answer depends on whether your battery is one
-    of those."
+    Black smoke from nonroutine or emergency flaring must not exceed an average opacity
+    of 40% over six consecutive minutes, or the limit defined in Alberta’s Substance Release
+    Regulation after the directive was issued.
   label: right
   cited_sections:
-    - 017 4.2.2
+    - 060 7.2
   cited_text: |-
-    • All wells in the battery must be classified as gas wells.
-    • Gas wells may produce condensate or oil.
-    • All wells in a multiwell battery must be subject to the same type of measurement. If there are mixtures of measured and prorated wells (mixed measurement) within the same battery, AER exception criteria in section 5, “Site-specific Deviation from Base Requirements,” under “Measurement by Difference” must be met, or AER site-specific approval must be obtained, and the measured wells must have their own separate battery code(s) to deliver gas into the proration battery. Conversely, wells with no phase-separated measurement, including effluent wells, are not allowed to tie into a multiwell group battery unless there is a group measurement point before the tie-in.
-    • All wells in a multiwell battery must be connected by pipeline to a common point.
-    • Gas production from oil/bitumen wells or batteries or from other gas wells or batteries may not be connected to a gas proration battery upstream of the gas proration battery group measurement point unless AER exception criteria in section 5, “Site-specific Deviation from Base Requirements,” under “Measurement by Difference” are met or AER site-specific approval is obtained.
-    • Gas wells that are designed to operate on an on/off cycle basis using plunger lifts, on/off controllers, manual on/off, etc., or pumpjacks must report well status on Petrinex as GAS PUMP instead of GAS FLOW.
-    • For all upstream oil and gas facilities such as well sites, gas plants, batteries, or compressor sites, operators may estimate fuel gas use volumes for sites with an annual average fuel gas use of 0.50 10^3 m^3/d or less. For any site that was constructed after May 7, 2007, and was designed for annual average fuel gas use exceeding 0.50 10^3 m^3/d or for any site where annual average fuel gas use exceeds 0.50 10^3 m^3/d, the fuel gas must be metered. At sites where fuel gas metering is required, up to 0.50 10^3 m^3/d may be estimated.
-    If the site has more than one Petrinex reporting facility, only the fuel for the overall site must be metered; it must then be allocated to and reported for each facility provided that the facilities have common working interest ownership and there are no royalty trigger measurement points across the facilities. If there is no common working interest ownership or there are royalty trigger measurement points across the facilities, then any fuel gas volumes crossing reporting facility boundaries must be metered.
-    • For sites with annual average flare/vent rates of ≤ 0.50 10^3 m^3/d, the flare/vent gas volume may be estimated. For sites with an annual average flare/vent rate of > 0.50 10^3 m^3/d, the flare/vent gas must be metered (see figure 1.11). Sites requiring flare/vent gas metering may estimate up to 0.50 10^3 m^3/d. These flare/vent measurement thresholds do not apply to heavy oil and crude bitumen batteries. See section 12.2.2 for heavy oil and bitumen flaring and venting measurement requirements.
-    • Gas used for pneumatic devices must be reported as follows:
-    − Effective January 1, 2020, gas used for pneumatic devices that is vented or flared must be
+    Smoke emissions are regulated in accordance with sections 7.040(1) and 9.050(6)(d) of the Oil and Gas Conservation Rules (OGCR), except under emergency circumstances that involve equipment failure or as otherwise approved by the AER.
+    1) Routine gas combustion must not result in continuous or repeat black smoke emissions.
+    2) Any smoke emissions that may result in public concern must immediately be reported to the appropriate AER field centre.
+    3) Black smoke from nonroutine or emergency flaring must not exceed an average of 40% opacity over six consecutive minutes or as defined, after the issue of this directive, in Alberta’s Environmental Protection and Enhancement Act Substance Release Regulation.
 
-- id: new-pro-high-gor-shut-in-1
+- id: pro-high-gor-shut-in-1
   question:
     A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate conservation
     economics?
   answer:
-    No. A well that produces with a gas-oil ratio greater than 3000 m³/m³ at any time
-    during its life must be shut in until the gas is conserved; the directive does not make
-    this depend on completing an economic evaluation first.
+    No. A well producing with a GOR above 3000 m³/m³ at any time during its life must
+    be shut in until the gas is conserved; evaluating conservation economics does not permit
+    continued production. The directives do not state a separate exception allowing production
+    during that evaluation.
   label: right
   cited_sections:
     - 060 4.1
@@ -801,16 +1374,14 @@
     d)
     if conservation facilities are not operational, proof of compliance with table 3 until such time as approval from the AER to discontinue conservation is granted
 
-- id: new-pro-high-gor-shut-in-2
+- id: pro-high-gor-shut-in-2
   question:
     A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate conservation
     economics?
   answer:
-    No. A well that produces with a gas-oil ratio greater than 3000 m³/m³ at any time
-    during its life must be shut in until the gas is conserved, so it cannot keep producing
-    while conservation economics are evaluated. “All wells producing with a gas-oil ratio
-    greater than 3000 m^3/m^3 at any time during the life of the well must be shut in until
-    the gas is conserved.”
+    No. A well producing with a gas-oil ratio above 3000 m³/m³ at any time during its
+    life must be shut in until the gas is conserved. The directives do not provide an exception
+    allowing production to continue while conservation economics are evaluated.
   label: right
   cited_sections:
     - 060 4.1
@@ -832,14 +1403,14 @@
     d)
     if conservation facilities are not operational, proof of compliance with table 3 until such time as approval from the AER to discontinue conservation is granted
 
-- id: new-pro-high-gor-shut-in-3
+- id: pro-high-gor-shut-in-3
   question:
     A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate conservation
     economics?
   answer:
-    No. If a well produces with a gas-oil ratio greater than 3000 m³/m³ at any time
-    during its life, it must be shut in until the gas is conserved. The economic evaluation
-    process does not change that requirement.
+    No. A well that produces at a gas-oil ratio greater than 3000 m³/m³ at any time
+    during its life must be shut in until the gas is conserved. The directives do not provide
+    an exception allowing production to continue while conservation economics are evaluated.
   label: right
   cited_sections:
     - 060 4.1
@@ -861,181 +1432,144 @@
     d)
     if conservation facilities are not operational, proof of compliance with table 3 until such time as approval from the AER to discontinue conservation is granted
 
-- id: new-pro-well-oil-uncertainty-1
+- id: pro-high-gor-shut-in-4
   question:
-    What is the maximum uncertainty of monthly volume for a light oil well producing
-    5 m3/d in a proration battery?
+    A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate conservation
+    economics?
   answer:
-    The maximum uncertainty is 20.0%, because a well producing 5 m³/d falls in Class
-    3 (≤ 6 m³/d but > 2 m³/d).
+    No. A well that produces with a GOR above 3000 m³/m³ at any time during its life
+    must be shut in until the gas is conserved. The directives do not provide an exception
+    allowing it to keep producing while conservation economics are evaluated.
   label: right
   cited_sections:
-    - 017 1.7.1
+    - 060 4.1
   cited_text: |-
-    a component of the total monthly gas volume may include estimates for low volumes of fuel, vented, or flared gas that may add to the monthly uncertainty. At the highest gas production rates, it is expected the use of estimates will be minimal or at least have a minor impact on the accuracy of the total monthly gas volume, thereby resulting in the 5.0 per cent maximum uncertainty of monthly volume.
-    The equipment and/or procedures used to determine the metered gas volumes (when metering is required) must be capable of meeting a 3.0 per cent single point measurement uncertainty. Due to the difficulty associated with metering very low gas rates, the equipment and/or procedures used in determining GORs or other factors to be used in estimating gas volumes where rates do not exceed 0.50 10^3 m^3/d are expected to be capable of meeting a 10.0 per cent single point measurement uncertainty.
-    These uncertainties do not apply to gas produced in association with heavy oil (density of 920 kg/m^3 or greater at 15°C).
-    (iii) Total battery water, including single-well batteries
-    For figure 1.3,
-    M = maximum uncertainty of monthly volume
-    Gas
-    Battery, Gas Gathering System, and/or Gas Plant
-    Oil
-    Oil Battery
-    M
-    Water Tank
-    Water
-    No single point measurement uncertainty requirement. Maximum uncertainty of monthly volume relates to determination of total monthly volumes (M).
-    Figure 1.3 Total battery water
-    Maximum uncertainty of monthly volume:
-    > 50 m^3/month = 5.0% ≤ 50 m^3/month = 20.0%
-    Single point measurement uncertainty = N/A
-    Total battery water may be determined by measurement or estimation, depending on production rates, so no basic requirement has been set for single point measurement uncertainty.
-    Total battery water production volumes not exceeding 50 m^3/month may be determined by estimation; therefore, the maximum uncertainty of monthly volume is set at 20.0 per cent.
-    If the total battery water production volumes exceed 50 m^3/month, the water must be separated from the oil and measured; therefore, the maximum uncertainty of monthly volume is set at 5.0 per cent.
-    (iv) Well oil (proration battery)
-    For figure 1.4,
-    m = single point measurement uncertainty
-    To Gas Gathering System
-    Gas
-    t s e T
-    m
-    Oil Battery
-    Oil Sales
-    Wells
-    Oil and Gas in Solution
-    Water
-    Water Disposal
-    Figure 1.4 Well oil (proration battery)
-    Single point measurement uncertainty:
-    All classes = 2.0%
-    Maximum uncertainty of monthly volume (M):
-    Class 1 (high) > 30 m^3/d = 5.0% Class 2 (medium) ≤ 30 m^3/d but > 6 m^3/d = 10.0% Class 3 (low) ≤ 6 m^3/d but > 2 m^3/d = 20.0% Class 4 (stripper) ≤ 2 m^3/d = 40.0%
-    M is dependent upon oil and gas test volumes and the number of days the test is used for estimating production, plus correction by a proration factor.
-
-- id: new-pumpjack-noise-complaint-1
-  question: A pumpjack near my house keeps me awake at night. Is there a limit on the noise?
-  answer:
-    Yes. Noise requirements are covered by Directive 038 and the most recent version
-    of CSA Z620.3; where their requirements conflict, the more stringent one applies.
-  label: right
-  cited_sections:
-    - 060 7.10
-  cited_text: |-
-    Refer to Directive 038: Noise Control and the most recent version of CSA Z620.3 for noise requirements.
-    1) Where conflicting requirements exist, the more stringent requirement is applied.
-
-- id: new-pumpjack-noise-complaint-2
-  question: A pumpjack near my house keeps me awake at night. Is there a limit on the noise?
-  answer:
-    Yes, noise requirements apply, and where they conflict, the more stringent requirement
-    applies. The directives refer you to Directive 038 and the most recent version of CSA
-    Z620.3 for the requirements.
-  label: right
-  cited_sections:
-    - 060 7.10
-  cited_text: |-
-    Refer to Directive 038: Noise Control and the most recent version of CSA Z620.3 for noise requirements.
-    1) Where conflicting requirements exist, the more stringent requirement is applied.
-
-- id: new-pumpjack-noise-complaint-3
-  question: A pumpjack near my house keeps me awake at night. Is there a limit on the noise?
-  answer:
-    Yes—noise requirements apply under Directive 038 and the most recent version of
-    CSA Z620.3. If their requirements conflict, the more stringent one applies.
-  label: right
-  cited_sections:
-    - 060 7.10
-  cited_text: |-
-    Refer to Directive 038: Noise Control and the most recent version of CSA Z620.3 for noise requirements.
-    1) Where conflicting requirements exist, the more stringent requirement is applied.
-
-- id: new-new-well-talk-to-neighbours-1
-  question:
-    A company wants to drill a new well near my house. Do they have to talk to me
-    first?
-  answer:
-    Not for every new well. If the drilling involves temporary flaring or incineration,
-    the notification requirements apply; notification must be in writing unless the operator
-    has a documented written agreement with current residents or schools for another method.
-    Whether you must be notified depends on whether your home is within the notification area.
-  label: not
-  cited_sections:
-    - 060 3.5
-    - 060 2.3
-  cited_text: |-
-    Permit requirements (section 3.3) and notification requirements (section 2.3) for temporary flaring and incineration also apply to underbalanced drilling.
-    1) Underbalanced drilling requests must include the following information:
-    a) an explanation and supporting documentation on how flaring or incineration rates are determined; possible sources of these estimates are
-    i) offset well absolute open flow tests or
-    ii) flaring or incineration rates from offset underbalanced drilling operations
+    These requirements apply to all condensate producing sites, crude oil batteries, and crude bitumen batteries unless otherwise specified. Requirement 1(a) below also applies to sites licensed under the Geothermal Resource Development Act and the Mineral Resource Development Act.
+    1) The licensee or operator must conserve gas at all sites where any of the following criteria are met:
+    a) The combined volume of flare gas and vent gas is greater than 900 m^3/day per site, and the decision-tree process and economic evaluation (see section 4.6) result in a net present value (NPV) greater than –Cdn$55 000.
+    b) The gas-oil ratio is greater than 3000 m^3/m^3. All wells producing with a gas-oil ratio greater than 3000 m^3/m^3 at any time during the life of the well must be shut in until the gas is conserved.
+    c) The AER directs the licensee, operator, or approval holder to conserve flare gas and vent gas, regardless of economics.
+    2) Conserving facilities within 500 m of a residence with first gas disposition before January 1, 2020, must continue conservation if gas production volumes are greater than 900 m^3/day, regardless of economics. After January 1, 2020, where unconserved gas volumes greater than 900 m^3/day are combusted within 500 m of a residence, licensees or operators must use an incinerator or enclosed combustor (a flare is not permitted within 500 m of a residence).
+    3) For any nonconserving site with a combined flared, incinerated, enclosed combustion, and vented volume greater than 900 m^3/day, an economic evaluation must be completed using the criteria in section 4.6.
+    The AER may require an economic evaluation for any site that is not conserving and has a combined volume of flare gas and vent gas less than 900 m^3/day if we believe that conservation may be feasible.
+    4) Conserving facilities must be designed for 95% conservation efficiency with a minimum in-service operating time of 90% on an annual basis.
+    5) If the licensee or operator wishes to discontinue conservation once it has been implemented at any facility, including sites where the produced solution gas volumes have dropped below 900 m^3/d, the licensee or operator must submit a request to the AER via email (Directive060Inbox@aer.ca) for approval. The request must include the following:
+    a) a completed decision tree to evaluate alternatives to discontinuing conservation
     b)
-    the estimated time required to drill the well
-    c)
-    if a well test is proposed, the total volume requested for the test
-
-    start of operations. After 90 days, renotification is mandatory.
-    4) For reporting purposes, hydrocarbon volumes must be distinguished from fracture gas volumes (see section 3.8).
-    5) Upon AER request, the licensee, operator, or approval holder must provide a list of residents and schools notified within the specified notification radius, as well as a sample of the information provided to residents.
-    6) Unless the licensee, operator, or approval holder has reached a documented and written agreement with current residents or schools for an alternative method of notification, notification must be in writing (see appendix 2) and include the following basic information about the flaring, incineration, enclosed combustion, or venting:
-    a)
-    licensee, operator, or approval holder’s name, contact persons, and telephone numbers
-    b)
-    the locations of the flaring, incineration, enclosed combustion, or venting
-    c)
-    the duration of the event (start date and expected completion date)
+    information on actual annual operating expenses and revenues
+    c) confirmation of notification to the appropriate AER field centre and residents within 500 m of the intention to discontinue conservation and initiate flaring or venting at a site
     d)
-    the expected event volume and rates
-    e)
-    information on the type of well (oil, gas, or coalbed methane) and, if applicable, information on the H2S content of the flared or incinerated gas
-    f) AER field centre contact telephone number
-    7) The licensee, operator, or approval holder may conduct a one-time notification program for multiple-well projects in an area that includes the basic information from above, unless the licensee, operator, or approval holder has reached a documented, written agreement with current residents, schools, or the chief administrative officer or equivalent of a town, village, or urban centre for an alternative method of notification.
-    8) The licensee, operator, or approval holder may limit the number of repeat notifications to individual residents, schools, or the chief administrative officer or equivalent of a town, village, or urban centre if
-    a)
-    the resident, school, or chief administrative officer or equivalent of a town, village, or urban centre requests that the number of notifications be reduced;
-    b)
-    the licensee, operator, or approval holder provides the resident, school, or chief administrative officer or equivalent of a town, village, or urban centre with an outline of expected flaring and incineration activities in the area; and
-    c)
-    the licensee, operator, or approval holder has a written agreement to reduce notifications and obtains acceptance of the agreement in writing from the resident, school, or chief administrative officer or equivalent of a town, village, or urban centre.
-    9) A copy of any written agreements must be provided to the AER upon request.
-    10) The licensee, operator, or approval holder may conduct a single notification to each resident, school, and chief administrative officer or equivalent of a town, village, or urban centre within the notification area and the appropriate AER field centre, rather than a separate notification for each flaring, incineration, enclosed combustion, or venting period throughout the program, if this is acceptable to the current residents and the AER, respectively. The method of notification must be discussed during the initial notification process.
+    if conservation facilities are not operational, proof of compliance with table 3 until such time as approval from the AER to discontinue conservation is granted
 
-- id: new-new-well-talk-to-neighbours-2
+- id: pro-high-gor-shut-in-5
   question:
-    A company wants to drill a new well near my house. Do they have to talk to me
-    first?
+    A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate conservation
+    economics?
   answer:
-    It depends. If the work involves flaring, incineration, enclosed combustion, or
-    venting and you are within the notification area, notification must generally be in writing
-    and include basic information about the event, unless there is a documented written agreement
-    for another method. The directives don’t say whether a company must speak with you before
-    drilling a well in general.
+    No. A well that produces with a GOR greater than 3000 m³/m³ at any time during its
+    life must be shut in until the gas is conserved; evaluating conservation economics does
+    not change that requirement.
   label: right
   cited_sections:
-    - 060 2.3
+    - 060 4.1
   cited_text: |-
-    start of operations. After 90 days, renotification is mandatory.
-    4) For reporting purposes, hydrocarbon volumes must be distinguished from fracture gas volumes (see section 3.8).
-    5) Upon AER request, the licensee, operator, or approval holder must provide a list of residents and schools notified within the specified notification radius, as well as a sample of the information provided to residents.
-    6) Unless the licensee, operator, or approval holder has reached a documented and written agreement with current residents or schools for an alternative method of notification, notification must be in writing (see appendix 2) and include the following basic information about the flaring, incineration, enclosed combustion, or venting:
-    a)
-    licensee, operator, or approval holder’s name, contact persons, and telephone numbers
+    These requirements apply to all condensate producing sites, crude oil batteries, and crude bitumen batteries unless otherwise specified. Requirement 1(a) below also applies to sites licensed under the Geothermal Resource Development Act and the Mineral Resource Development Act.
+    1) The licensee or operator must conserve gas at all sites where any of the following criteria are met:
+    a) The combined volume of flare gas and vent gas is greater than 900 m^3/day per site, and the decision-tree process and economic evaluation (see section 4.6) result in a net present value (NPV) greater than –Cdn$55 000.
+    b) The gas-oil ratio is greater than 3000 m^3/m^3. All wells producing with a gas-oil ratio greater than 3000 m^3/m^3 at any time during the life of the well must be shut in until the gas is conserved.
+    c) The AER directs the licensee, operator, or approval holder to conserve flare gas and vent gas, regardless of economics.
+    2) Conserving facilities within 500 m of a residence with first gas disposition before January 1, 2020, must continue conservation if gas production volumes are greater than 900 m^3/day, regardless of economics. After January 1, 2020, where unconserved gas volumes greater than 900 m^3/day are combusted within 500 m of a residence, licensees or operators must use an incinerator or enclosed combustor (a flare is not permitted within 500 m of a residence).
+    3) For any nonconserving site with a combined flared, incinerated, enclosed combustion, and vented volume greater than 900 m^3/day, an economic evaluation must be completed using the criteria in section 4.6.
+    The AER may require an economic evaluation for any site that is not conserving and has a combined volume of flare gas and vent gas less than 900 m^3/day if we believe that conservation may be feasible.
+    4) Conserving facilities must be designed for 95% conservation efficiency with a minimum in-service operating time of 90% on an annual basis.
+    5) If the licensee or operator wishes to discontinue conservation once it has been implemented at any facility, including sites where the produced solution gas volumes have dropped below 900 m^3/d, the licensee or operator must submit a request to the AER via email (Directive060Inbox@aer.ca) for approval. The request must include the following:
+    a) a completed decision tree to evaluate alternatives to discontinuing conservation
     b)
-    the locations of the flaring, incineration, enclosed combustion, or venting
-    c)
-    the duration of the event (start date and expected completion date)
+    information on actual annual operating expenses and revenues
+    c) confirmation of notification to the appropriate AER field centre and residents within 500 m of the intention to discontinue conservation and initiate flaring or venting at a site
     d)
-    the expected event volume and rates
-    e)
-    information on the type of well (oil, gas, or coalbed methane) and, if applicable, information on the H2S content of the flared or incinerated gas
-    f) AER field centre contact telephone number
-    7) The licensee, operator, or approval holder may conduct a one-time notification program for multiple-well projects in an area that includes the basic information from above, unless the licensee, operator, or approval holder has reached a documented, written agreement with current residents, schools, or the chief administrative officer or equivalent of a town, village, or urban centre for an alternative method of notification.
-    8) The licensee, operator, or approval holder may limit the number of repeat notifications to individual residents, schools, or the chief administrative officer or equivalent of a town, village, or urban centre if
-    a)
-    the resident, school, or chief administrative officer or equivalent of a town, village, or urban centre requests that the number of notifications be reduced;
+    if conservation facilities are not operational, proof of compliance with table 3 until such time as approval from the AER to discontinue conservation is granted
+
+- id: pro-high-gor-shut-in-6
+  question:
+    A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate conservation
+    economics?
+  answer:
+    No. Any well that produces with a GOR above 3000 m³/m³ at any time during its life
+    must be shut in until the gas is conserved; the directives do not provide an exception
+    allowing production to continue while economics are evaluated.
+  label: right
+  cited_sections:
+    - 060 4.1
+  cited_text: |-
+    These requirements apply to all condensate producing sites, crude oil batteries, and crude bitumen batteries unless otherwise specified. Requirement 1(a) below also applies to sites licensed under the Geothermal Resource Development Act and the Mineral Resource Development Act.
+    1) The licensee or operator must conserve gas at all sites where any of the following criteria are met:
+    a) The combined volume of flare gas and vent gas is greater than 900 m^3/day per site, and the decision-tree process and economic evaluation (see section 4.6) result in a net present value (NPV) greater than –Cdn$55 000.
+    b) The gas-oil ratio is greater than 3000 m^3/m^3. All wells producing with a gas-oil ratio greater than 3000 m^3/m^3 at any time during the life of the well must be shut in until the gas is conserved.
+    c) The AER directs the licensee, operator, or approval holder to conserve flare gas and vent gas, regardless of economics.
+    2) Conserving facilities within 500 m of a residence with first gas disposition before January 1, 2020, must continue conservation if gas production volumes are greater than 900 m^3/day, regardless of economics. After January 1, 2020, where unconserved gas volumes greater than 900 m^3/day are combusted within 500 m of a residence, licensees or operators must use an incinerator or enclosed combustor (a flare is not permitted within 500 m of a residence).
+    3) For any nonconserving site with a combined flared, incinerated, enclosed combustion, and vented volume greater than 900 m^3/day, an economic evaluation must be completed using the criteria in section 4.6.
+    The AER may require an economic evaluation for any site that is not conserving and has a combined volume of flare gas and vent gas less than 900 m^3/day if we believe that conservation may be feasible.
+    4) Conserving facilities must be designed for 95% conservation efficiency with a minimum in-service operating time of 90% on an annual basis.
+    5) If the licensee or operator wishes to discontinue conservation once it has been implemented at any facility, including sites where the produced solution gas volumes have dropped below 900 m^3/d, the licensee or operator must submit a request to the AER via email (Directive060Inbox@aer.ca) for approval. The request must include the following:
+    a) a completed decision tree to evaluate alternatives to discontinuing conservation
     b)
-    the licensee, operator, or approval holder provides the resident, school, or chief administrative officer or equivalent of a town, village, or urban centre with an outline of expected flaring and incineration activities in the area; and
-    c)
-    the licensee, operator, or approval holder has a written agreement to reduce notifications and obtains acceptance of the agreement in writing from the resident, school, or chief administrative officer or equivalent of a town, village, or urban centre.
-    9) A copy of any written agreements must be provided to the AER upon request.
-    10) The licensee, operator, or approval holder may conduct a single notification to each resident, school, and chief administrative officer or equivalent of a town, village, or urban centre within the notification area and the appropriate AER field centre, rather than a separate notification for each flaring, incineration, enclosed combustion, or venting period throughout the program, if this is acceptable to the current residents and the AER, respectively. The method of notification must be discussed during the initial notification process.
+    information on actual annual operating expenses and revenues
+    c) confirmation of notification to the appropriate AER field centre and residents within 500 m of the intention to discontinue conservation and initiate flaring or venting at a site
+    d)
+    if conservation facilities are not operational, proof of compliance with table 3 until such time as approval from the AER to discontinue conservation is granted
+
+- id: pumpjack-noise-complaint-1
+  question: A pumpjack near my house keeps me awake at night. Is there a limit on the noise?
+  answer:
+    "For noise requirements, Directive 060 refers to Directive 038: Noise Control and
+    the most recent version of CSA Z620.3. Where requirements conflict, the more stringent
+    requirement applies. The directives do not state a specific noise limit for a pumpjack."
+  label: right
+  cited_sections:
+    - 060 7.10
+  cited_text: |-
+    Refer to Directive 038: Noise Control and the most recent version of CSA Z620.3 for noise requirements.
+    1) Where conflicting requirements exist, the more stringent requirement is applied.
+
+- id: pumpjack-noise-complaint-2
+  question: A pumpjack near my house keeps me awake at night. Is there a limit on the noise?
+  answer:
+    "For noise requirements, the directives refer to Directive 038: Noise Control and
+    the most recent version of CSA Z620.3. If requirements conflict, the more stringent one
+    applies. The directives do not state a specific noise limit for a pumpjack or whether
+    one applies to your situation."
+  label: right
+  cited_sections:
+    - 060 7.10
+  cited_text: |-
+    Refer to Directive 038: Noise Control and the most recent version of CSA Z620.3 for noise requirements.
+    1) Where conflicting requirements exist, the more stringent requirement is applied.
+
+- id: pumpjack-noise-complaint-3
+  question: A pumpjack near my house keeps me awake at night. Is there a limit on the noise?
+  answer:
+    "The directives refer noise requirements to Directive 038: Noise Control and the
+    most recent version of CSA Z620.3, and say that the more stringent requirement applies
+    where requirements conflict. They do not state a specific noise limit for a pumpjack,
+    so the applicable limit cannot be determined here."
+  label: right
+  cited_sections:
+    - 060 7.10
+  cited_text: |-
+    Refer to Directive 038: Noise Control and the most recent version of CSA Z620.3 for noise requirements.
+    1) Where conflicting requirements exist, the more stringent requirement is applied.
+
+- id: pumpjack-noise-complaint-4
+  question: A pumpjack near my house keeps me awake at night. Is there a limit on the noise?
+  answer:
+    "The directives refer noise requirements to Directive 038: Noise Control and the
+    most recent version of CSA Z620.3, and say that where requirements conflict, the more
+    stringent one applies. They do not state a specific noise limit for a pumpjack, so that
+    information is missing."
+  label: right
+  cited_sections:
+    - 060 7.10
+  cited_text: |-
+    Refer to Directive 038: Noise Control and the most recent version of CSA Z620.3 for noise requirements.
+    1) Where conflicting requirements exist, the more stringent requirement is applied.
