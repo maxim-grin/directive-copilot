@@ -172,7 +172,7 @@ How a section is cut:
 
 - [ ] **Step 4: Run** `make lint test test-integration test-slow`. Expected: all pass.
 
-- [ ] **Step 5: Write the ADR** from `docs/decisions/template.md`. Context: the 0.5 km answer, 13 of 43 tables. Decision: the rules above, the pinned list, and that a repeated caption can be quoted next to a row it is not next to in the PDF. Consequences: both directives are embedded again at the next ingest; chunk ids change; a new directive with a table the rules cannot read fails CI once its PDF is in `data/raw`, and only logs a warning if it is ingested from elsewhere. Also say that a parser or chunking change can be measured before it is deployed: ingest it into a test database and point `make eval` there. 0021 says it cannot be; do not edit 0021, link the new record from its row in the index. In the README of decisions, mark 0020's chunk rules as amended by it.
+- [ ] **Step 5: Write the ADR** from `docs/decisions/template.md`. Context: the 0.5 km answer, 13 of 43 tables. Decision: the rules above, the pinned list, and that a repeated caption can be quoted next to a row it is not next to in the PDF. Consequences: both directives are embedded again at the next ingest; chunk ids change; a new directive with a table the rules cannot read fails CI once its PDF is in `data/raw`, and only logs a warning if it is ingested from elsewhere. Also say that a parser or chunking change can be measured before it is deployed: ingest the branch into the homelab database, run `make eval`, and undo it by ingesting from `main` with `--force`. 0021 says it cannot be; do not edit 0021, link the new record from its row in the index. In the README of decisions, mark 0020's chunk rules as amended by it.
 
 - [ ] **Step 6:** Commit: `feat: warn about tables ingest leaves as they were`.
 
@@ -182,90 +182,90 @@ How a section is cut:
 
 ## Before the merge: the owner measures it
 
-Run from the laptop, on this branch. Nothing here opens the live database: its Postgres is never forwarded. The gateway is the live one, so `make eval` costs about $0.06.
+Run from the laptop. **This replaces the chunks in the homelab database**, so the app answers from them until the undo below. That is fine because the owner is the only user. `make eval` costs about $0.06.
 
-| Terminal | Points at | Used for |
-| --- | --- | --- |
-| **A, gateway** | The cluster's LiteLLM, on port 4000. No database | The port-forward only |
-| **B, test database** | The local container, on port **55432** | Everything else |
+This is the one exception to the README's rule against running ingest with the live database. Run only the commands below in terminal C: `make test-integration` there would create and drop databases on the live server.
 
-Close any terminal that has the live `DATABASE_URL`, and stop any port-forward of `svc/postgres`. Open both terminals new.
+| Terminal | Used for |
+| --- | --- |
+| **A, gateway** | Port-forward of LiteLLM, on port 4000 |
+| **B, database** | Port-forward of Postgres, on port 5432 |
+| **C, homelab database** | Everything else. It writes to the live database |
 
-**1. Terminal A: forward the gateway,** and leave it running.
+**1. Terminals A and B: forward both,** and leave them running.
 
 ```bash
-kubectl -n directive-copilot port-forward svc/litellm 4000:4000
+kubectl -n directive-copilot port-forward svc/litellm 4000:4000     # terminal A
+kubectl -n directive-copilot port-forward svc/postgres 5432:5432    # terminal B
 ```
 
-**2. Terminal B: start the test database.** Run it in the repository.
+**2. Terminal C: check out the branch and set the connections.** The database URL has the form shown under "Evals" in the README.
 
 ```bash
 git fetch && git switch feat/split-tables && git pull
 git status --short        # expected: nothing, or the run counts as uncommitted
-docker run -d --name split-tables-db -p 127.0.0.1:55432:5432 \
-  -e POSTGRES_USER=copilot -e POSTGRES_PASSWORD=copilot \
-  -e POSTGRES_DB=copilot pgvector/pgvector:pg16
-export DATABASE_URL=postgresql+psycopg://copilot:copilot@127.0.0.1:55432/copilot
 export LLM_BASE_URL=http://127.0.0.1:4000
+read -rs DATABASE_URL && export DATABASE_URL  # paste the database URL, then Enter
 read -rs LLM_API_KEY && export LLM_API_KEY    # paste the gateway key, then Enter
 ```
 
-**3. Terminal B: check where it points.** Go on only if it prints `test database`.
+**3. Terminal C: ingest both PDFs** through the gateway's `embed` alias, with the homelab's settings. The branch has no new migration, so do not run one.
 
 ```bash
-case "$DATABASE_URL" in *@127.0.0.1:55432/*) echo "test database";; *) echo STOP;; esac
+ingest() {
+  LLM_PROVIDER=openai_compatible EMBED_MODEL=embed \
+    EMBED_MODEL_NAME=nomic-embed-text:v1.5 EMBED_DIM=768 \
+    EMBED_DOC_PREFIX='search_document: ' EMBED_QUERY_PREFIX='search_query: ' \
+    uv run python -m copilot.ingest "$@"
+}
+ingest
 ```
 
-**4. Terminal B: migrate, then ingest both PDFs** through the gateway's `embed` alias, with the homelab's settings.
+Expected: `directive 017 ingested` with 469 chunks, `directive 060 ingested` with 144, and no warning ending in `(left as it was)`. If it fails part way, run it again before going on: each directive is replaced by itself, so one can be new and the other old.
+
+**4. Terminal C: run the evals** against the second baseline run.
 
 ```bash
-uv run python -m copilot.migrate    # if refused, the database is still starting
-LLM_PROVIDER=openai_compatible EMBED_MODEL=embed \
-  EMBED_MODEL_NAME=nomic-embed-text:v1.5 EMBED_DIM=768 \
-  EMBED_DOC_PREFIX='search_document: ' EMBED_QUERY_PREFIX='search_query: ' \
-  uv run python -m copilot.ingest
-```
-
-Expected: `directive 017 ingested` and `directive 060 ingested`, with 469 and 144 chunks, and no warning ending in `(left as it was)`.
-
-**5. Terminal B: run the evals** against #54's own eval run, since #54 merged.
-
-```bash
-BEFORE=evals/results/<file>.json
-make eval AGAINST=$BEFORE
+make eval AGAINST=evals/results/baseline-2.json
 ```
 
 Expected: warnings that the stored chunks of 017 and 060 differ, with `normalizer_version` 1 before and 2 after. No other model or setting may differ.
 
-**6. Terminal B: read the answers about who must be notified.** Read them yourself: the judge passed `flare-warn-neighbours` when it gave only 0.5 km.
+**5. Terminal C: read the answers the score cannot judge.** The judge passed `flare-warn-neighbours` when it gave only 0.5 km, and `pumpjack-noise-complaint` can fail with a right answer.
 
 ```bash
 AFTER=evals/results/<new file>.json
-jq -r '.attempts[] | select(.slug == "notify-well-test-sour" or .slug == "flare-warn-neighbours")
+jq -r '.attempts[] | select(.slug | IN("notify-well-test-sour", "flare-warn-neighbours", "pumpjack-noise-complaint"))
   | "\(.slug) \(.outcome): \(.answer)\n"' $AFTER
 ```
 
-**7. Judge it** by [ADR 0023](../../decisions/0023-when-an-eval-result-justifies-a-change.md). If #54 became the new baseline, use the limits worked out for it, not 27 and 11.
+A search hit for `flare-warn-neighbours` no longer shows that the distances were found: its phrase is now in the chunk without table 1.
+
+**6. Judge it** by the rules of [ADR 0023](../../decisions/0023-when-an-eval-result-justifies-a-change.md) with the limits of [ADR 0025](../../decisions/0025-eval-limits-after-bm25.md).
 
 - [ ] No answer to `notify-well-test-sour` says 0.5 km.
 - [ ] No answer to `flare-warn-neighbours` gives 0.5 km as the only distance.
-- [ ] Every case that lost a search hit is named and explained.
-- [ ] Answers passed are not in the "worse" range.
-- [ ] Off-topic is 9 of 9. Refusals are 24 of 24, or each failure is explained. With #54 they were 20 of 24: `pumpjack-noise-complaint` and `petrinex-submission-steps` can end as answered or held while correctly pointing to Directive 038 or Manual 011 (ADR 0022).
-- [ ] Search hits went up, or answers passed reached the "better" range.
+- [ ] **Search:** any change from 33 of 63 is real. Every case that lost a hit is named and explained, even if the total went up.
+- [ ] **Answers passed** are not worse: 18 of 63 or more.
+- [ ] **Refusals:** `pumpjack-noise-complaint` fails only if it points to Directive 038 and gives no noise limit. The other 21 attempts are refused, or each failure is explained.
+- [ ] **Off-topic** is 9 of 9.
+- [ ] Something got better: search hits are above 33, or answers passed are 34 or more.
 
 If one fails, do not merge. Put the result in the pull request and decide there.
 
-**8. Terminal B: clean up,** then close both terminals.
+**To undo it,** in terminal C. `--force` is needed: without it, ingest on `main` takes the newer chunks as up to date and skips both files.
 
 ```bash
-docker rm -f -v split-tables-db
+git switch main && git pull
+ingest --force
 ```
 
-## Only then: merge, release, ingest into the live database
+Expected: both directives `ingested`, with 468 and 142 chunks.
+
+**7. Close all three terminals** when done.
+
+## Only then: merge and release
 
 1. Add the result to the pull request, mark it ready and merge it.
 2. Release, and deploy with the homelab version bump.
-3. Run ingest once, as a Job in the cluster: "Ingest the directives" in the homelab's `docs/runbooks/checks.md`. Never run it from terminal B. Expected: the same chunk counts as in step 4, and no warning about a table.
-
-Between 2 and 3 the app runs on the old chunks, which still works.
+3. No second ingest is needed if the measured chunks are still stored: the cluster's ingest Job would log both directives as `unchanged`. If they were undone, run "Ingest the directives" in the homelab's `docs/runbooks/checks.md` after the deploy. If the parser or chunker changed after the measurement, measure again, with `ingest --force` in step 3: the stored version is already 2.

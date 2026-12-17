@@ -145,9 +145,10 @@ Directive 060 has no lines between rows, so lines alone cannot find its groups.
 - Every section and phrase in `evals/cases.yaml` is still found in the new chunks, by
   the evals' own check. The cases are frozen: if one goes missing, the work stops and
   the owner decides.
-- Before merging, the owner runs `make eval` on both directives ingested into a local
-  test database, against the run with keyword ranking's outcome in it. The comparison
-  will say the corpus changed, which is expected. ADR 0023 decides.
+- Before merging, the owner ingests this branch into the homelab database and runs
+  `make eval` against `evals/results/baseline-2.json`. The owner is the only user, and
+  ingesting from `main` with `--force` undoes it. The comparison will say the corpus
+  changed, which is expected. ADR 0023 decides, with the limits in ADR 0025.
   `notify-well-test-sour` must not answer 0.5 km, and `flare-warn-neighbours` must
   not give it as the only distance. The owner reads those answers, because the judge
   misses this.

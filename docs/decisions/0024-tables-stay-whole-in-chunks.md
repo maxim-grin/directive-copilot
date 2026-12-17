@@ -47,10 +47,13 @@ This amends the chunk rules of
   still be misread without a warning, so look at a new directive's tables by hand.
 - In section 2.3 of 060, the rule to notify "24 to 72 hours before" temporary planned
   flaring is no longer in the same chunk as table 1, which has the distances. The
-  first chunk used to hold both. The chunk with the table still says "24 to 72 hours
-  before", but about notifying again.
+  first chunk used to hold both, so a question that needs both now needs two chunks.
+  The chunk with the table still says "24 to 72 hours before", but about notifying
+  again.
 - Tables without a caption are still cut like any other text.
-- A parser or chunking change can be measured before it is deployed: ingest the PDFs
-  into a test database and run `make eval` with `DATABASE_URL` pointing at it.
-  [0021](0021-evals-run-from-a-working-tree.md) says that it cannot be.
+- A parser or chunking change can be measured before it is merged: ingest the branch
+  into the homelab database from the workstation, then run `make eval`.
+  [0021](0021-evals-run-from-a-working-tree.md) says that it cannot be. The app
+  answers from the new chunks meanwhile, which is fine while the owner is its only
+  user. Ingesting from `main` with `--force` undoes it.
 - Revisit if a new directive draws its tables another way, such as with no lines.
