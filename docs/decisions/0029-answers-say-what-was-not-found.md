@@ -26,6 +26,32 @@ three runs the judge held 38 of 92 answers with such a sentence, and 6 of 61 wit
 
 When to refuse, quotes and citations do not change.
 
+## Result
+
+One run of three repeats at ee61521, from a clean commit, against the baseline and the
+limits in [0028](0028-eval-limits-after-the-judge-fix.md):
+
+| | Baseline | After | |
+| --- | --- | --- | --- |
+| Search hits | 33 and 33 of 63 | 33 of 63 | No case lost a hit |
+| Answers passed | 27 and 24 of 63 | 28 of 63 | Says nothing either way |
+| The five refusals that must hold | 15 and 15 of 15 | 15 of 15 | |
+| Off-topic | 9 and 9 of 9 | 9 of 9 | |
+| Answers with a "do not state" claim | 40 of 61, 36 of 58 | 7 of 57 | Rough pattern count |
+| `notify-well-test` marked correct | 3 and 2 of 6 | 5 of 6 | Check again in the next run |
+
+**The owner read the result and decided to merge.** The chunks stay as they are for now.
+
+The three refusals that vary failed seven times: `pumpjack-noise-complaint` three times,
+`new-well-talk-to-neighbours` three times and `petrinex-submission-steps` once. Six invent
+nothing. The seventh is the first of the known problems:
+
+- **A gap became a no.** `new-well-talk-to-neighbours` attempt 2 says "Not for every new
+  well". The directives loaded do not settle that.
+- **A false refusal.** `notify-well-test-sour` attempt 3 says that "the directives here
+  don't specify" who must be notified. They do. The judge does not see refusals, so a
+  user would get this one.
+
 ## Consequences
 
 - Someone may not learn of a gap that they did not ask about.
