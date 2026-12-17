@@ -64,8 +64,8 @@ eval-compare: ## Compare two saved eval runs, calling nothing. OLD=file NEW=file
 # --- Web ----------------------------------------------------------------------
 
 .PHONY: lint-web
-lint-web: require-node ## Prettier check, lint, typecheck (fast; no build)
-	cd $(WEB) && npx prettier --check . && npm run lint && npm run typecheck
+lint-web: require-node ## Prettier check, lint, typecheck, tests (fast; no build)
+	cd $(WEB) && npx prettier --check . && npm run lint && npm run typecheck && npm test
 
 .PHONY: check-web
 check-web: lint-web ## lint-web + build + API types up to date

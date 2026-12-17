@@ -80,13 +80,19 @@ def judge_inputs(
 
 
 def citation_is_valid(citation: Citation, chunks: list[Passage]) -> bool:
-    """Whether the cited chunk was retrieved and the quote is an exact substring."""
-    return any(
-        p.chunk_id == citation.chunk_id
-        and citation.quote.strip() != ""
-        and citation.quote in p.text
-        for p in chunks
+    """Whether the cited chunk was retrieved and holds the quote.
+
+    Only whitespace may differ: a model copies a list onto one line.
+    """
+    quote = _one_line(citation.quote)
+    return quote != "" and any(
+        p.chunk_id == citation.chunk_id and quote in _one_line(p.text) for p in chunks
     )
+
+
+def _one_line(text: str) -> str:
+    """Return ``text`` with each run of whitespace as one space, and none around it."""
+    return " ".join(text.split())
 
 
 def grade(

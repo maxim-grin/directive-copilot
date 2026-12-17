@@ -28,7 +28,7 @@ record accepts an edit to its Status line and nothing else.
 | # | Decision | Status |
 | --- | --- | --- |
 | [0001](0001-homelab-first-config-only-move-to-azure.md) | Homelab first; the move to Azure is config-only | Accepted |
-| [0002](0002-confidence-comes-from-a-pluggable-judge.md) | Confidence comes from a pluggable judge, never the answering model | Accepted |
+| [0002](0002-confidence-comes-from-a-pluggable-judge.md) | Confidence comes from a pluggable judge, never the answering model | Accepted; its quote check is amended by [0026](0026-quotes-may-differ-in-whitespace.md) |
 | [0003](0003-kustomize-on-the-homelab-terraform-on-azure.md) | Kustomize on the homelab, Terraform on Azure | Superseded by 0006 |
 | [0004](0004-tools-enforce-rules-the-makefile-owns-commands.md) | Tools enforce rules; the Makefile owns the commands | Accepted |
 | [0005](0005-hosted-llms-same-models-in-both-environments.md) | Hosted LLMs, the same models in both environments | Superseded by 0008 |
@@ -46,10 +46,11 @@ record accepts an edit to its Status line and nothing else.
 | [0017](0017-reviewers-edit-by-dropping-citations-only.md) | Reviewers edit by dropping citations, never adding them | Accepted |
 | [0018](0018-the-live-judge-returns-a-verdict-not-a-probability.md) | The live judge returns a verdict, not a probability; the supported-question wording is measured | Accepted |
 | [0019](0019-model-weights-are-scanned-in-ci.md) | Model weights are scanned in CI | Accepted |
-| [0020](0020-normalize-directive-text-at-ingest.md) | Directive text is normalized at ingest; the exact citation check stays | Accepted; its chunk rules are amended by [0024](0024-tables-stay-whole-in-chunks.md) |
+| [0020](0020-normalize-directive-text-at-ingest.md) | Directive text is normalized at ingest; the exact citation check stays | Accepted; its chunk rules are amended by [0024](0024-tables-stay-whole-in-chunks.md) and its exact check by [0026](0026-quotes-may-differ-in-whitespace.md) |
 | [0021](0021-evals-run-from-a-working-tree.md) | Evals run from a working tree against the cluster's data and write nothing to its database; what counts as a better result is in [0023](0023-when-an-eval-result-justifies-a-change.md); a chunking change can be measured before it is deployed, see [0024](0024-tables-stay-whole-in-chunks.md) | Accepted |
 | [0022](0022-keyword-search-ranks-by-bm25.md) | Keyword search ranks by BM25, computed in the query | Accepted |
 | [0023](0023-when-an-eval-result-justifies-a-change.md) | When an eval result justifies a change | Accepted; its numbers are replaced by [0025](0025-eval-limits-after-bm25.md) |
 | [0024](0024-tables-stay-whole-in-chunks.md) | Tables stay whole in chunks, or repeat their caption and headings | Accepted |
 | [0025](0025-eval-limits-after-bm25.md) | Eval limits after BM25 | Accepted |
+| [0026](0026-quotes-may-differ-in-whitespace.md) | Quotes may differ from the directive in whitespace, and in nothing else | Accepted |
 | [0027](0027-hold-when-the-judge-gives-no-verdict.md) | Hold an answer when the judge gives no verdict | Accepted |

@@ -140,7 +140,7 @@ namespace: directive-copilot (Talos prod cluster)
   ```
   If the context doesn't contain the answer, it must say so and set `answerable: false`. Use the provider's structured-output mode, still validate with Pydantic, and retry once with the validation error before failing the run (free dev models are less reliable at JSON).
 - **grade(state) → grade**:
-  1. Deterministic checks: every `quote` is an exact substring of its chunk, and every `chunk_id` was retrieved. Any failure → confidence 0.
+  1. Deterministic checks: every `quote` is a substring of its chunk, ignoring only differences in whitespace ([ADR 0026](docs/decisions/0026-quotes-may-differ-in-whitespace.md)), and every `chunk_id` was retrieved. Any failure → confidence 0.
   2. Judge decisions (see below): `supported` = P(the answer is fully supported by the cited text) and `on_topic` = P(the answer addresses the question). With the `decision` judge these are asked as one joint decision, so the two answers can't contradict each other.
   3. `confidence = min(supported, on_topic)`. `answerable: false` skips the judge and returns the refusal with confidence 1 (refusing is the correct behaviour).
   We don't ask the model to rate its own confidence: self-reported scores are poorly calibrated.
