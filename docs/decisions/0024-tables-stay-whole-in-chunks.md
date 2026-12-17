@@ -35,6 +35,41 @@ This amends the chunk rules of
    on the real PDFs pins the exact list, now empty. Tables 1, 2 and 3 of 060 may
    never be on it.
 
+## Result
+
+One run of three repeats at 4aa4d98, from a clean commit, against
+`evals/results/baseline-2.json` by the limits in
+[0025](0025-eval-limits-after-bm25.md):
+
+| | Before | After | |
+| --- | --- | --- | --- |
+| Search hits | 33 of 63 | 33 of 63 | No case lost a hit |
+| Answers passed | 27 of 63 | 26 of 63 | Says nothing either way |
+| Refusals | 21 of 24 | 18 of 24 | All six failures explained below |
+| Off-topic | 9 of 9 | 9 of 9 | |
+
+**No total improved. The owner merged it because no answer gives 0.5 km any more.**
+Each baseline run had three answers with it as the only distance, all to
+`flare-warn-neighbours`, and the judge passed some of them. The three released answers
+to the `notify-well-test` questions have the right distance and timing.
+
+The refusals that failed:
+
+- `pumpjack-noise-complaint`, three times: points to Directive 038 and gives no limit,
+  which 0025 allows.
+- `petrinex-submission-steps`, twice: says that the steps are not given. Search
+  returned the same as before.
+- `new-well-talk-to-neighbours`, once: a right answer, held because a quote was
+  shortened.
+
+Known problems that remain:
+
+- `flare-warn-neighbours` now says that no advance notice period is specified. The
+  passage with "24 to 72 hours" is still not retrieved, as before.
+- Two held `notify-well-test` answers said that the H2S percentage cannot be matched to
+  mol/kmol. Both chunks of section 2.3 were retrieved, so the split between them is not
+  the cause.
+
 ## Consequences
 
 - The next ingest embeds both directives again, and chunk ids change. 060 goes from
