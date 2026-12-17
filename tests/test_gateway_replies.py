@@ -12,13 +12,14 @@ from fake_users import FakeUserStore
 from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.memory import InMemorySaver
 from pydantic import SecretStr
-from test_graph import PASSAGE, PRICES, QUESTION, reply
+from test_graph import PASSAGE, PRICES, QUESTION, reply, stored
 
 from copilot.graph import AskFailed, Pipeline
 from copilot.judges.base import Judge
 from copilot.judges.fake import FakeJudge
 from copilot.judges.llm import LLMJudge
 from copilot.llm import FakeChatModel
+from copilot.runs import Run
 
 
 def completion(content: str, finish: str = "stop") -> dict[str, Any]:
@@ -63,8 +64,8 @@ def gateway() -> Iterator[Gateway]:
     server.server_close()
 
 
-def failure(gateway: Gateway, body: Any, judging: bool) -> AskFailed:
-    """Ask with the gateway behind the judge or the chat model, whichever fails."""
+def ask(gateway: Gateway, body: Any, judging: bool) -> Run:
+    """Ask with the gateway behind the judge or the chat model, whichever is tested."""
     gateway.body = body if isinstance(body, bytes) else json.dumps(body).encode()
     model = ChatOpenAI(
         model="chat",
@@ -75,8 +76,9 @@ def failure(gateway: Gateway, body: Any, judging: bool) -> AskFailed:
     users = FakeUserStore()
     users.create("ann", "customer", "hash")
     judge: Judge = LLMJudge(model, PRICES) if judging else FakeJudge()
+    runs = FakeRunStore(users)
     asking = Pipeline(
-        FakeRunStore(users),
+        runs,
         lambda question: [PASSAGE],
         FakeChatModel(replies=[reply()]) if judging else model,
         PRICES,
@@ -86,8 +88,13 @@ def failure(gateway: Gateway, body: Any, judging: bool) -> AskFailed:
         0.5,
         InMemorySaver(),
     )
+    return stored(runs, asking.ask(1, QUESTION))
+
+
+def failure(gateway: Gateway, body: Any, judging: bool) -> AskFailed:
+    """Return how the ask fails."""
     with pytest.raises(AskFailed) as caught:
-        asking.ask(1, QUESTION)
+        ask(gateway, body, judging)
     return caught.value
 
 
@@ -138,7 +145,10 @@ def test_a_reply_cut_off_or_filtered_is_not_infrastructure(
     assert not failure(gateway, completion("{", finish), False).infrastructure
 
 
-def test_a_judge_reply_of_neither_yes_nor_no_is_not_infrastructure(
-    gateway: Gateway,
+@pytest.mark.parametrize(
+    ("text", "finish"), [("perhaps", "stop"), ("", "length"), ("", "content_filter")]
+)
+def test_a_judge_reply_without_a_verdict_holds_the_answer(
+    gateway: Gateway, text: str, finish: str
 ) -> None:
-    assert not failure(gateway, completion("perhaps"), True).infrastructure
+    assert ask(gateway, completion(text, finish), True).status == "pending_review"

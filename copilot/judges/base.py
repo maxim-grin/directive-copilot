@@ -28,6 +28,10 @@ class JudgeError(Exception):
         self.status_code = status_code
 
 
+class UnreadableReply(JudgeError):
+    """The judge replied, but with neither yes nor no."""
+
+
 class Decision(BaseModel):
     """A judge's answer to one yes/no question."""
 

@@ -2,15 +2,18 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any, Literal
 
-from copilot.judges.base import Judge, JudgeError
+from copilot.judges.base import Judge, JudgeError, UnreadableReply
 from copilot.runs import UsageRow
 
 if TYPE_CHECKING:  # graph.py imports this module, so a runtime import would cycle
     from copilot.graph import Citation, Draft
     from copilot.search import Passage
+
+logger = logging.getLogger(__name__)
 
 # The longer "reply yes only if nothing goes beyond the text" wording made the
 # judge answer no to a correct one-line answer every time (0/5 on the live
@@ -24,7 +27,7 @@ ON_TOPIC_Q = (
 
 @dataclass(frozen=True)
 class Grade:
-    """The verdict on one draft; ``None`` scores mean the judge was not asked."""
+    """The verdict on one draft; a ``None`` score means the judge gave no verdict."""
 
     checks_ok: bool
     supported: float | None
@@ -89,7 +92,10 @@ def citation_is_valid(citation: Citation, chunks: list[Passage]) -> bool:
 def grade(
     question: str, draft: Draft, chunks: list[Passage], judge: Judge, threshold: float
 ) -> Grade:
-    """Grade ``draft``; ``JudgeError`` propagates carrying all usage so far."""
+    """Grade ``draft``; a reply that is neither yes nor no gives confidence 0.
+
+    Any other ``JudgeError`` propagates carrying all usage so far.
+    """
 
     def done(
         ok: bool,
@@ -107,16 +113,18 @@ def grade(
         citation_is_valid(c, chunks) for c in draft.citations
     ):
         return done(False, None, None, 0.0)
-    supported, on_topic = judge_inputs(question, draft, chunks)
-    first = judge.decide(supported.question, supported.fields)
-    try:
-        second = judge.decide(on_topic.question, on_topic.fields)
-    except JudgeError as e:
-        raise JudgeError(str(e), first.usage + e.usage, e.status_code) from e
-    return done(
-        True,
-        first.p_yes,
-        second.p_yes,
-        min(first.p_yes, second.p_yes),
-        first.usage + second.usage,
-    )
+    verdicts: dict[str, float] = {}
+    usage: tuple[UsageRow, ...] = ()
+    for asked in judge_inputs(question, draft, chunks):
+        try:
+            decision = judge.decide(asked.question, asked.fields)
+        except UnreadableReply as e:
+            # Not a yes, so the answer is held, and no other verdict could change that.
+            logger.warning("no verdict on %s: %s", asked.name, e)
+            return done(True, verdicts.get("supported"), None, 0.0, usage + e.usage)
+        except JudgeError as e:
+            raise JudgeError(str(e), usage + e.usage, e.status_code) from e
+        verdicts[asked.name] = decision.p_yes
+        usage += decision.usage
+    supported, on_topic = verdicts["supported"], verdicts["on_topic"]
+    return done(True, supported, on_topic, min(supported, on_topic), usage)

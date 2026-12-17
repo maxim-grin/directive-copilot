@@ -237,6 +237,17 @@ def test_a_run_that_failed_in_the_judge_cannot_be_reviewed(
     assert stored(runs, failure.value.run_id).status == "failed"
 
 
+def test_an_answer_held_without_a_verdict_can_be_approved(runs: FakeRunStore) -> None:
+    judge = LLMJudge(FakeChatModel(replies=["maybe"]), PRICES)
+    model = FakeChatModel(replies=[reply()])
+    asking = build(runs, model, InMemorySaver(), judge=judge)
+    run_id = asking.ask(1, QUESTION)
+    assert asking.review(run_id, 1, "approve", None, None) == "approved"
+    final = stored(runs, run_id).final_answer
+    assert final is not None
+    assert final["citations"] == [SOURCED]
+
+
 def test_a_retry_after_losing_the_race_raises_not_resumable(
     runs: FakeRunStore, monkeypatch: pytest.MonkeyPatch
 ) -> None:

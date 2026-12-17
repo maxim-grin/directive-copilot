@@ -8,7 +8,7 @@ import pytest
 
 from copilot.grading import ON_TOPIC_Q, SUPPORTED_Q, Grade, grade, judge_inputs
 from copilot.graph import Citation, Draft
-from copilot.judges.base import Decision, JudgeError
+from copilot.judges.base import Decision, JudgeError, UnreadableReply
 from copilot.judges.fake import FakeJudge
 from copilot.runs import UsageRow
 from copilot.search import Passage
@@ -39,17 +39,20 @@ class Recorder:
 
     name = "rec"
 
-    def __init__(self, fail_on: int | None = None) -> None:
-        """Fail on the ``fail_on``-th call (1-based) if given."""
+    def __init__(
+        self, fail_on: int | None = None, error: type[JudgeError] = JudgeError
+    ) -> None:
+        """Raise ``error`` on the ``fail_on``-th call (1-based) if given."""
         self.calls: list[tuple[str, dict[str, str]]] = []
         self.fail_on = fail_on
+        self.error = error
 
     def decide(self, question: str, fields: dict[str, str]) -> Decision:
         """Record the call, then answer 1.0 with one usage row, or fail."""
         self.calls.append((question, fields))
         row = UsageRow("judge", "chat", "p", "m", len(self.calls), 1, Decimal("0.01"))
         if self.fail_on == len(self.calls):
-            raise JudgeError("bad", (row,))
+            raise self.error("bad", (row,))
         return Decision(p_yes=1.0, usage=(row,))
 
 
@@ -134,6 +137,20 @@ def test_a_failed_second_call_keeps_the_first_calls_usage() -> None:
     with pytest.raises(JudgeError) as e:
         grade("q", draft(), [CHUNK], Recorder(fail_on=2), 0.5)
     assert [r.input_tokens for r in e.value.usage] == [1, 2]
+
+
+@pytest.mark.parametrize(("fail_on", "supported"), [(1, None), (2, 1.0)])
+def test_an_unreadable_reply_holds_the_answer(
+    fail_on: int, supported: float | None, caplog: pytest.LogCaptureFixture
+) -> None:
+    """No verdict is not a yes, so a person decides; what was paid is kept."""
+    j = Recorder(fail_on, UnreadableReply)
+    g = grade("q", draft(), [CHUNK], j, 0.5)
+    assert (g.checks_ok, g.supported, g.on_topic) == (True, supported, None)
+    assert (g.confidence, g.held) == (0.0, True)
+    # Nothing more is asked once the answer is held.
+    assert len(j.calls) == len(g.usage) == fail_on
+    assert "bad" in caplog.text
 
 
 def test_as_json_omits_usage_and_has_the_stored_fields() -> None:
