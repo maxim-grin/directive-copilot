@@ -519,7 +519,7 @@ export interface components {
         };
         /**
          * ReviewGradeOut
-         * @description The judge's grade; ``supported`` and ``on_topic`` are ``None`` if unasked.
+         * @description The judge's grade; ``None`` means that it gave no verdict.
          */
         ReviewGradeOut: {
             /** Confidence */

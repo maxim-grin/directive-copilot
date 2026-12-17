@@ -152,3 +152,7 @@ def test_a_judge_reply_without_a_verdict_holds_the_answer(
     gateway: Gateway, text: str, finish: str
 ) -> None:
     assert ask(gateway, completion(text, finish), True).status == "pending_review"
+
+
+def test_a_judge_call_the_provider_gave_up_on_fails_the_run(gateway: Gateway) -> None:
+    failure(gateway, completion("", "error"), True)

@@ -62,7 +62,7 @@ class ReviewCitationOut(BaseModel):
 
 
 class ReviewGradeOut(BaseModel):
-    """The judge's grade; ``supported`` and ``on_topic`` are ``None`` if unasked."""
+    """The judge's grade; ``None`` means that it gave no verdict."""
 
     confidence: float
     supported: bool | None

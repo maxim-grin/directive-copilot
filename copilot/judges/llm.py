@@ -54,8 +54,13 @@ class LLMJudge:
         text = str(reply.text).strip().lower()
         verdict = text.split(maxsplit=1)[0].strip(".,!:;") if text else ""
         if verdict not in ("yes", "no"):
-            # Never the reply itself, which can quote the question.
             finish = reply.response_metadata.get("finish_reason")
+            # The provider failed after it had started to reply.
+            if finish == "error":
+                raise JudgeError(
+                    "judge call failed: finish reason error", tuple(tracker.rows)
+                )
+            # Never the reply itself, which can quote the question.
             raise UnreadableReply(
                 f"neither yes nor no: {len(str(reply.text))} characters, finish reason"
                 f" {finish if finish in FINISH_REASONS else 'other'}",

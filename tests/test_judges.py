@@ -102,10 +102,14 @@ def test_an_unreadable_reply_says_its_length_and_finish_reason_only(
     )
 
 
-def test_a_failed_call_is_not_an_unreadable_reply() -> None:
+@pytest.mark.parametrize(
+    "broken", [{"error": RuntimeError("secret")}, {"reply": "", "finish": "error"}]
+)
+def test_a_failed_call_is_not_an_unreadable_reply(broken: dict[str, Any]) -> None:
     with pytest.raises(JudgeError) as err:
-        judge(error=RuntimeError("secret"))[0].decide("Q?", {})
+        judge(**broken)[0].decide("Q?", {})
     assert not isinstance(err.value, UnreadableReply)
+    assert "secret" not in str(err.value)
 
 
 def test_logprobs_on_the_first_token_give_p_yes_from_yes_and_no_mass() -> None:

@@ -20,9 +20,10 @@ This adds to [0002](0002-confidence-comes-from-a-pluggable-judge.md).
    confidence 0. The missing verdict is stored as none, and the page says "no verdict".
 2. The judge is not asked again. After an unreadable "supported", "on topic" is not
    asked either, because the answer is held anyway.
-3. An outage still fails the run: an error, a timeout or a refused key.
-4. The log names the question, the reply's length and its finish reason, never its text,
-   which can quote the customer.
+3. An outage still fails the run: an error, a timeout or a refused key, also when the
+   provider reports the error as the reply's finish reason.
+4. The log says which verdict is missing, the reply's length and its finish reason. It
+   never holds the reply's text, which can quote the customer.
 
 ## Consequences
 
