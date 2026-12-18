@@ -10,6 +10,16 @@ import { usePageTitle } from "../usePageTitle";
 const MIN_QUESTION = 10;
 const MAX_QUESTION = 500;
 
+// Reworded from eval cases; the meaning of each is checked against the directives.
+const EXAMPLES = [
+  "There's a flare near our house that keeps putting out thick black smoke. Is that allowed?",
+  "How often must the inside parts of a gas meter be inspected?",
+  "Our gas battery flares about 800 m3 a day on average. Do we need a flare meter?",
+  "What opacity limit applies to black smoke from nonroutine or emergency flaring?",
+  "What's the minimum heating value for gas sent to a flare?",
+  "What's the maximum uncertainty allowed for the monthly volume of a 5 m3/d light oil well in a proration battery?",
+];
+
 type Failure = { message: string; runId?: number };
 
 function failureOf(err: unknown): Failure {
@@ -33,6 +43,10 @@ export default function AskPage() {
   usePageTitle("Ask a question");
   const { user } = useAuth();
   const [question, setQuestion] = useState("");
+  // Lazy init: one pick per page load, stable across re-renders.
+  const [example] = useState(
+    () => EXAMPLES[Math.floor(Math.random() * EXAMPLES.length)],
+  );
   const valid = question.trim().length >= MIN_QUESTION;
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<AskResult | null>(null);
@@ -80,10 +94,22 @@ export default function AskPage() {
         Hi! I answer questions about two Alberta Energy Regulator directives:
         017, measurement requirements for oil and gas, and 060, flaring,
         incinerating and venting. I answer in English only and show the text I
-        used. Citations are not checked yet.
+        used. When I find an answer, I quote the directive and check each quote
+        against its text. If an answer still looks doubtful, a person reviews it
+        before you see it.
       </p>
       <p>
-        Try: "How long may a gas well test flare before a permit is needed?"
+        Try:{" "}
+        <button
+          className="btn btn-quiet"
+          type="button"
+          onClick={() => {
+            setQuestion(example);
+            textarea.current?.focus();
+          }}
+        >
+          {example}
+        </button>
       </p>
       <form onSubmit={submit}>
         <p>
