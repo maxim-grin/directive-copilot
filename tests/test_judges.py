@@ -3,9 +3,11 @@
 import json
 import math
 from decimal import Decimal
+from pathlib import Path
 from typing import Any, cast
 
 import pytest
+import yaml
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
@@ -167,6 +169,64 @@ def test_a_judge_error_carries_the_paid_calls_usage_rows() -> None:
     with pytest.raises(JudgeError) as err:
         judge(reply="maybe")[0].decide("Q?", {})
     assert len(err.value.usage) == 1
+
+
+REPLIES = yaml.safe_load(
+    (Path(__file__).parent / "fixtures/judge_replies.yaml").read_text(encoding="utf-8")
+)
+
+
+@pytest.mark.parametrize("saved", REPLIES, ids=lambda r: r["item"])
+def test_the_replies_the_replay_could_not_read(saved: dict[str, Any]) -> None:
+    asked, _ = judge(reply=saved["text"], finish=saved["finish_reason"])
+    if saved["verdict"] is None:
+        with pytest.raises(UnreadableReply):
+            asked.decide("Q?", {})
+    else:
+        assert asked.decide("Q?", {}).p_yes == (saved["verdict"] == "yes")
+
+
+@pytest.mark.parametrize(
+    ("reply", "expected"),
+    [
+        ("__No__", 0.0),
+        ("`yes`", 1.0),
+        ("It fits.\n\n**Yes.**\n", 1.0),
+        ("**No.** It says two years.\n\nYes", 0.0),
+    ],
+)
+def test_markdown_and_a_verdict_on_the_last_line(reply: str, expected: float) -> None:
+    assert judge(reply=reply)[0].decide("Q?", {}).p_yes == expected
+
+
+@pytest.mark.parametrize(
+    "reply",
+    [
+        "**Not supported.**",
+        "**",
+        "The answer is yes",
+        "It fits.\n\nSo yes",
+        "It fits.\n\nYes, mostly",
+        "It fits.\n\nYes or no",
+        "Yes\u200b-ish\n\nUnclear",
+        "It says:\n\nyes\n\nbut not for this case",
+    ],
+)
+def test_anything_else_stays_unreadable(reply: str) -> None:
+    with pytest.raises(UnreadableReply):
+        judge(reply=reply)[0].decide("Q?", {})
+
+
+def test_a_last_line_that_was_cut_off_is_not_a_verdict() -> None:
+    with pytest.raises(UnreadableReply):
+        judge(reply="It covers flares.\n\nNo", finish="length")[0].decide("Q?", {})
+
+
+@pytest.mark.parametrize("reply", ["**Yes**", "It fits.\n\nYes"])
+def test_logprobs_count_only_when_the_verdict_comes_first(reply: str) -> None:
+    # They belong to the first token, which is not the verdict here.
+    lp = top_logprobs({"token": "no", "logprob": -0.1})
+    assert judge(reply=reply, logprobs=lp)[0].decide("Q?", {}).p_yes == 1.0
 
 
 def top_logprobs(*entries: Any) -> dict[str, Any]:

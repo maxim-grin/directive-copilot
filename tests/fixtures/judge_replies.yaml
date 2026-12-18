@@ -1,0 +1,156 @@
+# The 33 replies of the judge that the app could not read, from the replay of 2026-12-17
+# (699 calls). "verdict" is what a person reads in the text; null is none.
+- item: A flare-can-i-refuse#3
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes.**'
+- item: B new-pro-high-gor-shut-in-1
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes**'
+- item: B pro-well-oil-uncertainty#2
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes**'
+- item: A new-well-talk-to-neighbours#1
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes**'
+- item: B new-new-well-talk-to-neighbours-2
+  finish_reason: stop
+  verdict: 'yes'
+  text: |-
+    Question: does the cited text support the answer? The answer says the directives don't say whether a company must speak with you before drilling a well in general. The cited text covers notification for flaring, incineration, enclosed combustion, or venting, and says notification must be in writing unless there's a written agreement. It doesn't address drilling notification generally, but the answer's core claims about flaring/venting notification are supported. The answer's statement that the directives don't address pre-drilling talks is consistent with the excerpt, which only covers flaring-type events.
+
+    The answer is largely supported by the cited text.
+
+    **yes**
+- item: A flare-black-smoke-3
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**yes**'
+- item: A flare-warn-neighbours-2
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes**'
+- item: A flare-permission-1
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes**'
+- item: B flare-black-smoke-1
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes**'
+- item: A compare-volume-reporting-4
+  finish_reason: stop
+  verdict: 'no'
+  text: '**No.** The cited text never mentions Directive 017. It also says operators must
+    report vent gas volumes as gross gas volumes and methane emissions as methane mass only,
+    which undercuts the claim that the directives don''t say how Directive 060 requires volume
+    reporting.'
+- item: B compare-volume-reporting-4
+  finish_reason: length
+  verdict: null
+  text: ''
+- item: A compare-volume-reporting-5
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes**'
+- item: A flare-black-smoke#1
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes**'
+- item: A new-battery-flare-reporting-approval-2
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes**'
+- item: A new-new-flare-auto-ignition-1
+  finish_reason: stop
+  verdict: 'yes'
+  text: |-
+    The cited text says flares installed, replaced, or relocated on or after January 1, 2030 must have automatic or continuous ignition systems. The answer says "installed in 2031," which falls within that range, and the requirement matches the answer's claim. The text supports the answer.
+
+    Yes
+- item: A pro-well-oil-uncertainty#3
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes.** The cited text lists Class 3 (low) as wells at or below 6 m³/d but above
+    2 m³/d, with a maximum monthly uncertainty of 20.0%. A well producing 5 m³/d falls in
+    that range.'
+- item: B new-well-talk-to-neighbours#1
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes**'
+- item: B flare-black-smoke-1
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes**'
+- item: A compare-volume-reporting-2
+  finish_reason: stop
+  verdict: 'no'
+  text: '**No.** The cited text states that operators must report gross gas volumes for vent
+    gas volumes and only methane mass for methane emissions. That contradicts the answer''s
+    claim that the directives do not explain a difference in reporting requirements.'
+- item: A compare-volume-reporting-4
+  finish_reason: stop
+  verdict: 'no'
+  text: '**No.** The cited text says to report gross gas volumes to Petrinex or the AER and
+    only methane mass for methane emissions. It never mentions Directive 017, so the answer''s
+    attribution is unsupported. It also gives a reason for the difference (low methane concentration
+    can cause a volume exceedance without a methane mass exceedance), which contradicts the
+    claim that no explanation is given.'
+- item: B new-flare-warn-neighbours-1
+  finish_reason: stop
+  verdict: 'yes'
+  text: |-
+    Question: whether the cited text supports the answer. The answer's yes part: notification must be in writing unless alternative agreed, and unresolved concerns disclosed to AER field centre before flaring begins. The question asks whether they must warn people before they start flaring. The cited text supports that notification is required (in writing, typically) and that concerns must be disclosed before commencing. It does not specify timing of notification in advance, which the answer acknowledges. The answer's claim "unresolved concerns... disclosed to AER field centre before flaring begins" is supported by 2.4(1), though that is disclosure to the regulator, not directly warning residents. Overall the answer is largely supported, with the caveat it honestly notes.
+
+    Yes
+- item: A flare-meter-or-estimate#1
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes**'
+- item: A new-flare-meter-or-estimate-1
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes**'
+- item: B flare-meter-or-estimate#3
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes**'
+- item: B pro-well-oil-uncertainty#3
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes**'
+- item: B flare-went-out-1
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes**'
+- item: B compare-volume-reporting-2
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes**'
+- item: A compare-volume-reporting-4
+  finish_reason: stop
+  verdict: 'no'
+  text: '**No**'
+- item: A compare-volume-reporting-5
+  finish_reason: length
+  verdict: null
+  text: ''
+- item: B compare-volume-reporting-5
+  finish_reason: length
+  verdict: null
+  text: ''
+- item: A notify-well-test-sweet-1
+  finish_reason: length
+  verdict: null
+  text: ''
+- item: B notify-well-test-sweet-1
+  finish_reason: length
+  verdict: null
+  text: ''
+- item: B pro-high-gor-shut-in-4
+  finish_reason: stop
+  verdict: 'yes'
+  text: '**Yes**'
