@@ -37,6 +37,16 @@ Six passages go to the model, and each side offers its first 20 to the merge:
 The ranks on the vector side are not measured yet. That needs the real embedding model,
 so it is the first thing the test prints.
 
+**Real neighbour questions that fail today.** Tried by hand in the live app on
+2026-12-18. One was held, one got an operator-level answer and one got "I couldn't find".
+They are seen, so they cannot count toward the 30 unseen questions below.
+
+- "A company has been flaring at a new well near our farm for four days now. How long are
+  they allowed to do that?"
+- "We smell rotten eggs whenever the flare near our acreage is burning. Are there rules
+  for flaring sour gas?"
+- "The flare by our place seems to burn all the time. Who can I report it to?"
+
 ## Ways to do it
 
 An answer now takes 3.4 s (median) and costs $0.0006 on average. Costs below are
