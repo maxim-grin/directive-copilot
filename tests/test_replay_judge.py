@@ -220,9 +220,9 @@ def test_a_changed_wording_is_asked_again(
 
 def test_an_unreadable_reply_is_saved_in_full(tmp_path: Path) -> None:
     path = tmp_path / "r.jsonl"
-    run_ask(path, [item()], ("**Yes**,\nit does", "length"), *["yes"] * 5)
+    run_ask(path, [item()], ("Perhaps,\nit does", "length"), *["yes"] * 5)
     first, *rest = replay.load_replies(path)
-    assert (first.verdict, first.text) == ("unreadable", "**Yes**,\nit does")
+    assert (first.verdict, first.text) == ("unreadable", "Perhaps,\nit does")
     assert first.finish_reason == "length"
     assert first.cost_usd
     assert len(rest) == 5
