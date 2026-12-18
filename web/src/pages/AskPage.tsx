@@ -94,7 +94,8 @@ export default function AskPage() {
         Hi! I answer questions about two Alberta Energy Regulator directives:
         017, measurement requirements for oil and gas, and 060, flaring,
         incinerating and venting. I answer in English only and show the text I
-        used. Citations are not checked yet.
+        used. Every answer quotes the directive. If an answer can't be checked
+        automatically, a person reviews it first.
       </p>
       <p>
         Try:{" "}
