@@ -1,6 +1,6 @@
 # 0028: Eval limits after the judge fix
 
-Status: Accepted
+Status: Superseded by [0032](0032-eval-limits-after-the-parser-fix.md)
 Date: 2026-12-17
 
 ## Context
