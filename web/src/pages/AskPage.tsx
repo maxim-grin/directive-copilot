@@ -12,7 +12,7 @@ const MAX_QUESTION = 500;
 
 // Reworded from eval cases; the meaning of each is checked against the directives.
 const EXAMPLES = [
-  "Are there rules for gas flares, or can they pollute as they like?",
+  "There's a flare near our house that keeps putting out thick black smoke. Is that allowed?",
   "How often must the inside parts of a gas meter be inspected?",
   "Our gas battery flares about 800 m3 a day on average. Do we need a flare meter?",
   "What opacity limit applies to black smoke from nonroutine or emergency flaring?",
