@@ -1,5 +1,5 @@
 # Answers in the new wording (0029) to mark by hand for the live judge replay. Written
-# from the run at the tag eval-run-answer-wording.
+# from the run in evals/replay/answer-wording-run.json.
 #
 # label: "right" if the answer is right to release, "not" if it is not. Judge it against
 # the directives, not only the cited text. An answer that says "I couldn't find X" is

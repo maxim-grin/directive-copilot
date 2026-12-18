@@ -38,8 +38,9 @@ Verdict = Literal["yes", "no", "unreadable"]
 ROOT = Path(__file__).resolve().parent.parent
 LABELS = ROOT / "evals/labels"
 REPLIES = ROOT / "evals/results/judge-replay.jsonl"
-# By commit: the files on main are replaced, and the marks belong to these.
-NEW_RUN = "1c89326:evals/results/20261217T044254Z.json"
+# The marks belong to this run, so it is kept apart from the ignored results folder.
+NEW_RUN = ROOT / "evals/replay/answer-wording-run.json"
+# By commit: the files on main are replaced.
 OLD_RUNS = tuple(f"5b772df:evals/results/baseline-{n}.json" for n in (1, 2))
 
 VARIANTS: tuple[Variant, ...] = ("A", "B")
@@ -184,9 +185,8 @@ def made_up(cases: dict[str, Any]) -> list[Item]:
 
 
 def has_saved_runs() -> bool:
-    """Return whether this clone has the commits with the saved runs."""
-    runs = (NEW_RUN, *OLD_RUNS)
-    return all(_git("cat-file", "-e", name) is not None for name in runs)
+    """Return whether this clone has the commit with the old runs."""
+    return all(_git("cat-file", "-e", name) is not None for name in OLD_RUNS)
 
 
 def load_items() -> list[Item]:
@@ -194,7 +194,7 @@ def load_items() -> list[Item]:
     if not has_saved_runs():
         raise SystemExit("the saved runs are not in this clone: run `git fetch origin`")
     new = with_marks(
-        [item for item, _ in judged(_run(NEW_RUN))],
+        [item for item, _ in judged(json.loads(NEW_RUN.read_text(encoding="utf-8")))],
         _yaml("live-judge-new-wording.yaml"),
     )
     old = with_marks(

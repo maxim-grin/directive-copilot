@@ -65,5 +65,5 @@ the 24 new right answers by majority, and 19 to 20 when asked once.
   says little about one answer.
 - The 33 unreadable replies are fixed separately, in the parser.
 - The marks, the made-up cases and `tools/replay_judge.py` stay, to compare other judges
-  on the same inputs. The script reads the run in the new wording from commit 1c89326,
-  which no merged branch holds: keep the tag `eval-run-answer-wording`.
+  on the same inputs. The script reads the run in the new wording from
+  `evals/replay/answer-wording-run.json`.
