@@ -37,15 +37,21 @@ Six passages go to the model, and each side offers its first 20 to the merge:
 The ranks on the vector side are not measured yet. That needs the real embedding model,
 so it is the first thing the test prints.
 
-**Real neighbour questions that fail today.** Tried by hand in the live app on
-2026-12-18. One was held, one got an operator-level answer and one got "I couldn't find".
-They are seen, so they cannot count toward the 30 unseen questions below.
+**Real neighbour questions that fail today.** Tried by hand in the live app (v0.9.0) on
+2026-12-18. They have been read, so they are not part of the 30 unseen questions below.
+They are test questions for writing the rewrite prompt.
 
 - "A company has been flaring at a new well near our farm for four days now. How long are
-  they allowed to do that?"
+  they allowed to do that?" Held for review. The right section is 060 3.2 (the 72-hour
+  well-test limit), which search did not find.
 - "We smell rotten eggs whenever the flare near our acreage is burning. Are there rules
-  for flaring sour gas?"
-- "The flare by our place seems to burn all the time. Who can I report it to?"
+  for flaring sour gas?" Released, with correct quotes from 060 7.12 and 7.12.5. It reads
+  as an answer for an operator (mol/kmol, modelling, AAAQOs), not for a neighbour. This is
+  a wording problem in the answer, not a search miss, so rewriting the question may not
+  fix it.
+- "The flare by our place seems to burn all the time. Who can I report it to?" "I couldn't
+  find that." A search miss: 060 7.2 sends smoke that may cause public concern to the AER
+  field centre, and that chunk was found for the black-smoke question.
 
 ## Ways to do it
 
