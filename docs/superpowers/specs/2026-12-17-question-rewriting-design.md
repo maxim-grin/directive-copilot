@@ -43,15 +43,18 @@ They are test questions for writing the rewrite prompt.
 
 - "A company has been flaring at a new well near our farm for four days now. How long are
   they allowed to do that?" Held for review. The right section is 060 3.2 (the 72-hour
-  well-test limit), which search did not find.
+  well-test limit). The probe below finds it: rank 3 on the vector side and 1 after the
+  merge, so the hold did not come from search.
 - "We smell rotten eggs whenever the flare near our acreage is burning. Are there rules
   for flaring sour gas?" Released, with correct quotes from 060 7.12 and 7.12.5. It reads
   as an answer for an operator (mol/kmol, modelling, AAAQOs), not for a neighbour. This is
   a wording problem in the answer, not a search miss, so rewriting the question may not
   fix it.
 - "The flare by our place seems to burn all the time. Who can I report it to?" "I couldn't
-  find that." A search miss: 060 7.2 sends smoke that may cause public concern to the AER
-  field centre, and that chunk was found for the black-smoke question.
+  find that." A search miss. The needed section is 060 2.2 (or Appendix 2), the AER field
+  centre and the 24-hour number, the same as `flare-who-to-contact`. The first version of
+  this spec named 060 7.2, which was wrong. Today search ranks it 79th on the vector side
+  and outside the first 40 after the merge.
 
 ## Ways to do it
 
@@ -68,7 +71,8 @@ estimates from list prices; the delay of a short `chat` call was measured at 0.9
 | **5. Try again** only when the model finds no answer | on some questions | doubles the wait for those | Most questions pay nothing | Many misses end in a wrong answer, not in "I couldn't find" |
 | **6. No rewriting, ten passages instead of six** | about $0.0003 | small | No new step | Cannot reach rank 23 to 86; more text to be distracted by |
 
-**Proposal: way 2.** It is the only rewriting that keeps today's search in the mix. Ways
+**Proposal before the test: way 2.** It is the only rewriting that keeps today's search in
+the mix. The test changed this; see "Result of the search-only test". Ways
 1, 3 and 6 go through the same test, because they cost almost nothing to add there. 4 and
 5 are left out.
 
@@ -95,6 +99,38 @@ answer is written and no judge is asked.
 - The rewrites are saved, so a change in the merging can be tested again for free.
 - About 50 questions, three ways, three times: 450 calls, about $0.03. The owner runs it,
   with the database read-only, as for `make eval`.
+
+## Result of the search-only test
+
+Run on 2026-12-19 at 1771478 (prompt hash 22e3b9a195b3, `chat` = gpt-6-luna), three
+rewrites per question, 25 questions. The 22 eval questions with a section, 66 attempts:
+
+| Way | Attempts found | Cases gained | Cases lost |
+| --- | --- | --- | --- |
+| Today (6 passages) | 33 | | |
+| 1. Replace | 40 | `flare-who-to-contact`, `flare-any-rules`, `flare-open-pit` | `flare-went-out`, `flare-meter-or-estimate` |
+| 2. Add (6 passages) | 43 | the same three and `flare-warn-neighbours` | `flare-went-out` |
+| 6. Ten passages, no rewriting | **48** | `flare-who-to-contact`, `flare-any-rules`, `flare-warn-neighbours`, `flare-distance-from-house`, `flare-open-pit` | none |
+
+The 12 chat calls and 75 rewrites cost $0.0061 in all.
+
+- **Ten passages without rewriting beats rewriting on search.** It gains 5 cases and
+  loses none; adding rewrites on top of 6 gains 4 and loses 1. Rewriting alone helped
+  mostly where a bigger window also helps.
+- **Seven questions are still missed with ten passages:** `flare-legal` (vector rank 57),
+  `flare-permission`, `flare-can-i-refuse`, `battery-flare-reporting-approval`,
+  `compare-volume-reporting`, `gas-well-test-permit-time` and `neighbour-who-to-report`
+  (79). Their ranks are in the saved run. Most sit far past rank 10 on one side or both.
+- **Not yet tested:** "add-ten", the same merge as way 2 but with 10 passages, replayed
+  from these saved rewrites at no chat cost.
+- The `neighbour-who-to-report` result in that run used the wrong section (060 7.2) and
+  is to be scored again against 060 2.2.
+
+**Next.** Ten passages needs no new step, no new call and no prompt, so it goes to a
+full `make eval` on its own branch (`feat/ten-passages`) against 0032, before anything is
+built around rewriting. Rewriting stays open only if add-ten finds clearly more than ten
+passages alone, and then only for the questions ten passages still misses, scored on the
+30 unseen questions.
 
 ## Not tuned to the eval questions
 
