@@ -30,8 +30,8 @@ Research notes, 2026-12-18. Links are in the PR description.
 - Detecting who is asking exists in research (legal RAG assistants that estimate
   expertise, PersonaRAG), but not as standard practice in public services.
 - Giving the model an expert persona costs accuracy. A 2026 USC study (PRISM) found that
-  expert persona prompts lowered MMLU accuracy from 71.6% to as low as 66.3%, while
-  improving style. This app depends on accuracy, so the model gets writing rules, not a
+  expert persona prompts lowered MMLU accuracy, across six models, from 71.6% to as low
+  as 66.3%, while improving style. This app depends on accuracy, so the model gets writing rules, not a
   character.
 
 **Decision for this change: one way of answering, for everyone.** Detecting the audience
@@ -51,12 +51,16 @@ Every released answer has two parts:
 An "I couldn't find ..." answer is a short answer only, plus anything related that was
 found, as today.
 
+**Cost.** The longer answers cost about 40 more output tokens each, which is negligible:
+about $0.00002 at `chat`'s price, against $0.0006 an answer today. Example answers (section
+3) add input tokens to every request, about $0.0001 per 1,000 tokens.
+
 **Open question: one field or two?**
 
 - **A, one field (recommended to start):** `Draft.answer` stays one string. The prompt
   asks for the short answer as the first paragraph, then a blank line, then the details.
-  The code checks the first paragraph's length. The UI shows the first paragraph
-  emphasised. No migration, and the reviewer's Edit stays one text box.
+  Nothing checks the first paragraph's length at run time; the eval report counts the
+  ones over 40 words (section 4). The UI shows the first paragraph emphasised. No migration, and the reviewer's Edit stays one text box.
 - **B, two fields:** `Draft` gets `summary` and `details`. The order is enforced by the
   schema, but it needs a migration, changes to the run page, the reviewer page and its
   Edit, and the judge input.
@@ -85,7 +89,8 @@ writes the text.
 
 ### 4. Checks in code
 
-- Short answer: at most 40 words, checked in the eval report. It is reported, not used to
+- Short answer: at most 40 words, checked in the eval report, for answers and for
+  refusals separately. It is reported, not used to
   fail a run, until the first measurement shows what is normal.
 - A small list of jargon that must not be in the short answer (mol/kmol, AAAQO,
   licensee, Lahee, 10³ m³ written without words), kept in the eval code, not in
@@ -99,7 +104,8 @@ One change at a time, after #68's result is in the baseline.
 - `make eval` on the branch, run by the owner, compared with 0032: answers better at 37
   of 66 or more, worse at 21 or fewer; search must not change (33 of 66), since this
   change does not touch search; fixed refusals 9 of 9; off-topic 9 of 9.
-- The new report lines: short-answer length and jargon hits, per level.
+- The new report lines: short-answer length and jargon hits, per level, with answers and
+  refusals reported separately.
 - The owner reads the answers to the three neighbour questions in the #68 spec and to
   every professional case. Professional answers must keep every figure and section.
 - Then the 30 unseen questions, once.

@@ -20,11 +20,11 @@
 - Never run `make eval`; the owner does. `make eval-compare` is free.
 - Gate after the work: search 33 of 66 unchanged, answers 37 of 66 or more (worse at 21 or fewer), refusals 9 of 9, off-topic 9 of 9. These are 0032's limits; if #68 merges first they are replaced by its record's.
 
-## Decisions the spec left open
+## Decisions settled in review
 
-- "The code checks the first paragraph's length" (section 1) and "checked in the eval report" (section 4) disagree. The plan follows section 4: no check at run time.
+- No check at run time: the eval report only (spec sections 1 and 4 now agree).
 - The "local bylaws are not covered" rule asks the model to state something no chunk says. The plan words it as a ban (never claim anything about local rules) and adds no statement of its own.
-- The short-answer statistics count every attempt that has an answer text, refusals included, since a refusal is a short answer only.
+- The short-answer statistics are reported separately for answers (outcome `answered`) and refusals (outcome `refused`). Held, failed and error attempts are left out.
 
 ## Review Focus
 
@@ -59,9 +59,9 @@
 
 **Interfaces:**
 - Consumes: Task 1's `short_words`, `jargon_in`, `first_paragraph`, `MAX_SHORT_WORDS`.
-- Produces: three labelled lines in `_summary`, so they appear per level and for all: `short answer over 40 words` (`_rate` form, `hits/count`), `jargon in short answer` (same), `answer has details` (same). Counted over attempts whose `answer` is not `None`. No change to `VERSION` or the saved file.
+- Produces: five labelled lines in `_summary`, so they appear per level and for all, each in `_rate` form (`hits/count`): `answers: short answer over 40 words`, `answers: jargon in short answer`, `answers: has details`, `refusals: short answer over 40 words`, `refusals: jargon in short answer`. Answers are attempts with outcome `answered`, refusals those with `refused`, and both need an `answer` that is not `None`. No change to `VERSION` or the saved file.
 
-- [ ] **Step 1: Write the failing test** `test_the_summary_counts_long_short_answers_and_jargon_per_level`, using the helpers already in that test file to build attempts with chosen answers.
+- [ ] **Step 1: Write the failing test** `test_the_summary_counts_long_short_answers_and_jargon_per_level_and_keeps_refusals_apart`, using the helpers already in that test file to build attempts with chosen answers.
 - [ ] **Step 2: Run it; expect FAIL** (missing keys).
 - [ ] **Step 3: Implement** the lines in `_summary`. It must not call a model or the database.
 - [ ] **Step 4: Run** `uv run pytest tests/test_eval_report.py -q`; expect pass.
