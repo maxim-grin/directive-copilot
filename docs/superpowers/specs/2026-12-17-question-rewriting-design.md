@@ -112,7 +112,7 @@ rewrites per question, 25 questions. The 22 eval questions with a section, 66 at
 | 2. Add (6 passages) | 43 | the same three and `flare-warn-neighbours` | `flare-went-out` |
 | 6. Ten passages, no rewriting | **48** | `flare-who-to-contact`, `flare-any-rules`, `flare-warn-neighbours`, `flare-distance-from-house`, `flare-open-pit` | none |
 
-The 12 chat calls and 75 rewrites cost $0.0061 in all.
+The 75 chat calls cost $0.0061 in all.
 
 - **Ten passages without rewriting beats rewriting on search.** It gains 5 cases and
   loses none; adding rewrites on top of 6 gains 4 and loses 1. Rewriting alone helped
