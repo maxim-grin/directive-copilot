@@ -58,8 +58,8 @@ eval: ## Score the question set with real models (costs money). REPEAT=3 AGAINST
 	$(EVAL_ENV) uv run python -m copilot.evals --repeat $(REPEAT)$(if $(AGAINST), --against '$(AGAINST)')$(if $(CASES), --cases '$(CASES)')
 
 .PHONY: rewrite-probe
-rewrite-probe: ## Search-only rewrite test; calls nothing unless RUN=1. FIRST=1 REPEAT=3 CASES=file
-	$(EVAL_ENV) uv run python -m copilot.evals.rewrite_probe --repeat $(REPEAT)$(if $(CASES), --cases '$(CASES)')$(if $(FIRST), --first)$(if $(RUN), --run)
+rewrite-probe: ## Search-only rewrite test; calls nothing unless RUN=1. FIRST=1 REPEAT=3 CASES=file REWRITES=file
+	$(EVAL_ENV) uv run python -m copilot.evals.rewrite_probe --repeat $(REPEAT)$(if $(CASES), --cases '$(CASES)')$(if $(FIRST), --first)$(if $(REWRITES), --rewrites '$(REWRITES)')$(if $(RUN), --run)
 
 .PHONY: eval-compare
 eval-compare: ## Compare two saved eval runs, calling nothing. OLD=file NEW=file
