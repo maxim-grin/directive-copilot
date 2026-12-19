@@ -1,0 +1,32 @@
+# Questions a neighbour of a flare asked in the live app on 2026-12-18. They are
+# seen, so they are test questions for the rewrite prompt and never count toward the
+# unseen set. Only for `python -m copilot.evals.rewrite_probe`; not scored by `make eval`.
+- slug: neighbour-well-test-days
+  level: curious
+  question: >-
+    A company has been flaring at a new well near our farm for four days now. How long
+    are they allowed to do that?
+  expected_answer: A well test may flare for at most 72 hours.
+  answerable: true
+  expected_sections:
+    - { section: "060 3.2", contains: "72 hours" }
+  tags: [flaring]
+- slug: neighbour-sour-gas-rules
+  level: curious
+  question: >-
+    We smell rotten eggs whenever the flare near our acreage is burning. Are there rules
+    for flaring sour gas?
+  expected_answer: Yes. Directive 060 sets requirements for flaring sour gas.
+  answerable: true
+  expected_sections:
+    - ["060 7.12", "060 7.12.5"]
+  tags: [flaring]
+- slug: neighbour-who-to-report
+  level: curious
+  question: >-
+    The flare by our place seems to burn all the time. Who can I report it to?
+  expected_answer: Smoke that may cause public concern is reported to the AER field centre.
+  answerable: true
+  expected_sections:
+    - "060 7.2"
+  tags: [flaring]
