@@ -62,7 +62,7 @@ MAX_INPUT_TOKENS = 500
 MAX_QUERY_CHARS = 200
 WANTED = 2
 PASSAGES = 6
-WAYS = ("today", "replace", "add", "ten")
+WAYS = ("today", "replace", "add", "ten", "add_ten")
 
 
 @dataclass(frozen=True)
@@ -300,12 +300,14 @@ def _search_all(
                 for q, v in zip(queries, embed(queries) if queries else [], strict=True)
             ]
             pool = {c.chunk_id: c for ranking in [wide, *lists] for c in ranking}
-            merged = fuse([[c.chunk_id for c in r] for r in [wide, *lists]], PASSAGES)
+            # The order is a prefix: the first 6 of the merged 10 are the merged 6.
+            merged = fuse([[c.chunk_id for c in r] for r in [wide, *lists]], 10)
             chunks = {
                 "today": wide[:PASSAGES],
                 "replace": lists[0][:PASSAGES] if lists else wide[:PASSAGES],
-                "add": [pool[i] for i in merged],
+                "add": [pool[i] for i in merged[:PASSAGES]],
                 "ten": wide[:10],
+                "add_ten": [pool[i] for i in merged],
             }
             for way, held in chunks.items():
                 found_by[way].append(found(case, held))

@@ -25,8 +25,13 @@
   level: curious
   question: >-
     The flare by our place seems to burn all the time. Who can I report it to?
-  expected_answer: Smoke that may cause public concern is reported to the AER field centre.
+  expected_answer: >-
+    Call the nearest AER field centre, or the 24-hour number 1-800-222-6514 outside
+    business hours.
   answerable: true
+  must_include:
+    - ["field centre", "field centres", "field center", "field centers"]
+    - ["1-800-222-6514"]
   expected_sections:
-    - "060 7.2"
+    - ["060 2.2", "060 Appendix 2"]
   tags: [flaring]

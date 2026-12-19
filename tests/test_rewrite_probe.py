@@ -83,7 +83,7 @@ def test_a_run_prints_each_way_and_counts_a_rewrite_that_finds_the_section(
     capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     [case] = [c for c in probe._load(None) if c.slug == "neighbour-who-to-report"]
-    wrong, right = [_passage(i, "1.1") for i in range(7)], _passage(9, "7.2")
+    wrong, right = [_passage(i, "1.1") for i in range(7)], _passage(9, "2.2")
 
     def fake_hybrid(
         url: str, question: str, vector: Any, model: str, k: int = 6
@@ -104,7 +104,7 @@ def test_a_run_prints_each_way_and_counts_a_rewrite_that_finds_the_section(
                 usage_metadata={"input_tokens": 100, "output_tokens": 10},
             )
 
-    hit = Hit(9, "060", date(2024, 1, 1), "7.2", "h", "x", 0.1)
+    hit = Hit(9, "060", date(2024, 1, 1), "2.2", "h", "x", 0.1)
     monkeypatch.setattr(probe, "hybrid", fake_hybrid)
     monkeypatch.setattr(probe, "nearest", lambda *a, **k: [hit])
     monkeypatch.setattr(probe, "get_embedder", lambda _s: FakeEmbedder(4))
@@ -118,6 +118,7 @@ def test_a_run_prints_each_way_and_counts_a_rewrite_that_finds_the_section(
         "replace": [True] * 3,
         "add": [True] * 3,
         "ten": [True] * 3,
+        "add_ten": [True] * 3,
     }
     assert out["cost_usd"] == pytest.approx(3 * 120 / 1_000_000)
     assert "today: 0 of 3 attempts" in capsys.readouterr().out
