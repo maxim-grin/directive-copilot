@@ -103,6 +103,12 @@ docker run -d --name "$app" "${fake[@]}" -p 127.0.0.1::8000 "$image" >/dev/null
 base="http://$(docker port "$app" 8000/tcp)"
 wait_for healthy || fail "/healthz did not answer ok"
 ok "/healthz ok"
+# pyproject.toml is the only source of the version, so the image must hold it.
+want=$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml | head -n 1)
+[ -n "$want" ] || fail "pyproject.toml has no version"
+[[ "$(curl -fs --max-time 5 "$base/healthz")" == *"\"version\":\"$want\""* ]] \
+  || fail "/healthz does not report version $want"
+ok "/healthz reports version $want"
 code=$(status_of /readyz)
 [ "$code" = 200 ] || fail "/readyz is $code with the database up"
 ok "/readyz 200"

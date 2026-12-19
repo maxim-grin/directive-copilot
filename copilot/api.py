@@ -7,6 +7,7 @@ because the OpenAPI schema is generated from it with nothing configured.
 import asyncio
 import logging
 import os
+import tomllib
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from datetime import timedelta
@@ -35,12 +36,26 @@ from copilot.users import UserStore
 logger = logging.getLogger("copilot.api")
 
 STATIC_DIR = Path(__file__).resolve().parent.parent / "web" / "dist"
+# Not installed metadata: the project is a source layout, so the image copies this.
+PYPROJECT = Path(__file__).resolve().parent.parent / "pyproject.toml"
+
+
+def project_version() -> str:
+    """Return ``[project].version`` of ``PYPROJECT``.
+
+    Raises ``OSError`` or ``KeyError`` if it is missing or has none, so a broken image
+    fails to start instead of showing a made-up version.
+    """
+    return str(
+        tomllib.loads(PYPROJECT.read_text(encoding="utf-8"))["project"]["version"]
+    )
 
 
 class Liveness(BaseModel):
     """The process is up."""
 
     status: Literal["ok"]
+    version: str
 
 
 class Readiness(BaseModel):
@@ -139,6 +154,7 @@ def create_app(
         detail = [{k: e[k] for k in ("loc", "msg", "type")} for e in exc.errors()]
         return JSONResponse({"detail": detail}, status_code=422)
 
+    version = project_version()
     app.state.settings = settings
     app.state.users = users
     app.state.runs = runs
@@ -154,7 +170,7 @@ def create_app(
     @app.get("/healthz")
     async def healthz() -> Liveness:
         """Liveness: checks nothing outside the process."""
-        return Liveness(status="ok")
+        return Liveness(status="ok", version=version)
 
     # def: a slow database must not block the event loop.
     @app.get("/readyz", responses={503: {"model": Readiness}})

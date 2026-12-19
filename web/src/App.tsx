@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, Route, Routes } from "react-router";
+import { fetchVersion } from "./api/client";
 import { RequireRole, useAuth } from "./auth";
 import ThemeSwitch from "./ThemeSwitch";
 import NoticeBanner from "./NoticeBanner";
@@ -10,6 +11,17 @@ import QuestionsPage from "./pages/QuestionsPage";
 import ReviewDetailPage from "./pages/ReviewDetailPage";
 import ReviewListPage from "./pages/ReviewListPage";
 import RunPage from "./pages/RunPage";
+
+// Shown quietly: a failed fetch leaves the footer without a version.
+function Version() {
+  const [version, setVersion] = useState<string>();
+  useEffect(() => {
+    fetchVersion()
+      .then((live) => setVersion(live.version))
+      .catch(() => {});
+  }, []);
+  return version ? <> v{version}</> : null;
+}
 
 function Home() {
   const { user } = useAuth();
@@ -132,6 +144,7 @@ export default function App() {
       <footer>
         Demo only; not legal or regulatory advice. Always consult the current
         directive on aer.ca.
+        <Version />
       </footer>
     </>
   );
