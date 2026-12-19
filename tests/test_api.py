@@ -6,15 +6,18 @@ import socket
 import struct
 import threading
 import time
+import tomllib
 from collections.abc import Iterator
 from pathlib import Path
 
 import httpx2
 import pytest
 
-from copilot.api import create_app
+from copilot import api
+from copilot.api import create_app, project_version
 from copilot.settings import Settings
 
+ROOT = Path(__file__).resolve().parent.parent
 PASSWORD = "0ddba11cafe"
 INDEX = "<h1>Directive Copilot</h1>"
 
@@ -110,7 +113,20 @@ def assert_unavailable_within_five_seconds(port: int) -> None:
 def test_healthz_is_ok_without_a_database_url() -> None:
     response = fetch("/healthz")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    assert response.json() == {"status": "ok", "version": project_version()}
+
+
+def test_healthz_version_equals_the_version_in_pyproject() -> None:
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    assert fetch("/healthz").json()["version"] == pyproject["project"]["version"]
+
+
+def test_the_app_does_not_start_without_pyproject(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setattr(api, "PYPROJECT", tmp_path / "pyproject.toml")
+    with pytest.raises(OSError):
+        create_app()
 
 
 def test_readyz_is_503_when_the_database_refuses_connections() -> None:

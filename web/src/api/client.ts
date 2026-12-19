@@ -16,6 +16,7 @@ export type ReviewItem = components["schemas"]["ReviewItemOut"];
 export type ReviewCitation = components["schemas"]["ReviewCitationOut"];
 export type DecisionBody = components["schemas"]["DecisionIn"];
 export type ReviewResult = components["schemas"]["ReviewResultOut"];
+export type Liveness = components["schemas"]["Liveness"];
 export type Cost = components["schemas"]["CostOut"];
 
 /**
@@ -109,3 +110,4 @@ export const getReview = (id: number) =>
   request<ReviewItem>("GET", `/api/reviews/${id}`);
 export const decide = (id: number, body: DecisionBody) =>
   request<ReviewResult>("POST", `/api/reviews/${id}`, body);
+export const fetchVersion = () => request<Liveness>("GET", "/healthz");

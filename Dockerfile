@@ -21,8 +21,9 @@ RUN uv sync --locked --no-dev
 FROM python:3.12.16-slim-trixie
 WORKDIR /app
 COPY --from=deps /app/.venv .venv
-# Source layout, not an installed package: web/dist, the migrations, the PDFs
-# and config/prices.yaml are found by paths relative to copilot/.
+# Source layout, not an installed package: web/dist, the migrations, the PDFs,
+# pyproject.toml (the version) and config/prices.yaml are found by paths relative to copilot/.
+COPY pyproject.toml pyproject.toml
 COPY copilot copilot
 COPY data/raw data/raw
 COPY config config
