@@ -11,12 +11,12 @@ Three changes were merged after [0025](0025-eval-limits-after-bm25.md): tables s
 the answer ([0027](0027-hold-when-the-judge-gives-no-verdict.md)). Two new runs of three
 repeats, both complete and from a clean commit on `main`, 1131473:
 
-| | `baseline-1.json` | `baseline-2.json` |
-| --- | --- | --- |
-| Search hits | 33 of 63 | 33 of 63 |
-| Answers passed | 27 of 63 | 24 of 63 |
-| Refusals | 17 of 24 | 22 of 24 |
-| Off-topic | 9 of 9 | 9 of 9 |
+|                | `baseline-1.json` | `baseline-2.json` |
+| -------------- | ----------------- | ----------------- |
+| Search hits    | 33 of 63          | 33 of 63          |
+| Answers passed | 27 of 63          | 24 of 63          |
+| Refusals       | 17 of 24          | 22 of 24          |
+| Off-topic      | 9 of 9            | 9 of 9            |
 
 Search returned the same sections in the same order in both. The average for answers is
 still 25.5. The five runs since BM25 passed 24, 27, 26, 27 and 24.
@@ -44,15 +44,15 @@ The other rules of [0023](0023-when-an-eval-result-justifies-a-change.md) stay.
 ## Known problem: the well test answers got worse
 
 The two `notify-well-test` cases were marked correct in 12 of 12 attempts in the two runs
-before #55 (0024), and in 8 of 17 marked attempts in the three runs since: 3 of 5 in the
-run that measured #55, whose file is not kept here, and 5 of 12 in these two.
+before ADR 0024, and in 8 of 17 marked attempts in the three runs since: 3 of 5 in the
+run that measured it, whose file is not kept here, and 5 of 12 in these two.
 
 The wrong answers read "or" in table 1 as "and", so they ask for the gas volume although
 six hours is enough, or they say that percent H2S cannot be matched to mol/kmol. All were
 held, so no customer saw one.
 
 **Likely cause, not proven:** rule 1 of 060 2.3 ("notify ... 24 to 72 hours before") and
-table 1 are now in separate chunks. Before #55 one chunk had rule 1 and every row of the
+table 1 are now in separate chunks. Before that one chunk had rule 1 and every row of the
 table. 0024 says that the split is not the cause, because search returned both chunks.
 That shows only that the model had the text, not that it read the two parts together.
 
