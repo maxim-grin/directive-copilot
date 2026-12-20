@@ -18,7 +18,7 @@
 - The jargon list lives outside `matching.py`, `scoring.py` and `judges/llm.py`: those are hashed into `marking_sha256`, and a change there makes every comparison with 0032's runs warn.
 - Example answers are written by the owner and are not eval questions; no eval question appears in `SYSTEM_PROMPT`.
 - Never run `make eval`; the owner does. `make eval-compare` is free.
-- Gate after the work: search 33 of 66 unchanged, answers 37 of 66 or more (worse at 21 or fewer), refusals 9 of 9, off-topic 9 of 9. These are 0032's limits; if #68 merges first they are replaced by its record's.
+- Gate after the work: search unchanged from the new baselines (48 of 66 in the run behind 0033), answers inside the limits of the record the owner writes from two fresh baselines on ten passages (not 0032's), fixed refusals 9 of 9, off-topic 9 of 9.
 
 ## Decisions settled in review
 
@@ -65,7 +65,7 @@
 - [ ] **Step 2: Run it; expect FAIL** (missing keys).
 - [ ] **Step 3: Implement** the lines in `_summary`. It must not call a model or the database.
 - [ ] **Step 4: Run** `uv run pytest tests/test_eval_report.py -q`; expect pass.
-- [ ] **Step 5: Measure** `make eval-compare OLD=evals/results/baseline-1.json NEW=evals/results/baseline-2.json`. Copy the new lines into the PR description as today's numbers. A hand count on the two baselines gave: no answer has a second paragraph, the first paragraph is over 40 words in 21 of 24 (run 1) and 22 of 25 (run 2) curious answers, and 3 of 12 and 3 of 11 professional ones.
+- [ ] **Step 5: Measure** with `make eval-compare` on the owner's two new baseline files once they are pushed (free, calls nothing), and copy the new lines into the PR description as today's numbers. A hand count on 0032's two baselines gave: no answer has a second paragraph, the first paragraph is over 40 words in 21 of 24 (run 1) and 22 of 25 (run 2) curious answers, and 3 of 12 and 3 of 11 professional ones.
 - [ ] **Step 6: Commit** `feat: report short answer length and jargon`
 
 ### Task 3: Show the first paragraph first
@@ -92,14 +92,14 @@
 **Interfaces:**
 - Consumes: two or three example answers from the owner, as text only (no chunk numbers or quotes). Their topics are proposed in the PR; none may be an eval question.
 
-- [ ] **Step 1: Write the failing tests** `test_the_prompt_asks_for_a_short_first_paragraph_then_details`, `test_the_prompt_makes_no_claim_about_local_rules`, `test_no_eval_question_is_quoted_in_the_prompt` (four consecutive words shared with any question in `evals/cases.yaml` or `evals/neighbours.yaml` fail it, as in `tests/test_rewrite_probe.py` if #68 has merged).
+- [ ] **Step 1: Write the failing tests** `test_the_prompt_asks_for_a_short_first_paragraph_then_details`, `test_the_prompt_makes_no_claim_about_local_rules`, `test_the_prompt_bans_yes_or_no_openings_for_other_questions`, `test_no_eval_question_is_quoted_in_the_prompt` (four consecutive words shared with any question in `evals/cases.yaml` or `evals/neighbours.yaml` fail it, as in `tests/test_rewrite_probe.py` if #68 has merged).
 - [ ] **Step 2: Run; expect FAIL.**
-- [ ] **Step 3: Edit the prompt:** the shape (first paragraph at most 40 words, blank line, details), the five writing rules of spec section 2 with the bylaw rule as decided above, the owner's examples. Remove "Be brief and warm" and "Start with the direct answer" where the new text replaces them; keep every rule about chunks, quotes, numbers and "I couldn't find".
+- [ ] **Step 3: Edit the prompt:** the shape (first paragraph at most 40 words, blank line, details), the six writing rules of spec section 2 (the bylaw rule as decided above, and no "Yes." or "No." opening unless the question is yes or no), the owner's examples. Remove "Be brief and warm" and "Start with the direct answer" where the new text replaces them; keep every rule about chunks, quotes, numbers and "I couldn't find".
 - [ ] **Step 4: Run** `make test lint`; expect pass.
 - [ ] **Step 5: Commit** `feat: ask for a short answer first`
 
 ### Task 5: Ready for the owner's eval
 
 - [ ] **Step 1:** `make lint test lint-web` pass; push; `gh pr ready` only after the owner's run is read.
-- [ ] **Step 2:** Tell the owner the command (`make eval AGAINST=<baseline>`), the gate in Global Constraints, and what to read: the three neighbour questions and every professional case, for lost figures and sections. Then the 30 unseen questions, once.
+- [ ] **Step 2:** Blocked on the owner's limits record. Then tell the owner the command (`make eval AGAINST=<new baseline>`), the gate in Global Constraints, and what to read: the three neighbour questions and every professional case, for lost figures and sections. Then the 30 unseen questions, once.
 - [ ] **Step 3:** At merge, add `docs/decisions/<next number>-plain-answers-first.md` with the measured result and limits for the next change.

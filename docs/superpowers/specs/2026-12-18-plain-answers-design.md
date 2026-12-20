@@ -1,6 +1,6 @@
 # Plain answer first, details after
 
-Status: Draft for review. Not started: it waits for #68 (question rewriting) to merge.
+Status: Agreed. The baseline is ten passages ([0033](../../decisions/0033-ten-passages-go-to-the-model.md)).
 Date: 2026-12-18
 
 ## Problem
@@ -14,6 +14,8 @@ story. The answers are accurate, but often written for an operator:
   the person or what they can do.
 - "No, if it is routine flaring: ..." reads stiffly.
 - Several answers still say "the directives don't say ...", which 0029 meant to stop.
+- Two answers in the run behind 0033 opened with a stray "Yes." to a question that is not
+  yes or no.
 
 ## What others do
 
@@ -79,6 +81,7 @@ Added to `SYSTEM_PROMPT`, replacing rules they overlap with:
 - When the question is about a site the person lives near and a chunk names who to
   contact (the AER field centre, for example), say so.
 - Never "the directives don't say"; only "I couldn't find ... in the directives".
+- Do not open with "Yes." or "No." unless the question can be answered yes or no.
 
 ### 3. Example answers
 
@@ -99,15 +102,17 @@ writes the text.
 
 ## Measuring
 
-One change at a time, after #68's result is in the baseline.
+One change at a time, against the two fresh baselines the owner runs on ten passages, not
+0032. Their record sets the limits.
 
-- `make eval` on the branch, run by the owner, compared with 0032: answers better at 37
-  of 66 or more, worse at 21 or fewer; search must not change (33 of 66), since this
-  change does not touch search; fixed refusals 9 of 9; off-topic 9 of 9.
+- `make eval` on the branch, run by the owner, compared with the new baselines and their
+  limits: answers inside the new limits; search must not change from the baseline (48 of
+  66 in the run behind 0033), since this change does not touch search; fixed refusals 9
+  of 9; off-topic 9 of 9.
 - The new report lines: short-answer length and jargon hits, per level, with answers and
   refusals reported separately.
-- The owner reads the answers to the three neighbour questions in the #68 spec and to
-  every professional case. Professional answers must keep every figure and section.
+- The owner reads the answers to the three neighbour questions in `evals/neighbours.yaml`
+  and to every professional case. Professional answers must keep every figure and section.
 - Then the 30 unseen questions, once.
 
 If answers pass and professional answers keep their figures, it merges and becomes the
