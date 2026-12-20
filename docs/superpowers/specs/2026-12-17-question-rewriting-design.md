@@ -110,7 +110,7 @@ rewrites per question, 25 questions. The 22 eval questions with a section, 66 at
 | Today (6 passages) | 33 | | |
 | 1. Replace | 40 | `flare-who-to-contact`, `flare-any-rules`, `flare-open-pit` | `flare-went-out`, `flare-meter-or-estimate` |
 | 2. Add (6 passages) | 43 | the same three and `flare-warn-neighbours` | `flare-went-out` |
-| 2b. Add, 10 passages (add-ten) | 47 | not listed | `flare-went-out` |
+| 2b. Add, 10 passages (add-ten) | 47 | `flare-who-to-contact`, `flare-any-rules`, `flare-warn-neighbours`, `flare-open-pit`, `gas-well-test-permit-time` | `flare-went-out` |
 | 6. Ten passages, no rewriting | **48** | `flare-who-to-contact`, `flare-any-rules`, `flare-warn-neighbours`, `flare-distance-from-house`, `flare-open-pit` | none |
 
 The 75 chat calls cost $0.0061 in all.
@@ -123,7 +123,7 @@ The 75 chat calls cost $0.0061 in all.
   `compare-volume-reporting`, `gas-well-test-permit-time` and `neighbour-who-to-report`
   (79). Their ranks are in the saved run. Most sit far past rank 10 on one side or both.
 - **Add-ten adds nothing.** The same merge as way 2 with 10 passages, replayed from the
-  saved rewrites (no chat calls), found 47 of 66, one fewer than ten passages alone, and
+  saved rewrites (no chat calls; `make rewrite-probe REWRITES=evals/replay/rewrite-probe-rewrites.json`), found 47 of 66, one fewer than ten passages alone, and
   loses `flare-went-out`. The rewrites only add noise on top of a bigger window.
 - The `neighbour-who-to-report` result in that run used the wrong section (060 7.2) and
   is to be scored again against 060 2.2.

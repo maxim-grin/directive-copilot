@@ -340,6 +340,7 @@ make eval CASES=/path/to/questions.yaml               # another question file
 make eval-compare OLD=evals/results/a.json NEW=evals/results/b.json
 make rewrite-probe                                    # search only: prints calls and cost, calls nothing
 make rewrite-probe RUN=1                              # the paid run; FIRST=1 for four questions
+make rewrite-probe REWRITES=evals/replay/rewrite-probe-rewrites.json RUN=1   # replay saved rewrites, no chat calls
 ```
 
 It checks the case file, the database and the gateway before the first paid call,
