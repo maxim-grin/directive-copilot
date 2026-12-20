@@ -64,7 +64,7 @@ different configuration.
 
 ```mermaid
 flowchart TD
-    Q([Question in English]) --> R["Search finds 6 passages,<br/>by meaning and keywords"]
+    Q([Question in English]) --> R["Search finds 10 passages,<br/>by meaning and keywords"]
     R --> A["Chat model answers<br/>from those passages only"]
     A -- "nothing found" --> N(["Says it couldn't find it"])
     A -- "answer with quotes" --> C{"Quotes really<br/>in the passages?"}

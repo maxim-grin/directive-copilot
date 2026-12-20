@@ -59,3 +59,4 @@ record accepts an edit to its Status line and nothing else.
 | [0030](0030-the-live-judge-keeps-its-question.md) | The live judge keeps its question | Accepted |
 | [0031](0031-read-a-verdict-in-markdown-or-on-the-last-line.md) | Read a verdict in Markdown, or alone on the last line | Accepted |
 | [0032](0032-eval-limits-after-the-parser-fix.md) | Eval limits after the parser fix | Accepted |
+| [0033](0033-ten-passages-go-to-the-model.md) | Ten passages go to the model | Accepted |
