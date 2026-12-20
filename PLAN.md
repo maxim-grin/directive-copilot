@@ -546,6 +546,17 @@ AZURE_RESOURCE_GROUP=...
 - Trace every run with LangSmith, Langfuse or OpenTelemetry and link to it from the run detail.
 - Stream answer tokens to the Ask page over SSE (`/api/ask/stream`).
 
+## Later (more directives)
+
+Direction only, after the Azure stage. One or two directives at a time, each with its own baselines and limits.
+
+- First: Directive 038 (noise) and Directive 056 (licensing). Today's refusal cases already ask about them: `pumpjack-noise-complaint`, `flare-noise-limit`, `new-battery-licence` and `new-well-talk-to-neighbours`.
+- **Search:** a bigger corpus means more similar text from unrelated directives. Expect to need filtering by directive or topic, not only more passages.
+- **Evals:** add cases for each new directive, and rewrite the refusal cases it turns into answerable ones.
+- **Wording:** the welcome text, the off-topic reply and "I couldn't find … in the directives" all name the directives covered, so they change with the scope.
+- **Editions:** see the new-edition stretch idea; with many directives it stops being optional.
+- Maybe later: all current AER directives.
+
 ## Later (supply chain)
 
 Direction only; none of it exists yet. Reasoning in ADR 0015.
