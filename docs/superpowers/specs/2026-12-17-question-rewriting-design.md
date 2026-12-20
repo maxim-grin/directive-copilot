@@ -2,7 +2,7 @@
 
 Goal: someone who does not know the directives' words still gets the right section.
 
-This is a design only. Nothing is built until it is approved.
+This is a design only, kept as a record. The test result below shelved rewriting; see the conclusion there.
 
 ## Evidence
 
@@ -110,6 +110,7 @@ rewrites per question, 25 questions. The 22 eval questions with a section, 66 at
 | Today (6 passages) | 33 | | |
 | 1. Replace | 40 | `flare-who-to-contact`, `flare-any-rules`, `flare-open-pit` | `flare-went-out`, `flare-meter-or-estimate` |
 | 2. Add (6 passages) | 43 | the same three and `flare-warn-neighbours` | `flare-went-out` |
+| 2b. Add, 10 passages (add-ten) | 47 | not listed | `flare-went-out` |
 | 6. Ten passages, no rewriting | **48** | `flare-who-to-contact`, `flare-any-rules`, `flare-warn-neighbours`, `flare-distance-from-house`, `flare-open-pit` | none |
 
 The 75 chat calls cost $0.0061 in all.
@@ -121,16 +122,18 @@ The 75 chat calls cost $0.0061 in all.
   `flare-permission`, `flare-can-i-refuse`, `battery-flare-reporting-approval`,
   `compare-volume-reporting`, `gas-well-test-permit-time` and `neighbour-who-to-report`
   (79). Their ranks are in the saved run. Most sit far past rank 10 on one side or both.
-- **Not yet tested:** "add-ten", the same merge as way 2 but with 10 passages, replayed
-  from these saved rewrites at no chat cost.
+- **Add-ten adds nothing.** The same merge as way 2 with 10 passages, replayed from the
+  saved rewrites (no chat calls), found 47 of 66, one fewer than ten passages alone, and
+  loses `flare-went-out`. The rewrites only add noise on top of a bigger window.
 - The `neighbour-who-to-report` result in that run used the wrong section (060 7.2) and
   is to be scored again against 060 2.2.
 
-**Next.** Ten passages needs no new step, no new call and no prompt, so it goes to a
-full `make eval` on its own branch (`feat/ten-passages`) against 0032, before anything is
-built around rewriting. Rewriting stays open only if add-ten finds clearly more than ten
-passages alone, and then only for the questions ten passages still misses, scored on the
-30 unseen questions.
+**Conclusion.** Rewriting is shelved. Ten passages without rewriting goes forward as #74,
+which needs no new step, call or prompt, and a full `make eval` against 0032 decides it.
+Rewriting may come back for the questions ten passages still misses, scored on the 30
+unseen questions. The probe, `evals/neighbours.yaml` and the saved rewrites stay in the
+repo to test that. This PR is a record of the test, not an app change; the sections below
+describe the design as it was before the result.
 
 ## Not tuned to the eval questions
 
