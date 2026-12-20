@@ -9,7 +9,7 @@ import re
 MAX_SHORT_WORDS = 40
 # What a neighbour has no use for in the short answer. A plural counts ("licensees").
 _JARGON = {
-    "10³ m³": re.compile(r"10(?:\^?3|³)\s*m(?:\^?3|³)"),
+    "10³ m³": re.compile(r"(?<![\d.^])10(?:\^?3|³)\s*m(?:\^?3|³)"),
     "aaaqo": re.compile(r"\baaaqos?\b", re.IGNORECASE),
     "lahee": re.compile(r"\blahee\b", re.IGNORECASE),
     "licensee": re.compile(r"\blicensees?\b", re.IGNORECASE),

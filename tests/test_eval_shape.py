@@ -47,3 +47,7 @@ def test_a_plural_licensees_counts_and_a_volume_without_words_counts() -> None:
 
 def test_an_answer_with_no_jargon_has_none() -> None:
     assert jargon_in("You can call the AER field centre.") == []
+
+
+def test_a_number_ending_in_10_then_3_m3_is_not_a_volume_in_thousands() -> None:
+    assert jargon_in("The well is at 2103 m3 depth.") == []
