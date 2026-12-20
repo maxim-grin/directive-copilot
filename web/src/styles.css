@@ -403,3 +403,8 @@ main p:has(> button) {
     border-color: ButtonText;
   }
 }
+
+/* The short answer of a two-part answer. Weight only: no new colour. */
+.lead {
+  font-weight: 600;
+}

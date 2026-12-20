@@ -1,3 +1,4 @@
+import AnswerText from "./AnswerText";
 import { Fragment } from "react";
 import type { Citation, Cost } from "./api/client";
 import { groupCitations } from "./groupCitations";
@@ -33,7 +34,7 @@ export default function AnswerCard({
           ? "Answer"
           : "Sorry, I couldn't find that in the directives"}
       </h2>
-      <p style={{ whiteSpace: "pre-wrap" }}>{answer}</p>
+      <AnswerText answer={answer} />
       {!answerable && (
         <p>
           I can help with measurement (Directive 017) and flaring, incinerating
