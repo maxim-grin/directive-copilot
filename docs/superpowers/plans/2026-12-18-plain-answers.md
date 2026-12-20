@@ -92,11 +92,11 @@
 **Interfaces:**
 - Consumes: two or three example answers from the owner, as text only (no chunk numbers or quotes). Their topics are proposed in the PR; none may be an eval question.
 
-- [ ] **Step 1: Write the failing tests** `test_the_prompt_asks_for_a_short_first_paragraph_then_details`, `test_the_prompt_makes_no_claim_about_local_rules`, `test_the_prompt_bans_yes_or_no_openings_for_other_questions`, `test_the_prompt_tells_off_topic_questions_what_the_app_covers` (the prompt names Directives 017 and 060 and says an off-topic question never gets "I couldn't find"), `test_no_eval_question_is_quoted_in_the_prompt` (four consecutive words shared with any question in `evals/cases.yaml` or `evals/neighbours.yaml` fail it, as in `tests/test_rewrite_probe.py` if #68 has merged).
-- [ ] **Step 2: Run; expect FAIL.**
-- [ ] **Step 3: Edit the prompt:** the shape (first paragraph at most 40 words, blank line, details), the six writing rules of spec section 2 (the bylaw rule as decided above, and no "Yes." or "No." opening unless the question is yes or no), the two kinds of "no answer" of spec section 1 (the off-topic wording only once the owner approves it), the owner's examples. Remove "Be brief and warm" and "Start with the direct answer" where the new text replaces them; keep every rule about chunks, quotes, numbers and "I couldn't find".
-- [ ] **Step 4: Run** `make test lint`; expect pass.
-- [ ] **Step 5: Commit** `feat: ask for a short answer first`
+- [x] **Step 1: Write the failing tests** `test_the_prompt_asks_for_a_short_first_paragraph_then_details`, `test_the_prompt_makes_no_claim_about_local_rules`, `test_the_prompt_bans_yes_or_no_openings_for_other_questions`, `test_the_prompt_tells_off_topic_questions_what_the_app_covers` (the prompt names Directives 017 and 060 and says an off-topic question never gets "I couldn't find"), `test_no_eval_question_is_quoted_in_the_prompt` (four consecutive words shared with any question in `evals/cases.yaml` or `evals/neighbours.yaml` fail it, as in `tests/test_rewrite_probe.py` if #68 has merged).
+- [x] **Step 2: Run; expect FAIL.**
+- [x] **Step 3: Edit the prompt:** the shape (first paragraph at most 40 words, blank line, details), the six writing rules of spec section 2 (the bylaw rule as decided above, and no "Yes." or "No." opening unless the question is yes or no), the two kinds of "no answer" of spec section 1 (the off-topic wording only once the owner approves it), the owner's examples. Remove "Be brief and warm" and "Start with the direct answer" where the new text replaces them; keep every rule about chunks, quotes, numbers and "I couldn't find".
+- [x] **Step 4: Run** `make test lint`; expect pass.
+- [x] **Step 5: Commit** `feat: ask for a short answer first`
 
 ### Task 5: Ready for the owner's eval
 
