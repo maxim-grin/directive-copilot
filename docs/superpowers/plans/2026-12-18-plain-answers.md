@@ -45,11 +45,11 @@
 **Interfaces:**
 - Produces: `MAX_SHORT_WORDS = 40`; `JARGON: tuple[str, ...]`; `first_paragraph(answer: str) -> tuple[str, bool]` (the paragraph, and whether details follow); `short_words(answer: str) -> int`; `jargon_in(answer: str) -> list[str]` (terms found in the first paragraph, lower-case).
 
-- [ ] **Step 1: Write the failing tests** named `test_a_blank_line_made_of_spaces_ends_the_first_paragraph`, `test_an_answer_without_a_blank_line_has_no_details`, `test_forty_words_are_not_over_and_forty_one_are`, `test_jargon_is_found_in_the_first_paragraph_only`, `test_jargon_matches_whatever_the_case`.
-- [ ] **Step 2: Run them; expect import failure.** `uv run pytest tests/test_eval_shape.py -q`
-- [ ] **Step 3: Implement** the four names above in `copilot/evals/shape.py`. Split on `re.split(r"\n[ \t]*\n", answer.strip(), maxsplit=1)` after normalising `\r\n`; words by `str.split()`; `10³ m³` by the pattern `10[³3]\s*m[³3]`.
-- [ ] **Step 4: Run them; expect pass,** then `make lint`.
-- [ ] **Step 5: Commit** `feat: read the shape of an answer`
+- [x] **Step 1: Write the failing tests** named `test_a_blank_line_made_of_spaces_ends_the_first_paragraph`, `test_an_answer_without_a_blank_line_has_no_details`, `test_forty_words_are_not_over_and_forty_one_are`, `test_jargon_is_found_in_the_first_paragraph_only`, `test_jargon_matches_whatever_the_case`.
+- [x] **Step 2: Run them; expect import failure.** `uv run pytest tests/test_eval_shape.py -q`
+- [x] **Step 3: Implement** the four names above in `copilot/evals/shape.py`. Split on `re.split(r"\n[ \t]*\n", answer.strip(), maxsplit=1)` after normalising `\r\n`; words by `str.split()`; `10³ m³` by the pattern `10[³3]\s*m[³3]`.
+- [x] **Step 4: Run them; expect pass,** then `make lint`.
+- [x] **Step 5: Commit** `feat: read the shape of an answer`
 
 ### Task 2: Report lines, and today's numbers for free
 
@@ -61,12 +61,12 @@
 - Consumes: Task 1's `short_words`, `jargon_in`, `first_paragraph`, `MAX_SHORT_WORDS`.
 - Produces: five labelled lines in `_summary`, so they appear per level and for all, each in `_rate` form (`hits/count`): `answers: short answer over 40 words`, `answers: jargon in short answer`, `answers: has details`, `refusals: short answer over 40 words`, `refusals: jargon in short answer`. Answers are attempts with outcome `answered`, refusals those with `refused`, and both need an `answer` that is not `None`. No change to `VERSION` or the saved file.
 
-- [ ] **Step 1: Write the failing test** `test_the_summary_reports_answers_and_refusals_apart_per_level`, using the helpers already in that test file to build attempts with chosen answers.
-- [ ] **Step 2: Run it; expect FAIL** (missing keys).
-- [ ] **Step 3: Implement** the lines in `_summary`. It must not call a model or the database.
-- [ ] **Step 4: Run** `uv run pytest tests/test_eval_report.py -q`; expect pass.
+- [x] **Step 1: Write the failing test** `test_the_summary_reports_answers_and_refusals_apart_per_level`, using the helpers already in that test file to build attempts with chosen answers.
+- [x] **Step 2: Run it; expect FAIL** (missing keys).
+- [x] **Step 3: Implement** the lines in `_summary`. It must not call a model or the database.
+- [x] **Step 4: Run** `uv run pytest tests/test_eval_report.py -q`; expect pass.
 - [ ] **Step 5: Measure** with `make eval-compare` on the owner's two new baseline files once they are pushed (free, calls nothing), and copy the new lines into the PR description as today's numbers. A hand count on 0032's two baselines gave: no answer has a second paragraph, the first paragraph is over 40 words in 21 of 24 (run 1) and 22 of 25 (run 2) curious answers, and 3 of 12 and 3 of 11 professional ones.
-- [ ] **Step 6: Commit** `feat: report short answer length and jargon`
+- [x] **Step 6: Commit** `feat: report short answer length and jargon`
 
 ### Task 3: Show the first paragraph first
 
@@ -77,11 +77,11 @@
 **Interfaces:**
 - Produces: `splitAnswer(answer: string): { lead: string; rest: string | null }`. `rest` is `null` when there is no blank line; `lead + rest` loses nothing but the separating blank line.
 
-- [ ] **Step 1: Write the failing tests** in the style of `web/tests/splitAtQuote.test.mjs`: no blank line gives `rest: null` and the whole answer as `lead`; a spaces-only line and `\r\n\r\n` both split; text with `<b>` is returned untouched.
-- [ ] **Step 2: Run** `make lint-web`; expect the new tests to fail.
-- [ ] **Step 3: Implement** `splitAnswer`, then render `lead` in a `<p className="lead">` and `rest` in a second `<p style={{ whiteSpace: "pre-wrap" }}>`, only when `rest` is not `null`; otherwise the single paragraph as today. `.lead` is emphasised by weight, in the existing flat style, no new colour.
-- [ ] **Step 4: Run** `make lint-web`; expect pass.
-- [ ] **Step 5: Commit** `feat: show the short answer first`
+- [x] **Step 1: Write the failing tests** in the style of `web/tests/splitAtQuote.test.mjs`: no blank line gives `rest: null` and the whole answer as `lead`; a spaces-only line and `\r\n\r\n` both split; text with `<b>` is returned untouched.
+- [x] **Step 2: Run** `make lint-web`; expect the new tests to fail.
+- [x] **Step 3: Implement** `splitAnswer`, then render `lead` in a `<p className="lead">` and `rest` in a second `<p style={{ whiteSpace: "pre-wrap" }}>`, only when `rest` is not `null`; otherwise the single paragraph as today. `.lead` is emphasised by weight, in the existing flat style, no new colour.
+- [x] **Step 4: Run** `make lint-web`; expect pass.
+- [x] **Step 5: Commit** `feat: show the short answer first`
 
 ### Task 4: The prompt (blocked on the owner's examples)
 
