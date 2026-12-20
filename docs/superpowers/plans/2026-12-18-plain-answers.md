@@ -65,7 +65,7 @@
 - [x] **Step 2: Run it; expect FAIL** (missing keys).
 - [x] **Step 3: Implement** the lines in `_summary`. It must not call a model or the database.
 - [x] **Step 4: Run** `uv run pytest tests/test_eval_report.py -q`; expect pass.
-- [ ] **Step 5: Measure** with `make eval-compare` on the owner's two new baseline files once they are pushed (free, calls nothing), and copy the new lines into the PR description as today's numbers. A hand count on 0032's two baselines gave: no answer has a second paragraph, the first paragraph is over 40 words in 21 of 24 (run 1) and 22 of 25 (run 2) curious answers, and 3 of 12 and 3 of 11 professional ones.
+- [x] **Step 5: Measure** with `make eval-compare` on the two baselines of 0034 (free). Today's numbers, all levels, run 1 -> run 2: short answer over 40 words 39/61 -> 34/55 answers and 11/31 -> 9/29 refusals; jargon in the short answer 22/61 -> 19/55 answers and 3/31 -> 3/29 refusals; answers with details 0/61 -> 1/55.
 - [x] **Step 6: Commit** `feat: report short answer length and jargon`
 
 ### Task 3: Show the first paragraph first
