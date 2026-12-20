@@ -199,7 +199,7 @@ def test_the_system_prompt_states_the_answering_rules() -> None:
         "what you couldn't find in the directives",
     ]:
         assert rule in SYSTEM_PROMPT
-    # The model sees six passages, so it cannot say what the directives lack.
+    # The model sees ten passages, so it cannot say what the directives lack.
     for claim in ["what is missing", "do not state it"]:
         assert claim not in SYSTEM_PROMPT
 

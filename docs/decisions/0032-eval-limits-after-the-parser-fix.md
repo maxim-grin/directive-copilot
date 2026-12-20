@@ -6,18 +6,18 @@ Date: 2026-12-18
 ## Context
 
 Three changes were merged after [0028](0028-eval-limits-after-the-judge-fix.md): answers
-say what was not found ([0029](0029-answers-say-what-was-not-found.md), #63), a judge
-verdict is read in Markdown or on the last line ([0031](0031-read-a-verdict-in-markdown-or-on-the-last-line.md), #67),
+say what was not found ([0029](0029-answers-say-what-was-not-found.md)), a judge
+verdict is read in Markdown or on the last line ([0031](0031-read-a-verdict-in-markdown-or-on-the-last-line.md)),
 and the case `gas-well-test-permit-time` was added, so the set is 33 cases, 22 of them
 answerable. Two new runs of three repeats, both complete and from a clean commit on
 `main`, 6d15446:
 
-| | `baseline-1.json` | `baseline-2.json` |
-| --- | --- | --- |
-| Search hits | 33 of 66 | 33 of 66 |
-| Answers passed | 31 of 66 | 27 of 66 |
-| Refusals | 18 of 24 | 17 of 24 |
-| Off-topic | 9 of 9 | 9 of 9 |
+|                | `baseline-1.json` | `baseline-2.json` |
+| -------------- | ----------------- | ----------------- |
+| Search hits    | 33 of 66          | 33 of 66          |
+| Answers passed | 31 of 66          | 27 of 66          |
+| Refusals       | 18 of 24          | 17 of 24          |
+| Off-topic      | 9 of 9            | 9 of 9            |
 
 0028's pair was 27 and 24 of 63.
 

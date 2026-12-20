@@ -88,7 +88,7 @@ def hybrid(
     question: str,
     vector: Sequence[float],
     model_name: str,
-    k: int = 6,
+    k: int = 10,
 ) -> list[Passage]:
     """Return up to ``k`` chunks ranked by reciprocal rank fusion of both searches.
 

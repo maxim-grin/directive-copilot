@@ -1,0 +1,1123 @@
+{
+ "cases": {
+  "flare-who-to-contact": {
+   "found": {
+    "today": [
+     false,
+     false,
+     false
+    ],
+    "replace": [
+     true,
+     true,
+     true
+    ],
+    "add": [
+     true,
+     true,
+     true
+    ],
+    "ten": [
+     true,
+     true,
+     true
+    ]
+   },
+   "vector_rank": [
+    2
+   ],
+   "merged_rank_today": [
+    10
+   ]
+  },
+  "neighbour-well-test-days": {
+   "found": {
+    "today": [
+     true,
+     true,
+     true
+    ],
+    "replace": [
+     true,
+     true,
+     true
+    ],
+    "add": [
+     true,
+     true,
+     true
+    ],
+    "ten": [
+     true,
+     true,
+     true
+    ]
+   },
+   "vector_rank": [
+    3
+   ],
+   "merged_rank_today": [
+    1
+   ]
+  },
+  "neighbour-sour-gas-rules": {
+   "found": {
+    "today": [
+     true,
+     true,
+     true
+    ],
+    "replace": [
+     true,
+     true,
+     true
+    ],
+    "add": [
+     true,
+     true,
+     true
+    ],
+    "ten": [
+     true,
+     true,
+     true
+    ]
+   },
+   "vector_rank": [
+    1
+   ],
+   "merged_rank_today": [
+    1
+   ]
+  },
+  "neighbour-who-to-report": {
+   "found": {
+    "today": [
+     false,
+     false,
+     false
+    ],
+    "replace": [
+     false,
+     false,
+     false
+    ],
+    "add": [
+     false,
+     false,
+     false
+    ],
+    "ten": [
+     false,
+     false,
+     false
+    ]
+   },
+   "vector_rank": [
+    79
+   ],
+   "merged_rank_today": [
+    null
+   ]
+  },
+  "flare-legal": {
+   "found": {
+    "today": [
+     false,
+     false,
+     false
+    ],
+    "replace": [
+     false,
+     false,
+     true
+    ],
+    "add": [
+     false,
+     false,
+     false
+    ],
+    "ten": [
+     false,
+     false,
+     false
+    ]
+   },
+   "vector_rank": [
+    57
+   ],
+   "merged_rank_today": [
+    null
+   ]
+  },
+  "flare-permission": {
+   "found": {
+    "today": [
+     false,
+     false,
+     false
+    ],
+    "replace": [
+     false,
+     false,
+     false
+    ],
+    "add": [
+     false,
+     false,
+     false
+    ],
+    "ten": [
+     false,
+     false,
+     false
+    ]
+   },
+   "vector_rank": [
+    14,
+    20
+   ],
+   "merged_rank_today": [
+    5,
+    33
+   ]
+  },
+  "flare-any-rules": {
+   "found": {
+    "today": [
+     false,
+     false,
+     false
+    ],
+    "replace": [
+     true,
+     true,
+     true
+    ],
+    "add": [
+     true,
+     true,
+     true
+    ],
+    "ten": [
+     true,
+     true,
+     true
+    ]
+   },
+   "vector_rank": [
+    1
+   ],
+   "merged_rank_today": [
+    9
+   ]
+  },
+  "flare-black-smoke": {
+   "found": {
+    "today": [
+     true,
+     true,
+     true
+    ],
+    "replace": [
+     true,
+     true,
+     true
+    ],
+    "add": [
+     true,
+     true,
+     true
+    ],
+    "ten": [
+     true,
+     true,
+     true
+    ]
+   },
+   "vector_rank": [
+    11
+   ],
+   "merged_rank_today": [
+    3
+   ]
+  },
+  "flare-warn-neighbours": {
+   "found": {
+    "today": [
+     false,
+     false,
+     false
+    ],
+    "replace": [
+     true,
+     false,
+     false
+    ],
+    "add": [
+     true,
+     true,
+     true
+    ],
+    "ten": [
+     true,
+     true,
+     true
+    ]
+   },
+   "vector_rank": [
+    4
+   ],
+   "merged_rank_today": [
+    9
+   ]
+  },
+  "flare-can-i-refuse": {
+   "found": {
+    "today": [
+     false,
+     false,
+     false
+    ],
+    "replace": [
+     false,
+     false,
+     true
+    ],
+    "add": [
+     false,
+     false,
+     false
+    ],
+    "ten": [
+     false,
+     false,
+     false
+    ]
+   },
+   "vector_rank": [
+    1,
+    115
+   ],
+   "merged_rank_today": [
+    2,
+    null
+   ]
+  },
+  "flare-distance-from-house": {
+   "found": {
+    "today": [
+     false,
+     false,
+     false
+    ],
+    "replace": [
+     false,
+     false,
+     false
+    ],
+    "add": [
+     false,
+     true,
+     false
+    ],
+    "ten": [
+     true,
+     true,
+     true
+    ]
+   },
+   "vector_rank": [
+    40
+   ],
+   "merged_rank_today": [
+    10
+   ]
+  },
+  "flare-open-pit": {
+   "found": {
+    "today": [
+     false,
+     false,
+     false
+    ],
+    "replace": [
+     true,
+     true,
+     true
+    ],
+    "add": [
+     true,
+     false,
+     true
+    ],
+    "ten": [
+     true,
+     true,
+     true
+    ]
+   },
+   "vector_rank": [
+    108
+   ],
+   "merged_rank_today": [
+    7
+   ]
+  },
+  "flare-went-out": {
+   "found": {
+    "today": [
+     true,
+     true,
+     true
+    ],
+    "replace": [
+     false,
+     false,
+     false
+    ],
+    "add": [
+     false,
+     false,
+     false
+    ],
+    "ten": [
+     true,
+     true,
+     true
+    ]
+   },
+   "vector_rank": [
+    1
+   ],
+   "merged_rank_today": [
+    1
+   ]
+  },
+  "battery-flare-reporting-approval": {
+   "found": {
+    "today": [
+     false,
+     false,
+     false
+    ],
+    "replace": [
+     false,
+     false,
+     false
+    ],
+    "add": [
+     false,
+     false,
+     false
+    ],
+    "ten": [
+     false,
+     false,
+     false
+    ]
+   },
+   "vector_rank": [
+    6,
+    101
+   ],
+   "merged_rank_today": [
+    3,
+    null
+   ]
+  },
+  "compare-volume-reporting": {
+   "found": {
+    "today": [
+     false,
+     false,
+     false
+    ],
+    "replace": [
+     false,
+     false,
+     false
+    ],
+    "add": [
+     false,
+     false,
+     false
+    ],
+    "ten": [
+     false,
+     false,
+     false
+    ]
+   },
+   "vector_rank": [
+    61,
+    16
+   ],
+   "merged_rank_today": [
+    null,
+    18
+   ]
+  },
+  "notify-well-test-sour": {
+   "found": {
+    "today": [
+     true,
+     true,
+     true
+    ],
+    "replace": [
+     true,
+     true,
+     true
+    ],
+    "add": [
+     true,
+     true,
+     true
+    ],
+    "ten": [
+     true,
+     true,
+     true
+    ]
+   },
+   "vector_rank": [
+    4
+   ],
+   "merged_rank_today": [
+    1
+   ]
+  },
+  "notify-well-test-sweet": {
+   "found": {
+    "today": [
+     true,
+     true,
+     true
+    ],
+    "replace": [
+     true,
+     true,
+     true
+    ],
+    "add": [
+     true,
+     true,
+     true
+    ],
+    "ten": [
+     true,
+     true,
+     true
+    ]
+   },
+   "vector_rank": [
+    2
+   ],
+   "merged_rank_today": [
+    1
+   ]
+  },
+  "gas-well-test-permit-time": {
+   "found": {
+    "today": [
+     false,
+     false,
+     false
+    ],
+    "replace": [
+     false,
+     false,
+     false
+    ],
+    "add": [
+     true,
+     false,
+     false
+    ],
+    "ten": [
+     false,
+     false,
+     false
+    ]
+   },
+   "vector_rank": [
+    4,
+    6
+   ],
+   "merged_rank_today": [
+    3,
+    13
+   ]
+  },
+  "new-flare-auto-ignition": {
+   "found": {
+    "today": [
+     true,
+     true,
+     true
+    ],
+    "replace": [
+     true,
+     true,
+     true
+    ],
+    "add": [
+     true,
+     true,
+     true
+    ],
+    "ten": [
+     true,
+     true,
+     true
+    ]
+   },
+   "vector_rank": [
+    1
+   ],
+   "merged_rank_today": [
+    1
+   ]
+  },
+  "flare-meter-or-estimate": {
+   "found": {
+    "today": [
+     true,
+     true,
+     true
+    ],
+    "replace": [
+     true,
+     false,
+     false
+    ],
+    "add": [
+     true,
+     true,
+     true
+    ],
+    "ten": [
+     true,
+     true,
+     true
+    ]
+   },
+   "vector_rank": [
+    3
+   ],
+   "merged_rank_today": [
+    1
+   ]
+  },
+  "gas-meter-inspection": {
+   "found": {
+    "today": [
+     true,
+     true,
+     true
+    ],
+    "replace": [
+     true,
+     true,
+     true
+    ],
+    "add": [
+     true,
+     true,
+     true
+    ],
+    "ten": [
+     true,
+     true,
+     true
+    ]
+   },
+   "vector_rank": [
+    1
+   ],
+   "merged_rank_today": [
+    2
+   ]
+  },
+  "pro-smoke-opacity": {
+   "found": {
+    "today": [
+     true,
+     true,
+     true
+    ],
+    "replace": [
+     true,
+     true,
+     true
+    ],
+    "add": [
+     true,
+     true,
+     true
+    ],
+    "ten": [
+     true,
+     true,
+     true
+    ]
+   },
+   "vector_rank": [
+    1
+   ],
+   "merged_rank_today": [
+    1
+   ]
+  },
+  "pro-high-gor-shut-in": {
+   "found": {
+    "today": [
+     true,
+     true,
+     true
+    ],
+    "replace": [
+     true,
+     true,
+     true
+    ],
+    "add": [
+     true,
+     true,
+     true
+    ],
+    "ten": [
+     true,
+     true,
+     true
+    ]
+   },
+   "vector_rank": [
+    3
+   ],
+   "merged_rank_today": [
+    1
+   ]
+  },
+  "pro-flare-heating-value": {
+   "found": {
+    "today": [
+     true,
+     true,
+     true
+    ],
+    "replace": [
+     true,
+     true,
+     true
+    ],
+    "add": [
+     true,
+     true,
+     true
+    ],
+    "ten": [
+     true,
+     true,
+     true
+    ]
+   },
+   "vector_rank": [
+    1
+   ],
+   "merged_rank_today": [
+    1
+   ]
+  },
+  "pro-well-oil-uncertainty": {
+   "found": {
+    "today": [
+     true,
+     true,
+     true
+    ],
+    "replace": [
+     true,
+     true,
+     true
+    ],
+    "add": [
+     true,
+     true,
+     true
+    ],
+    "ten": [
+     true,
+     true,
+     true
+    ]
+   },
+   "vector_rank": [
+    1
+   ],
+   "merged_rank_today": [
+    1
+   ]
+  }
+ },
+ "rewrites": {
+  "flare-who-to-contact": [
+   [
+    "Directive 060 flaring complaint contact AER Field Centre",
+    "public concern about gas flaring telephone email Alberta Energy Regulator"
+   ],
+   [
+    "Directive 060 flaring public complaints contact information",
+    "Alberta Energy Regulator report concerns about flaring telephone email"
+   ],
+   [
+    "flaring complaint contact information",
+    "public complaints regarding flaring licensee contact information"
+   ]
+  ],
+  "neighbour-well-test-days": [
+   [
+    "well cleanup and testing flaring duration",
+    "new well flaring maximum duration during well testing"
+   ],
+   [
+    "Directive 060 well testing flaring duration",
+    "new well cleanup flaring time limit"
+   ],
+   [
+    "well test flaring maximum duration",
+    "temporary flaring duration new well"
+   ]
+  ],
+  "neighbour-sour-gas-rules": [
+   [
+    "sour gas flaring requirements",
+    "hydrogen sulphide emissions from flaring"
+   ],
+   [
+    "sour gas flaring requirements Directive 060",
+    "hydrogen sulphide emissions from flaring limits"
+   ],
+   [
+    "Directive 060 sour gas flaring requirements",
+    "Hydrogen sulphide emissions from flaring limits"
+   ]
+  ],
+  "neighbour-who-to-report": [
+   [
+    "Directive 060 public complaints about flaring and continuous flaring",
+    "AER report a concern flare complaint contact information"
+   ],
+   [
+    "Directive 060 continuous flaring complaint reporting",
+    "AER report concern about flaring or incinerating near residence"
+   ],
+   [
+    "flare complaint reporting to the AER",
+    "public complaint continuous flaring 24-hour response line"
+   ]
+  ],
+  "flare-legal": [
+   [
+    "Directive 060 flaring and incinerating requirements",
+    "flare approval and notification requirements for gas flaring"
+   ],
+   [
+    "flare approval requirements Directive 060",
+    "gas flaring authorization and volume limits for wells and facilities"
+   ],
+   [
+    "Directive 060 flaring authorization requirements",
+    "flare stack setback distance from public road"
+   ]
+  ],
+  "flare-permission": [
+   [
+    "flare authorization requirements",
+    "approval to flare solution gas"
+   ],
+   [
+    "flare approval requirements",
+    "authorization to flare gas"
+   ],
+   [
+    "flare authorization requirements",
+    "approval to flare gas under Directive 060"
+   ]
+  ],
+  "flare-any-rules": [
+   [
+    "Directive 060 flaring incinerating and venting requirements",
+    "flare gas volume limits and measurement requirements"
+   ],
+   [
+    "Directive 060 flaring, incinerating, and venting requirements",
+    "gas flaring limits and emission controls for upstream petroleum facilities"
+   ],
+   [
+    "Directive 060 flaring, incinerating and venting requirements",
+    "Flaring limits and gas flaring approval requirements"
+   ]
+  ],
+  "flare-black-smoke": [
+   [
+    "Directive 060 flare visible emissions opacity limits",
+    "Directive 060 black smoke flaring requirements"
+   ],
+   [
+    "Directive 060 flare visible emissions black smoke",
+    "Directive 060 flaring smoke opacity limits"
+   ],
+   [
+    "Directive 060 visible emissions from flares smoke opacity",
+    "Continuous flaring permissible limits black smoke incinerating emissions"
+   ]
+  ],
+  "flare-warn-neighbours": [
+   [
+    "Directive 060 public notification requirements for planned flaring",
+    "Directive 060 notification of residents and occupants before flaring"
+   ],
+   [
+    "Directive 060 public notification requirements for flaring",
+    "notification of residents before planned flaring operations"
+   ],
+   [
+    "Directive 060 public notification before flaring",
+    "notification of residents prior to flaring operations"
+   ]
+  ],
+  "flare-can-i-refuse": [
+   [
+    "Directive 060 public notification and consultation requirements for flaring near residences",
+    "Directive 060 landowner consent for flaring at a well"
+   ],
+   [
+    "Directive 060 public notification and consultation requirements for flaring",
+    "flare authorization landowner objection near residence"
+   ],
+   [
+    "Directive 060 flaring notification and consultation requirements",
+    "Directive 056 public consultation resident concerns well licence application"
+   ]
+  ],
+  "flare-distance-from-house": [
+   [
+    "Directive 060 flare setback distance to residence",
+    "Flaring near occupied dwelling minimum separation distance"
+   ],
+   [
+    "Directive 060 flaring setback distance from residence",
+    "flare site minimum distance to dwelling house"
+   ],
+   [
+    "Directive 060 flare setback distance to residence",
+    "Flaring minimum separation distance occupied dwelling"
+   ]
+  ],
+  "flare-open-pit": [
+   [
+    "open pit flaring requirements",
+    "open pit flaring approval under Directive 060"
+   ],
+   [
+    "open pit flaring requirements",
+    "open burning of solution gas regulations"
+   ],
+   [
+    "open pit flaring",
+    "open pit incineration"
+   ]
+  ],
+  "flare-went-out": [
+   [
+    "unlit flare immediate corrective action relight",
+    "flare ignition failure gas release response time"
+   ],
+   [
+    "flare flame failure re-ignition time limit",
+    "unlit flare gas release response requirements when ignition fails"
+   ],
+   [
+    "flare flame-out ignition failure response time requirements",
+    "unlit flare re-ignition requirements Directive 060"
+   ]
+  ],
+  "battery-flare-reporting-approval": [
+   [
+    "Directive 060 battery flare volume 2,000 m\u00b3 monthly reporting requirements",
+    "Directive 060 flare approval threshold battery site 2,000 m\u00b3 per month"
+   ],
+   [
+    "Directive 060 battery flare volume 2,000 m\u00b3 per month notification reporting approval",
+    "flare event reporting threshold monthly flared gas volume facility approval requirements"
+   ],
+   [
+    "Directive 060 monthly flared gas volume reporting requirements 2,000 m\u00b3",
+    "Directive 060 flare approval requirements battery 2,000 m\u00b3/month"
+   ]
+  ],
+  "compare-volume-reporting": [
+   [
+    "Directive 017 production volume reporting requirements",
+    "Directive 060 flare and vent gas volume reporting requirements"
+   ],
+   [
+    "Directive 017 measurement requirements volumetric reporting production and disposition",
+    "Directive 060 flaring venting and incinerating volume reporting requirements purpose"
+   ],
+   [
+    "Directive 017 measurement and reporting requirements for oil and gas volumes",
+    "Directive 060 reporting flared, incinerated and vented gas volumes and measurement requirements"
+   ]
+  ],
+  "notify-well-test-sour": [
+   [
+    "Directive 060 well test flaring public notification requirements H2S concentration notification radius advance notice",
+    "Directive 060 temporary flaring during well testing 20 mol/kmol H2S notification distance notice period"
+   ],
+   [
+    "Directive 060 well test flaring public notification requirements H\u2082S concentration",
+    "Directive 060 well test flare notification radius advance notice duration and H\u2082S content"
+   ],
+   [
+    "Directive 060 well test flaring public notification requirements H2S concentration",
+    "Directive 060 flaring notification radius notification period well test\u2082"
+   ]
+  ],
+  "notify-well-test-sweet": [
+   [
+    "Directive 060 well test flaring notification requirements H2S public notification radius advance notice",
+    "temporary flaring during well testing notification distance timing H2S concentration"
+   ],
+   [
+    "Directive 060 well test flaring public notification requirements residents occupants local authorities",
+    "Directive 060 H\u2082S flaring notification distance timing six hours 0.5% H\u2082S"
+   ],
+   [
+    "Directive 060 well test flaring public notification H\u2082S concentration",
+    "Temporary flaring advance notification duration distance residents and occupants"
+   ]
+  ],
+  "gas-well-test-permit-time": [
+   [
+    "well test flaring duration without approval",
+    "maximum duration of gas well test flaring before flare approval required"
+   ],
+   [
+    "well test flaring duration approval",
+    "well test flare authorization requirements"
+   ],
+   [
+    "well test flaring duration without approval",
+    "Directive 060 well testing flaring approval requirement"
+   ]
+  ],
+  "new-flare-auto-ignition": [
+   [
+    "Directive 060 sweet gas flare automatic ignition requirements",
+    "Directive 060 flare ignition system new installation requirements"
+   ],
+   [
+    "Directive 060 automatic ignition requirements for new sweet gas flare installations",
+    "Directive 060 flare systems sweet gas automatic ignition system requirement date installed"
+   ],
+   [
+    "sweet gas flare automatic ignition requirements",
+    "new flare installation automatic ignition system 2031"
+   ]
+  ],
+  "flare-meter-or-estimate": [
+   [
+    "flared gas volume estimation versus measurement requirements",
+    "measurement of flared gas volumes at batteries"
+   ],
+   [
+    "Directive 017 flared gas measurement requirements",
+    "Directive 060 estimation of flare gas volumes at gas batteries"
+   ],
+   [
+    "Directive 060 flared gas volume measurement estimation",
+    "flare gas metering requirements annual average volume 800 m\u00b3/day"
+   ]
+  ],
+  "gas-meter-inspection": [
+   [
+    "gas meter internal inspection frequency",
+    "measurement equipment inspection and maintenance intervals"
+   ],
+   [
+    "gas meter internal inspection frequency",
+    "inspection interval for gas measurement equipment components"
+   ],
+   [
+    "gas measurement equipment internal inspection frequency",
+    "gas meter inspection intervals under Directive 017"
+   ]
+  ],
+  "pro-smoke-opacity": [
+   [
+    "Directive 060 nonroutine flaring black smoke opacity limit",
+    "Emergency flaring visible emissions opacity limit"
+   ],
+   [
+    "Directive 060 nonroutine flaring black smoke opacity limit",
+    "Directive 060 emergency flaring opacity limit for black smoke"
+   ],
+   [
+    "black smoke opacity limit emergency flaring",
+    "non-routine flaring visible emissions opacity"
+   ]
+  ],
+  "pro-high-gor-shut-in": [
+   [
+    "\u201csolution gas conservation\u201d \u201cgas-oil ratio exceeds 3,000 m\u00b3/m\u00b3\u201d production",
+    "\u201ceconomic evaluation\u201d \u201csolution gas conservation\u201d continued production"
+   ],
+   [
+    "gas-oil ratio exceeding 3,000 m\u00b3/m\u00b3 economic evaluation of gas conservation",
+    "continued production pending gas conservation evaluation above 3,000 m\u00b3/m\u00b3 GOR"
+   ],
+   [
+    "solution gas conservation gas-oil ratio exceeds 3,000 m\u00b3/m\u00b3",
+    "production pending economic evaluation of gas conservation requirements"
+   ]
+  ],
+  "pro-flare-heating-value": [
+   [
+    "minimum net heating value of gas sent to a flare",
+    "minimum net heating value of acid gas and supplemental fuel gas"
+   ],
+   [
+    "minimum net heating value of gas being flared",
+    "minimum net heating value of acid gas and supplemental gas"
+   ],
+   [
+    "minimum net heating value of gas being flared",
+    "minimum net heating value of acid gas and make-up gas"
+   ]
+  ],
+  "pro-well-oil-uncertainty": [
+   [
+    "Directive 017 maximum allowable measurement uncertainty monthly oil volume proration battery",
+    "Directive 017 light oil well production rate 5 m\u00b3/d measurement uncertainty limits"
+   ],
+   [
+    "Directive 017 maximum allowable uncertainty monthly oil volume measurement",
+    "light oil well 5 m\u00b3/d proration battery measurement uncertainty requirement"
+   ],
+   [
+    "Directive 017 maximum allowable measurement uncertainty monthly light oil volume proration battery",
+    "Directive 017 light crude oil production measurement uncertainty 5 m\u00b3/d proration battery"
+   ]
+  ]
+ },
+ "cost_usd": 0.0061227,
+ "meta": {
+  "commit": "1771478996fd52f9e7622d3d1b19808d082a571d",
+  "dirty": false,
+  "prompt_hash": "22e3b9a195b3",
+  "chat_model": "openrouter/openai/gpt-6-luna"
+ }
+}
