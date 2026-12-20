@@ -7,7 +7,8 @@ Date: 2026-12-20
 
 Search left a needed section out of the first six passages in 33 of 66 attempts
 ([0032](0032-eval-limits-after-the-parser-fix.md)): 33 of 66 found. A search-only
-test (#68, no answers and no judge) tried rewriting the question and a wider window.
+test (no answers and no judge; see
+`docs/superpowers/specs/2026-12-17-question-rewriting-design.md`) tried rewriting the question and a wider window.
 Out of 66 attempts at the 22 eval questions with a section to find:
 
 | Way | Found | Cases lost |
@@ -18,13 +19,14 @@ Out of 66 attempts at the 22 eval questions with a section to find:
 | Question and rewrites merged, 10 passages | 47 | 1 |
 | **10 passages, no rewriting** | **48** | **0** |
 
-Rewriting added a call, a prompt and about 1 s, and found less than the wider window
-alone. It is shelved; the spec and the saved rewrites are in #68.
+Rewriting added a call, a prompt and an estimated 1 s, and found less than the wider window
+alone. It is shelved; the spec has the result, and the saved rewrites are in
+`evals/replay/rewrite-probe-rewrites.json`.
 
-A full `make eval` of the change (#74, `c4e83c0`, clean tree, complete run, three
+A full `make eval` of the change (commit `c4e83c0`, clean tree, complete run, three
 repeats, against 0032):
 
-| | 0032's runs | #74 |
+| | 0032's runs | Ten passages |
 | --- | --- | --- |
 | Search hits | 33 of 66 | **48 of 66** |
 | Answers passed | 31 and 27 of 66 | **44 of 66** |
@@ -33,8 +35,10 @@ repeats, against 0032):
 | Cost of a run | $0.061 | $0.078 |
 
 - **Answers:** 44 is above 37, the line 0032 sets for "better". The run is one run.
-- **Search:** 48 is what the search-only test predicted. 18 attempts still miss; the
-  probe lists seven questions that ten passages cannot reach.
+- **Search:** 48 is what the search-only test predicted. 18 attempts still miss, all of
+  six questions: `flare-legal`, `compare-volume-reporting`, `flare-permission`,
+  `flare-can-i-refuse`, `battery-flare-reporting-approval` and
+  `gas-well-test-permit-time`.
 - **Cost:** $0.017 more over a run of 99 attempts, about $0.00017 an attempt, as
   estimated before the run ($0.00016 to $0.00019 from 1,600 to 1,900 more input
   tokens).
@@ -57,7 +61,7 @@ record. A comparison before then is against 0032's numbers, not against these.
 - Each answer sends about 1,700 more input tokens, about 30% more cost a run.
 - More text to quote from also means more room to be distracted: watch for answers that
   use a passage the question does not call for.
-- The seven questions search still misses may need rewriting, a merge change or
+- The six questions search still misses (named above) may need rewriting, a merge change or
   different chunks. Rewriting is tested only on questions it has not seen: the 30
   unseen questions, once.
 - The next prompt change should stop answers from opening with "Yes." when the
