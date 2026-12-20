@@ -53,6 +53,25 @@ Every released answer has two parts:
 An "I couldn't find ..." answer is a short answer only, plus anything related that was
 found, as today.
 
+**Two kinds of "no answer".**
+
+- **Off-topic** (not about measurement, flaring, incinerating or venting at all): a short
+  apology, what the app covers (Directives 017 and 060) and one example question. Never
+  "I couldn't find ... in the directives": the question was never about them. Proposed
+  wording, for the owner to approve, with the example question changed only if it
+  matches an eval question:
+
+  > Sorry, I can't help with that. I answer questions about measuring, flaring,
+  > incinerating and venting at Alberta oil and gas sites, using the AER's Directive 017
+  > and Directive 060. For example: "What do I need to report when a well site flares
+  > gas?"
+
+- **On-topic, nothing found:** "I couldn't find ... in the directives", plus anything
+  related that was found, as above.
+
+The owner updates `expected_answer` of the three off-topic cases in `evals/cases.yaml`
+before this change is measured.
+
 **Cost.** The longer answers cost about 40 more output tokens each, which is negligible:
 about $0.00002 at `chat`'s price, against $0.0006 an answer today. Example answers (section
 3) add input tokens to every request, about $0.0001 per 1,000 tokens.
