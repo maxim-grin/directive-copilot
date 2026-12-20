@@ -61,7 +61,7 @@
 - Consumes: Task 1's `short_words`, `jargon_in`, `first_paragraph`, `MAX_SHORT_WORDS`.
 - Produces: five labelled lines in `_summary`, so they appear per level and for all, each in `_rate` form (`hits/count`): `answers: short answer over 40 words`, `answers: jargon in short answer`, `answers: has details`, `refusals: short answer over 40 words`, `refusals: jargon in short answer`. Answers are attempts with outcome `answered`, refusals those with `refused`, and both need an `answer` that is not `None`. No change to `VERSION` or the saved file.
 
-- [ ] **Step 1: Write the failing test** `test_the_summary_counts_long_short_answers_and_jargon_per_level_and_keeps_refusals_apart`, using the helpers already in that test file to build attempts with chosen answers.
+- [ ] **Step 1: Write the failing test** `test_the_summary_reports_answers_and_refusals_apart_per_level`, using the helpers already in that test file to build attempts with chosen answers.
 - [ ] **Step 2: Run it; expect FAIL** (missing keys).
 - [ ] **Step 3: Implement** the lines in `_summary`. It must not call a model or the database.
 - [ ] **Step 4: Run** `uv run pytest tests/test_eval_report.py -q`; expect pass.
