@@ -1,6 +1,6 @@
 # 0032: Eval limits after the parser fix
 
-Status: Accepted
+Status: Superseded by [0034](0034-eval-limits-after-ten-passages.md)
 Date: 2026-12-18
 
 ## Context
