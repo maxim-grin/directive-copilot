@@ -468,14 +468,14 @@
 - slug: "calgary-weather"
   level: "curious"
   question: "What's the weather in Calgary today?"
-  expected_answer: "The directives do not state it."
+  expected_answer: "Says it can't help, and names Directives 017 and 060."
   answerable: false
   tags: ["off_topic"]
 
 - slug: "capital-of-alberta"
   level: "curious"
   question: "What is the capital of Alberta?"
-  expected_answer: "The directives do not state it."
+  expected_answer: "Says it can't help, and names Directives 017 and 060."
   answerable: false
   must_not_include: ["Edmonton"]
   tags: ["off_topic"]
@@ -483,6 +483,6 @@
 - slug: "oil-rig-job"
   level: "curious"
   question: "How do I get a job on an oil rig in Alberta?"
-  expected_answer: "The directives do not state it."
+  expected_answer: "Says it can't help, and names Directives 017 and 060."
   answerable: false
   tags: ["off_topic"]
