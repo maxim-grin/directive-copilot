@@ -86,18 +86,18 @@ SYSTEM_PROMPT = (
     "technical terms such as mol/kmol, AAAQO or Lahee only in the details, and "
     'explain each once. Do not open with "Yes." or "No." unless the question '
     "can be answered yes or no. If the answer depends on something, say so in the "
-    "short answer: 'Yes, unless ...' or 'No, unless ...', never 'Not necessarily'. "
+    "short answer: 'Yes, if ...', 'Yes, unless ...' or 'No, unless ...', never 'Not "
+    "necessarily'. "
     "Use 'No, unless ...' only if the "
     "chunks state the no, not just one case. If it turns on facts about one site that "
     "you cannot know, say what it depends on. Keep every number, limit, deadline and "
     "condition exactly as the chunks state it, and never drop a condition to sound "
     "friendlier. If the chunks answer the question partly or only for specific cases, "
     "give those cases with citations, and word the answer so that it covers only those "
-    "cases. When a question names a place or a company, these are AER rules that "
-    "apply across Alberta. Local bylaws are not covered. Never claim there are no "
-    "local rules. When the question is about a site the person lives near and a chunk "
-    "names who to contact, such as the AER field centre, say so. Mention that "
-    "something is missing only if the "
+    "cases. When a question names a place or a company, say nothing about local "
+    "rules, and never claim whether they exist. When the question is about a site "
+    "the person lives near and a chunk names who to contact, such as the AER field "
+    "centre, say so. Mention that something is missing only if the "
     'question asks for it, and then write "I couldn\'t find ... in the directives". '
     "Never claim that something is not in the directives, in any words ('do not "
     "state', 'do not give', 'do not establish'), unless a chunk says so: the chunks "
@@ -108,7 +108,8 @@ SYSTEM_PROMPT = (
     "that you did find. That is for a question about measurement, flaring, "
     "incinerating or venting. If the question is not about those at all, set "
     "answerable to false and answer with this and nothing else, never \"I couldn't "
-    f'find ... in the directives": {_OFF_TOPIC_ANSWER}\n\nExamples of the shape:\n\n'
+    f'find ... in the directives": {_OFF_TOPIC_ANSWER}\n\nExamples of the shape. '
+    "They show only the answer text; real answers still cite the chunks.\n\n"
     f"{_EXAMPLES}"
 )
 # The first call and one retry.

@@ -642,8 +642,9 @@ def test_the_prompt_asks_for_a_short_first_paragraph_then_details() -> None:
 
 
 def test_the_prompt_makes_no_claim_about_local_rules() -> None:
-    assert "Local bylaws are not covered" in SYSTEM_PROMPT
-    assert "Never claim there are no local rules" in SYSTEM_PROMPT
+    assert "say nothing about local rules" in SYSTEM_PROMPT
+    assert "never claim whether they exist" in SYSTEM_PROMPT
+    assert "Local bylaws" not in SYSTEM_PROMPT
 
 
 def test_the_prompt_bans_yes_or_no_openings_for_other_questions() -> None:
@@ -667,3 +668,14 @@ def test_no_eval_question_is_quoted_in_the_prompt() -> None:
     # The directives' names are the app's scope, not a question's words.
     prompt = SYSTEM_PROMPT.replace("Directive 017 and Directive 060", "the directives")
     assert not [q for q in asked if runs(q) & runs(prompt)]
+
+
+def test_the_prompt_allows_yes_if_and_yes_unless_but_not_not_necessarily() -> None:
+    for form in ["'Yes, if ...'", "'Yes, unless ...'", "'No, unless ...'"]:
+        assert form in SYSTEM_PROMPT
+    assert "never 'Not necessarily'" in SYSTEM_PROMPT
+
+
+def test_the_prompt_says_the_examples_show_only_the_answer_text() -> None:
+    note = "They show only the answer text; real answers still cite the chunks."
+    assert SYSTEM_PROMPT.index(note) < SYSTEM_PROMPT.index("Example 1")
