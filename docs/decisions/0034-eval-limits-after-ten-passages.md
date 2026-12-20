@@ -65,7 +65,4 @@ run of three repeats against this baseline. The other rules of
   off-topic score below 9 of 9.
 - The width of 8 comes from 0023. These two runs differ by 6, and three runs of this
   build differ by 10, so it is a floor, not a margin.
-- 0032's pair and this pair have the same marking code, cases and corpus (469 and 144
-  chunks); only the code differs, six passages to ten. A comparison between them
-  warns about nothing, and the difference is the change in 0033.
 - The next change that becomes the baseline needs new limits, in a new record.
