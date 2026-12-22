@@ -166,9 +166,9 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 
 ### Task 8: Screenshots and the PR
 
-- [ ] **Step 1:** Outside the repo (`/tmp` or the scratchpad), a script drives a headless browser against `vite dev` with the API mocked (fixtures for: Ask before a question, an answer with the bar, an answer without it, held, nothing found, off-topic, Your questions, sign-in, a reviewer page). No dependency is added to `web/package.json`.
-- [ ] **Step 2:** Screenshots of every screen in light and dark at 1280 px and 390 px, attached to the PR; look at each one and fix what looks wrong.
-- [ ] **Step 3:** `make check-web` passes; `gh pr ready`. The owner clicks through the live app after release.
+- [x] **Step 1:** Outside the repo (`/tmp` or the scratchpad), a script drives a headless browser against `vite dev` with the API mocked (fixtures for: Ask before a question, an answer with the bar, an answer without it, held, nothing found, off-topic, Your questions, sign-in, a reviewer page). No dependency is added to `web/package.json`.
+- [x] **Step 2:** Screenshots of every screen in light and dark at 1280 px and 390 px, attached to the PR; look at each one and fix what looks wrong.
+- [x] **Step 3:** `make check-web` passes; `gh pr ready`. The owner clicks through the live app after release.
 
 ## Review Focus
 
