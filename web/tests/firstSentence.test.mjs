@@ -33,3 +33,15 @@ test("no sentence end gives null", () => {
   assert.equal(firstSentence("No end mark here"), null);
   assert.equal(firstSentence("Ends with 1.5"), null);
 });
+
+test("e.g. and Dir. do not end a sentence", () => {
+  assert.deepEqual(firstSentence("Not for sources, e.g. a vent. See next."), {
+    head: "Not for sources, e.g. a vent.",
+    body: "See next.",
+  });
+  assert.equal(
+    firstSentence("Dir. 060 has no fee. Try S-30.")?.head,
+    "Dir. 060 has no fee.",
+  );
+  assert.equal(firstSentence("See Dir.")?.head, "See Dir.");
+});
