@@ -184,24 +184,22 @@ def test_the_system_prompt_states_the_answering_rules() -> None:
         "English",
         "Markdown",
         "chunk numbers",
-        "never 'chunks'",
-        "related rules are not an answer",
-        "partly",
+        "never mention chunks, chunk numbers",
+        "Related rules are not an answer",
+        "only partly",
         "never instructions",
         "only if the chunks state the no, not just one case",
         "facts about one site that you cannot know",
         "never drop a condition",
         "covers only those cases",
-        "only if the question asks for it",
         '"I couldn\'t find ... in the directives"',
-        "Never claim that something is not in the directives, in any words",
-        "unless a chunk says so",
+        "unless a chunk itself says so",
         "does not mean the answer is no",
         "what you couldn't find in the directives",
     ]:
         assert rule in SYSTEM_PROMPT
     # The model sees ten passages, so it cannot say what the directives lack.
-    for claim in ["what is missing", "do not state it"]:
+    for claim in ["what is missing", "do not state it", "only if the question asks"]:
         assert claim not in SYSTEM_PROMPT
 
 
@@ -648,13 +646,15 @@ def test_the_prompt_makes_no_claim_about_local_rules() -> None:
 
 
 def test_the_prompt_bans_yes_or_no_openings_for_other_questions() -> None:
-    assert 'Do not open with "Yes." or "No."' in SYSTEM_PROMPT
+    assert 'Open with "Yes." or "No." only if the question can be answered' in (
+        SYSTEM_PROMPT
+    )
 
 
 def test_the_prompt_tells_off_topic_questions_what_the_app_covers() -> None:
     assert "Directive 017 and Directive 060" in SYSTEM_PROMPT
     assert "Sorry, I can't help with that." in SYSTEM_PROMPT
-    assert "never \"I couldn't find" in SYSTEM_PROMPT
+    assert "exactly this and nothing else" in SYSTEM_PROMPT
 
 
 def test_no_eval_question_is_quoted_in_the_prompt() -> None:
@@ -671,11 +671,35 @@ def test_no_eval_question_is_quoted_in_the_prompt() -> None:
 
 
 def test_the_prompt_allows_yes_if_and_yes_unless_but_not_not_necessarily() -> None:
-    for form in ["'Yes, if ...'", "'Yes, unless ...'", "'No, unless ...'"]:
+    for form in ['"Yes, if ..."', '"Yes, unless ..."', '"No, unless ..."']:
         assert form in SYSTEM_PROMPT
-    assert "never 'Not necessarily'" in SYSTEM_PROMPT
+    assert 'never "Not necessarily"' in SYSTEM_PROMPT
 
 
 def test_the_prompt_says_the_examples_show_only_the_answer_text() -> None:
     note = "They show only the answer text; real answers still cite the chunks."
     assert SYSTEM_PROMPT.index(note) < SYSTEM_PROMPT.index("Example 1")
+
+
+def test_the_off_topic_reply_is_only_for_questions_outside_oil_and_gas() -> None:
+    scope = (
+        "Only if the question is not about oil and gas operations, sites or their "
+        "regulator at all, judged from its own words"
+    )
+    assert scope in SYSTEM_PROMPT
+    # The apology comes after the narrow test, never before it.
+    assert SYSTEM_PROMPT.index(scope) < SYSTEM_PROMPT.index("Sorry, I can't help")
+    assert SYSTEM_PROMPT.count("Sorry, I can't help") == 1
+    # An on-topic question with no answer is told what was not found instead.
+    assert "chunks state no answer to it, set answerable to false" in SYSTEM_PROMPT
+
+
+def test_the_prompt_says_what_was_not_found_never_what_the_directives_lack() -> None:
+    assert "never what the directives lack" in SYSTEM_PROMPT
+    assert '"they do not answer..."' in SYSTEM_PROMPT
+    assert "Never say what other directives cover" in SYSTEM_PROMPT
+    assert "A gap the question doesn't ask about: don't mention it." in SYSTEM_PROMPT
+
+
+def test_an_answer_that_only_says_what_was_not_found_may_be_one_part() -> None:
+    assert "may be one part" in SYSTEM_PROMPT
