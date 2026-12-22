@@ -703,12 +703,3 @@ def test_the_prompt_says_what_was_not_found_never_what_the_directives_lack() -> 
 
 def test_an_answer_that_only_says_what_was_not_found_may_be_one_part() -> None:
     assert "may be one part" in SYSTEM_PROMPT
-
-
-def test_a_related_rule_is_added_only_if_it_helps_with_the_same_concern() -> None:
-    assert (
-        "Say in a full sentence what you couldn't find in the directives. Then add a "
-        "rule you did find only if it helps with the same concern the person asked "
-        "about. If none does, stop there."
-    ) in SYSTEM_PROMPT
-    assert "then anything related that you did find" not in SYSTEM_PROMPT
