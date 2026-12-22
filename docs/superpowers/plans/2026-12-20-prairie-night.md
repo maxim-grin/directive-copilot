@@ -14,17 +14,17 @@
 
 ## What the spec check found
 
-Against `web/` on main (a0cec45) and the 0034 baselines. The open points for the owner are at the end; each says what the plan assumes until told otherwise.
+Against `web/` on main (a0cec45) and the 0034 baselines. The owner's answers to the open points are at the end.
 
 1. **`web/DESIGN.md` forbids the spec.** It says one calm-blue accent, no gradients, no web fonts, `system-ui`, no literal hex in a component, no ambient animation. Task 1 rewrites it in the same PR. The SVG band must take its colours from tokens (`currentColor`, `var(--band-*)`), not hex.
 2. **Orange fails contrast with white text.** White on #ff7a1a is 2.61:1. Ink #16181d on it is 6.81:1, so buttons get ink text. Also: #c2410c on #ffedd5 is 4.52:1 (passes, barely); #c2410c on the band #0d1526 is 3.52:1 (fails), so links inside the band need a lighter token; #6b6f78 on #f6f4f1 is 4.59:1 (passes, barely, and only on the page; use it on white or the page, never smaller than the body size).
-3. **The "Worried?" rule cannot be "a section that names who to contact".** The API sends a citation's `directive`, `section` and `quote`, not the chunk. And "field centre" appears in 17 sections of Directive 060, nearly all of them duties of the operator ("must notify the field centre"). Only 060 2.2 item 2 holds the 24-hour number, and Appendix 2 lists the offices. In the 0034 baselines, a quote containing "field centre" shows up in `flare-any-rules`, `notify-well-test-sour` and `notify-well-test-sweet` (operator questions) as well as `flare-who-to-contact`; a quote containing "1-800-222-6514" appears only in `flare-who-to-contact` (5 of 116 answered attempts). Rule in Task 5.
-4. **No field tells off-topic from nothing-found.** Both are `answerable: false`. D3 and D4 look different, so something must decide. Task 6 assumes the answer's first words (the approved off-topic text), pinned by a Python test. Open point 2.
-5. **No data behind "Neighbours also ask" and D3's "related question chips".** The only question list in the app is the six `EXAMPLES` in `AskPage.tsx`. Open point 3.
-6. **"Matched words highlighted" has nothing to highlight.** The reviewer page marks the quote inside the chunk (`splitAtQuote`); the customer page only has the quote. Open point 4.
+3. **The "Worried?" rule cannot be "a section that names who to contact".** The API sends a citation's `directive`, `section` and `quote`, not the chunk. And "field centre" appears in 17 sections of Directive 060, nearly all of them duties of the operator ("must notify the field centre"). Only 060 2.2 item 2 holds the 24-hour number, and Appendix 2 lists the offices. In the 0034 baselines, a quote containing "field centre" shows up in `flare-any-rules`, `notify-well-test-sour` and `notify-well-test-sweet` (operator questions) as well as `flare-who-to-contact`; a quote containing "1-800-222-6514" appears only in `flare-who-to-contact` (5 of 116 answered attempts). Rule in Task 5, confirmed.
+4. **No field tells off-topic from nothing-found.** Both are `answerable: false`. D3 and D4 look different, so something must decide. Task 6 assumes the answer's first words (the approved off-topic text), pinned by a Python test. Decision 2.
+5. **No data behind "Neighbours also ask" and D3's "related question chips".** The only question list in the app is the six `EXAMPLES` in `AskPage.tsx`. Decision 3.
+6. **"Matched words highlighted" has nothing to highlight.** The reviewer page marks the quote inside the chunk (`splitAtQuote`); the customer page only has the quote. Decision 4.
 7. **The question box is a 4-row textarea** with a 10 to 500 character rule and a counter. A pill suggests one line. Task 4 keeps the limits and the counter, and grows the box with its text.
 8. **The header must hold the question box after asking**, but the question and result live in `AskPage` state, and `RunPage` (`/runs/:id`) has no box. Task 4 moves both into one shared provider.
-9. **`AnswerCard` today** has a hard-coded "I can help with measurement (Directive 017)…" paragraph for `answerable: false` and a cost line (tokens and dollars) the spec's card omits. Open points 5 and 6.
+9. **`AnswerCard` today** has a hard-coded "I can help with measurement (Directive 017)…" paragraph for `answerable: false` and a cost line (tokens and dollars) the spec's card omits. Decisions 5 and 6.
 10. **Touch targets** are 44 px only under `(pointer: coarse)`; the spec asks for 44 px always. Nav links and the theme switch are about 24 px high on a desktop today.
 11. **Screenshots need states** (held, nothing found, off-topic, a who-to-contact answer) and the repo has no browser tooling. Task 8 uses a throwaway script outside the repo and adds no dependency.
 12. **Not checked:** whether the homelab ingress or Azure sets a Content-Security-Policy. The app itself sets none (`copilot/api.py` only serves `web/dist`), and fonts come from the same origin, so `font-src 'self'` would be enough.
@@ -79,6 +79,7 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 - `web/index.html`: font preloads (modify).
 - `web/src/Band.tsx`: the SVG sky and horizon, `compact` prop (create).
 - `web/src/AskState.tsx`: provider holding the question, result, failure and `ask()` (create; moved out of `AskPage`).
+- `web/src/examples.ts`: the example questions, moved out of `AskPage` (create).
 - `web/src/QuestionBox.tsx`: the pill, counter and Ask button (create).
 - `web/src/AnswerCard.tsx`, `AnswerText.tsx`: rebuilt (modify).
 - `web/src/worried.ts`, `answerKind.ts`: pure rules (create).
@@ -138,7 +139,7 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 
 - [ ] **Step 1: Write `worried.test.mjs`:** true for a quote with `1-800-222-6514`, and with `1 800 222 6514` and `1‑800‑222‑6514` (non-breaking hyphen); false for no citations, for a quote that only says "field centre", and for a quote with `800-222-65140`.
 - [ ] **Step 2: Run; expect FAIL. Step 3: Implement** by stripping non-digits from each quote and testing for `18002226514` not followed by another digit. **Step 4: Run; expect PASS.**
-- [ ] **Step 5: Rebuild the card:** the question quoted small and muted (RunPage's `h1` stays the page heading, visually the short answer is the card's lead), a tag with directive and section, the lead from `splitAnswer` in Bricolage 800 at about 34 px (clamped on a phone), the details in Inter, the dark bar (field centre, the number as a `tel:` link) when `showWorried`, "The exact words" blocks with the PDF link, and the neighbour chips (open point 3). An answer with no blank line still shows as one block. The card keeps `<section>` and heading levels.
+- [ ] **Step 5: Rebuild the card:** the question quoted small and muted (RunPage's `h1` stays the page heading, visually the short answer is the card's lead), a tag with directive and section, the lead from `splitAnswer` in Bricolage 800 at about 34 px (clamped on a phone), the details in Inter, the dark bar (field centre, the number as a `tel:` link) when `showWorried`, "The exact words" blocks with the PDF link, the cost line as small muted print, and "Try asking" chips made from `AskPage`'s examples (move the list to `web/src/examples.ts`, shared; show up to three, not the one already in the box; a chip fills the box). An answer with no blank line still shows as one block. The card keeps `<section>` and heading levels.
 - [ ] **Step 6: Phone:** the quotes sit in a `<details>` titled "The exact words (n)"; at 1280 px they are open.
 - [ ] **Step 7: `make lint-web`. Commit** `feat: rebuild the answer card`.
 
@@ -151,7 +152,7 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 - [ ] **Step 1: Tests.** Node: answerable gives "answer"; unanswerable starting with the prefix gives "off-topic"; any other unanswerable gives "not-found"; leading whitespace is ignored. Python: the prefix in `web/src/answerKind.ts` is the start of `copilot.graph._OFF_TOPIC_ANSWER` (read the file as text; no browser).
 - [ ] **Step 2: Run; expect FAIL. Step 3: Implement. Step 4: Run; expect PASS.**
 - [ ] **Step 5: `WaitingCard` (D2):** for `pending_review` (and `running` for a customer): "A person is checking this answer", one line on why (answers that look doubtful are reviewed), four steps with the current one marked in text as well as colour (`aria-current="step"`), a link to Your questions, and no time. `rejected`, `expired`, `failed` keep today's words.
-- [ ] **Step 6: Nothing found (D3):** the "I couldn't find … in the directives" sentence as the headline, the rest of the answer, chips, and a "Why no answer?" panel (copy in open point 4); nothing about local rules. Remove the hard-coded "I can help with measurement…" paragraph.
+- [ ] **Step 6: Nothing found (D3):** the "I couldn't find … in the directives" sentence as the headline, the rest of the answer, no chips, and the "Why no answer?" panel with the owner's text (decision 4); nothing about local rules. Remove the hard-coded "I can help with measurement…" paragraph.
 - [ ] **Step 7: Off-topic (D4):** the answer text, and a chip made from the quoted example in the answer that fills the box (take the text between the last pair of straight quotes of the answer; if none, no chip).
 - [ ] **Step 8: `make lint-web`; `uv run pytest tests/test_off_topic_prefix.py`. Commit** `feat: add the waiting and no-answer cards`.
 
@@ -176,13 +177,14 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 4. The fixed box on a phone must not cover the last quote or the footer, nor jump when the on-screen keyboard opens (Task 4, step 3; check at 390 px).
 5. Dark mode with "Auto": the first paint must not flash light; `theme-init.js` stays blocking and the band is dark in both (Task 3).
 
-## Open points for the owner
+## Decisions (the owner's answers)
 
-1. **Fonts:** commit the woff2 files (the plan's choice, no new npm dependency) or add `@fontsource` packages (smaller diff, but a dependency for `audit` and Renovate to watch).
-2. **Off-topic versus nothing found:** match the approved text's first words (the plan's choice, pinned by a test), or add a field to the API (more reliable, but "no new data").
-3. **"Neighbours also ask" and D3's chips:** no data exists. Options: the six existing examples, filtered to the ones not just asked (the plan's choice); a fixed list per directive written by you; or drop the chips from the answer card.
-4. **Highlighting:** drop "matched words highlighted" on the answer page (the plan's choice, since the customer sees only the quote), or define what the app knows. And the "Why no answer?" copy: needs your words, with nothing about local rules.
-5. **The cost line** ("n input tokens, n output tokens, $") shows to everyone today and is not in the spec's card. The plan keeps it as small muted print; say if it goes.
-6. **The `answerable: false` heading** "Sorry, I couldn't find that in the directives" on the card goes; D3's headline is the model's own sentence.
-7. **The "Worried?" rule** above: confirm, or name the sections instead (060 2.2 and Appendix 2).
-8. **Roles and the menu:** reviewers and admins see more nav (Review, Users) and a user name; the plan folds all of it behind the phone menu button.
+1. Fonts: commit the woff2 files.
+2. Off-topic is told from nothing-found by the approved text's opening, pinned by the Python test.
+3. The answer card's chips are the existing examples, labelled "Try asking". The nothing-found card has no chips.
+4. No highlighting. The "Why no answer?" panel reads: "I only say what the directives' own text supports. When nothing in them answers your question, I say so instead of guessing."
+5. The cost line stays, small and muted.
+6. The hard-coded `answerable: false` heading and "I can help with measurement…" paragraph go.
+7. The "Worried?" rule: a cited quote contains 1-800-222-6514.
+8. Reviewers and admins: all nav and the user name fold behind the phone menu button.
+9. No Content-Security-Policy is set by the homelab ingress or the app, so same-origin fonts need no change.

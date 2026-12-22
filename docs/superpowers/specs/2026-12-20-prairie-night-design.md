@@ -1,6 +1,6 @@
 # Prairie night: a new look for the web app
 
-Status: Draft for review. Starts after #73 (plain answers) merges, since that changes how answers are shown.
+Status: Agreed, with the plan's answers below. Waits for #73. Starts after #73 (plain answers) merges, since that changes how answers are shown.
 Date: 2026-12-20
 
 ## Why
@@ -13,7 +13,7 @@ Design canvas: https://claude.ai/artifact/FPdj4k33CNAc2fxoTWcBUc (artboards D, D
 
 - **Two zones.** A dark night-sky band at the top (#0d1526) with a few small stars and a low rolling horizon drawn in SVG, then a warm light page (#f6f4f1). The answer card overlaps the band's lower edge.
 - **No subject pictures.** No flare, flame or equipment drawings: the app will cover more directives later. The small derrick on the horizon may go too if it looks out of place.
-- **Type.** Bricolage Grotesque (600, 800) for the wordmark, headlines and the short answer; Inter (400, 500, 600) for everything else. Self-host both (woff2 in the image), so the app makes no calls to Google Fonts.
+- **Type.** Bricolage Grotesque (600, 800) for the wordmark, headlines and the short answer; Inter (400, 500, 600) for everything else. Self-host both (woff2 files committed under `web/public/fonts/`, so they are in the image), so the app makes no calls to Google Fonts.
 - **Colour.** Ink #16181d, muted text #3b3f47 and #6b6f78, card #ffffff, one accent orange #ff7a1a (buttons) with #c2410c for links and #ffedd5 for tags and highlights in quotes. Check every text pair for 4.5:1 contrast.
 - **Shapes.** Cards 24 px radius with a soft shadow; pills (999 px) for the question box, buttons and question chips; touch targets at least 44 px.
 
@@ -25,11 +25,12 @@ Design canvas: https://claude.ai/artifact/FPdj4k33CNAc2fxoTWcBUc (artboards D, D
   - a tag with the directive and section
   - the short answer (#73's first paragraph) in Bricolage 800, about 34 px
   - the details in Inter
-  - a dark "Worried?" bar with the AER field centre and 1-800-222-6514, only when the answer cites a section that names who to contact (decide the rule in the plan; never show it on every answer)
-  - "The exact words": each quote in its own block, with the matched words highlighted where the app knows them, plus the PDF link
-  - "Neighbours also ask" chips under the card
+  - a dark "Worried?" bar with the AER field centre and 1-800-222-6514, only when a quote the answer cites contains 1-800-222-6514 (never on every answer; the plan has the measurement)
+  - "The exact words": each quote in its own block, plus the PDF link (no highlighting: the answer page has only the quote)
+  - "Try asking" chips under the card: the app's existing example questions, not ones made for each answer
+  - the cost line (tokens and dollars), kept as small muted print
 - **Waiting for review (D2).** "A person is checking this answer", one line on why, four steps (received, drafted, a person reviews it, answer appears), and a link to Your questions. No promised review time.
-- **Nothing found (D3).** The "I couldn't find … in the directives" sentence as the headline, then the rest of the answer, related question chips, and a short "Why no answer?" panel. Nothing about whether local rules exist.
+- **Nothing found (D3).** The "I couldn't find … in the directives" sentence as the headline, then the rest of the answer and a short "Why no answer?" panel: "I only say what the directives' own text supports. When nothing in them answers your question, I say so instead of guessing." No chips. Nothing about whether local rules exist.
 - **Off-topic (D4).** #73's approved off-topic text, with its example question as a chip that fills the box.
 - **Phone (D5).** The compact header with a menu button; the answer card at the top; the quotes folded under "The exact words (n)"; the question box fixed at the bottom.
 
@@ -37,7 +38,7 @@ The other pages (Your questions, the run page, the reviewer pages, sign-in) take
 
 ## Must keep
 
-- Light, dark and auto themes. Dark: the page goes to the band's navy family, cards to a lighter navy, text to #f5f1ea; the band stays as it is. Propose the dark tokens in the plan.
+- Light, dark and auto themes. Dark: the page goes to the band's navy family, cards to a lighter navy, text to #f5f1ea; the band stays as it is. The dark tokens are in the plan.
 - Everything #73 added: the short answer from splitAnswer, plain display for answers with no blank line.
 - Accessibility as today or better: real buttons and links, labels on inputs, visible focus, reduced motion respected, no colour-only meaning.
 - The version in the footer.
