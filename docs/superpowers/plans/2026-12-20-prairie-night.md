@@ -28,9 +28,8 @@ Against `web/` on main (d3ee9ad, after #73) and the 0034 baselines. The owner's 
 10. **Touch targets** are 44 px only under `(pointer: coarse)`; the spec asks for 44 px always. Nav links and the theme switch are about 24 px high on a desktop today.
 11. **Screenshots need states** (held, nothing found, off-topic, a who-to-contact answer) and the repo has no browser tooling. Task 8 uses a throwaway script outside the repo and adds no dependency.
 12. **#73's `.lead` class is global.** `AnswerText` puts `.lead` (weight 600 only) on the first paragraph, and the reviewer's Draft answer uses `AnswerText` too. Task 5 must scope the 34 px Bricolage style to the answer card (for example `.answer-card .lead`) and leave the reviewer page at body size; Task 7 checks it.
-13. **Off-topic and one-part nothing-found answers have no blank line.** The off-topic text and "may be one part" refusals reach the card with `rest === null`, so `splitAnswer` gives the whole text as the lead. Tasks 5 and 6 show that whole text as the headline (D3) or the plain block (D4); nothing is split by hand.
-14. **The "Worried?" numbers below come from the 0034 baselines, run before #73's prompt.** The rule reads cited quotes, which the prompt does not change, but re-run the check on the first eval after this lands (Review Focus 6).
-15. **Not checked:** whether the homelab ingress or Azure sets a Content-Security-Policy. The app itself sets none (`copilot/api.py` only serves `web/dist`), and fonts come from the same origin, so `font-src 'self'` would be enough.
+13. **Refusals have no reliable blank line, and first paragraphs run long** (68 words in the #73 runs). So the D3 and D4 headlines do not come from `splitAnswer`. Task 6 uses a pure helper that takes the first sentence as the headline and the rest as body text, even without a blank line.
+14. **The "Worried?" rule was re-measured on the four #73 runs.** It fired on `flare-who-to-contact` in 11 of 12 attempts and on no other case. The numbers in its section come from the 0034 baselines; these confirm them.
 
 ## Global Constraints
 
@@ -147,15 +146,15 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 
 ### Task 6: Waiting, nothing found and off-topic
 
-**Files:** Create `web/src/answerKind.ts`, `web/src/WaitingCard.tsx`, `web/tests/answerKind.test.mjs`, `tests/test_off_topic_prefix.py`.
+**Files:** Create `web/src/answerKind.ts`, `web/src/firstSentence.ts`, `web/tests/firstSentence.test.mjs`, `web/src/WaitingCard.tsx`, `web/tests/answerKind.test.mjs`, `tests/test_off_topic_prefix.py`.
 
-**Interfaces:** `answerKind(answer: string, answerable: boolean): "answer" | "not-found" | "off-topic"` and `export const OFF_TOPIC_PREFIX = "Sorry, I can't help with that."`.
+**Interfaces:** `answerKind(answer: string, answerable: boolean): "answer" | "not-found" | "off-topic"`; `export const OFF_TOPIC_PREFIX = "Sorry, I can't help with that."`; `firstSentence(text: string): { head: string; body: string } | null` in `web/src/firstSentence.ts`.
 
-- [ ] **Step 1: Tests.** Node: answerable gives "answer"; unanswerable starting with the prefix gives "off-topic"; any other unanswerable gives "not-found"; leading whitespace is ignored. Python: the prefix in `web/src/answerKind.ts` is the start of `copilot.graph._OFF_TOPIC_ANSWER` (read the file as text; no browser).
+- [ ] **Step 1: Tests.** Node, `answerKind`: answerable gives "answer"; unanswerable starting with the prefix gives "off-topic"; any other unanswerable gives "not-found"; leading whitespace is ignored; `’` and `'` count as the same, so a reply starting "Sorry, I can’t help with that." (a real reply at cee2287) is off-topic. Node, `firstSentence`: splits at the first `.`, `?` or `!` followed by whitespace; no split inside `1.5 km` or `7.12`; the head keeps its end mark and the body is the trimmed rest; a sentence end at the very end of the text gives that sentence as the head and an empty body; no sentence end anywhere gives null. Python: the prefix in `web/src/answerKind.ts` is the start of `copilot.graph._OFF_TOPIC_ANSWER` once `’` is read as `'` (read the file as text; no browser).
 - [ ] **Step 2: Run; expect FAIL. Step 3: Implement. Step 4: Run; expect PASS.**
 - [ ] **Step 5: `WaitingCard` (D2):** for `pending_review` (and `running` for a customer): "A person is checking this answer", one line on why (answers that look doubtful are reviewed), four steps with the current one marked in text as well as colour (`aria-current="step"`), a link to Your questions, and no time. `rejected`, `expired`, `failed` keep today's words.
-- [ ] **Step 6: Nothing found (D3):** the "I couldn't find … in the directives" sentence as the headline, the rest of the answer, no chips, and the "Why no answer?" panel with the owner's text (decision 4); nothing about local rules. Remove the hard-coded "I can help with measurement…" paragraph.
-- [ ] **Step 7: Off-topic (D4):** the answer text, and a chip made from the quoted example in the answer that fills the box (take the text between the last pair of straight quotes of the answer; if none, no chip).
+- [ ] **Step 6: Nothing found (D3):** the headline is `firstSentence(answer).head` (the "I couldn't find … in the directives" sentence) and the rest is body text, with or without a blank line; if `firstSentence` returns null, show the whole answer as plain body text and no headline. No chips, and the "Why no answer?" panel with the owner's text (decision 4); nothing about local rules. Remove the hard-coded "I can help with measurement…" paragraph.
+- [ ] **Step 7: Off-topic (D4):** the fixed opening sentence (`firstSentence(answer).head`) is the headline and the rest is body text. A chip fills the box with the quoted example: the text between the last pair of quotes, curly (`“ ”`) or straight, and tested for both; if none, no chip.
 - [ ] **Step 8: `make lint-web`; `uv run pytest tests/test_off_topic_prefix.py`. Commit** `feat: add the waiting and no-answer cards`.
 
 ### Task 7: The other pages
@@ -178,7 +177,6 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 3. An answer with no blank line (every stored run) keeps one plain block (Task 5, step 5).
 4. The fixed box on a phone must not cover the last quote or the footer, nor jump when the on-screen keyboard opens (Task 4, step 3; check at 390 px).
 5. Dark mode with "Auto": the first paint must not flash light; `theme-init.js` stays blocking and the band is dark in both (Task 3).
-6. Re-read the "Worried?" rule against the first eval results made with #73's prompt: it must still fire on `flare-who-to-contact` and on no operator question.
 
 ## Decisions (the owner's answers)
 

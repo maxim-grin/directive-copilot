@@ -30,8 +30,8 @@ Design canvas: https://claude.ai/artifact/FPdj4k33CNAc2fxoTWcBUc (artboards D, D
   - "Try asking" chips under the card: the app's existing example questions, not ones made for each answer
   - the cost line (tokens and dollars), kept as small muted print
 - **Waiting for review (D2).** "A person is checking this answer", one line on why, four steps (received, drafted, a person reviews it, answer appears), and a link to Your questions. No promised review time.
-- **Nothing found (D3).** The "I couldn't find … in the directives" sentence as the headline, then the rest of the answer and a short "Why no answer?" panel: "I only say what the directives' own text supports. When nothing in them answers your question, I say so instead of guessing." No chips. Nothing about whether local rules exist.
-- **Off-topic (D4).** #73's approved off-topic text, with its example question as a chip that fills the box.
+- **Nothing found (D3).** The first sentence of the answer ("I couldn't find … in the directives") as the headline, then the rest as body text, even without a blank line and a short "Why no answer?" panel: "I only say what the directives' own text supports. When nothing in them answers your question, I say so instead of guessing." No chips. Nothing about whether local rules exist.
+- **Off-topic (D4).** #73's approved off-topic text: its fixed opening sentence as the headline, the rest as body text, and its example question as a chip that fills the box.
 - **Phone (D5).** The compact header with a menu button; the answer card at the top; the quotes folded under "The exact words (n)"; the question box fixed at the bottom.
 
 The other pages (Your questions, the run page, the reviewer pages, sign-in) take the same tokens, header and card style. No new features there.
