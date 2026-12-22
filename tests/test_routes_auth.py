@@ -9,7 +9,7 @@ from typing import Any
 import httpx2
 import jwt
 import pytest
-from fake_users import FakeUserStore
+from fake_users import FakeUserStore, hashed
 from pydantic import SecretStr
 
 from copilot import auth
@@ -54,7 +54,7 @@ class Client:
 @pytest.fixture
 def store() -> FakeUserStore:
     s = FakeUserStore()
-    s.create("alice", "customer", auth.hash_password(PASSWORD))
+    s.create("alice", "customer", hashed(PASSWORD))
     return s
 
 
@@ -133,7 +133,7 @@ def test_login_then_me_returns_username_and_role(client: Client) -> None:
 def test_wrong_password_unknown_user_and_disabled_user_get_the_same_401(
     store: FakeUserStore,
 ) -> None:
-    bob = store.create("bobby", "customer", auth.hash_password(PASSWORD))
+    bob = store.create("bobby", "customer", hashed(PASSWORD))
     store.update(bob.id, disabled=True)
     responses = [
         Client(make_app(store)).login("alice", "wrong password"),
@@ -247,7 +247,7 @@ def test_require_role_allows_only_the_listed_roles(
 
     roles: list[tuple[str, Role]] = [("revie", "reviewer"), ("admin1", "admin")]
     for username, role in roles:
-        store.create(username, role, auth.hash_password(PASSWORD))
+        store.create(username, role, hashed(PASSWORD))
     for username, status in (("alice", 200), ("revie", 403), ("admin1", 403)):
         c = Client(app)
         assert c.login(username).status_code == 200
