@@ -38,6 +38,8 @@ type AskStateValue = {
   pending: boolean;
   result: AskResult | null;
   failure: Failure | null;
+  /** The question behind `result`; the box may have been edited since. */
+  asked: string;
   /** Posts the trimmed question; does nothing while pending or under the minimum. */
   ask(): void;
   /** Clears the question, result and failure. */
@@ -54,6 +56,7 @@ function Provider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<AskResult | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
+  const [asked, setAsked] = useState("");
   // Asking swaps the hero box for the header one, so focus must follow it.
   const [focus, setFocus] = useState<"hero" | "compact" | null>(null);
   const clearFocus = useCallback(() => setFocus(null), []);
@@ -62,6 +65,7 @@ function Provider({ children }: { children: ReactNode }) {
     const text = question.trim();
     if (pending || text.length < MIN_QUESTION) return;
     setPending(true);
+    setAsked(text);
     setFocus("compact");
     setResult(null);
     setFailure(null);
@@ -85,12 +89,13 @@ function Provider({ children }: { children: ReactNode }) {
       pending,
       result,
       failure,
+      asked,
       ask,
       reset,
       focus,
       clearFocus,
     }),
-    [question, pending, result, failure, ask, reset, focus, clearFocus],
+    [question, pending, result, failure, asked, ask, reset, focus, clearFocus],
   );
   return <AskContext value={value}>{children}</AskContext>;
 }

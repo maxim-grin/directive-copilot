@@ -9,7 +9,7 @@ import { usePageTitle } from "../usePageTitle";
 export default function AskPage() {
   usePageTitle("Ask a question");
   const { user } = useAuth();
-  const { pending, result, failure, reset } = useAsk();
+  const { pending, result, failure, asked: askedText, reset } = useAsk();
   const asked = pending || result !== null || failure !== null;
 
   return (
@@ -44,6 +44,7 @@ export default function AskPage() {
       )}
       {result && "answer" in result && (
         <AnswerCard
+          question={askedText}
           answer={result.answer}
           answerable={result.answerable}
           citations={result.citations}

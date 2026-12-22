@@ -57,6 +57,7 @@
   --tag-fg: light-dark(#7c2d12, #ffc9a0);
   --band: #0d1526;
   --band-fg: #f5f1ea;
+  --accent-on-band: #ffa05c;
   --danger: light-dark(#a8321f, #f0907e);
   --danger-fg: light-dark(#ffffff, #2a0c06);
   --focus: light-dark(#c2410c, #ffb877);
@@ -559,9 +560,90 @@ main p:has(> button) {
   }
 }
 
-/* The short answer of a two-part answer. Weight only: no new colour. */
+/* The short answer of a two-part answer; the reviewer's Draft answer keeps body size. */
 .lead {
   font-weight: 600;
+}
+
+/* Clamp keeps a 90-word lead readable on a phone; wrapping stops it widening the card. */
+.answer-card .lead {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.375rem, 1rem + 2vw, 2.125rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.answer-card .answer-question {
+  margin: 0 0 0.5rem;
+  color: var(--muted-2);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.answer-card .tag {
+  display: inline-block;
+  margin: 0 0 0.5rem;
+  padding: 0.125rem 0.75rem;
+  background: var(--tag);
+  color: var(--tag-fg);
+  border-radius: var(--pill);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.worried {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  background: var(--band);
+  color: var(--band-fg);
+  border-radius: var(--radius);
+}
+
+/* The bar is dark in both themes, so its link takes the light-on-dark accent. */
+.worried a {
+  color: var(--accent-on-band);
+  display: inline-block;
+  min-block-size: var(--tap);
+  line-height: var(--tap);
+}
+
+.exact-words summary {
+  min-block-size: var(--tap);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.try-asking h3 {
+  margin-block-end: 0.5rem;
+}
+
+.try-asking ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+main .try-asking li + li {
+  margin-block-start: 0;
+}
+
+button.chip {
+  min-block-size: var(--tap);
+  padding: 0.5rem 1rem;
+  border-radius: var(--pill);
+  text-align: start;
+}
+
+.answer-card .cost {
+  margin-block-end: 0;
+  color: var(--muted-2);
+  font-size: 0.75rem;
 }
 
 /* The question box: a pill holding the textarea and the Ask button. */
