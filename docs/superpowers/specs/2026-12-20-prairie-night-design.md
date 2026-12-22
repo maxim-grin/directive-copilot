@@ -1,6 +1,6 @@
 # Prairie night: a new look for the web app
 
-Status: Agreed; the plan records the answers to the open points. Starts after #73 (plain answers) merges, since that changes how answers are shown.
+Status: Agreed; the plan records the answers to the open points. #73 (plain answers) has merged, and this builds on how it shows answers.
 Date: 2026-12-20
 
 ## Why

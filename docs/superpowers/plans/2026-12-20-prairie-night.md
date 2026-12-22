@@ -10,11 +10,11 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-20-prairie-night-design.md`
 
-**Starts after #73 merges.** Branch from main then, and re-read `web/src/AnswerCard.tsx`, `AnswerText.tsx` and `splitAnswer.ts`, which #73 changes.
+**#73 has merged** (d3ee9ad, record 0035). `web/src/AnswerCard.tsx`, `AnswerText.tsx` and `splitAnswer.ts` are as it left them; this branch has main merged in.
 
 ## What the spec check found
 
-Against `web/` on main (a0cec45) and the 0034 baselines. The owner's answers to the open points are at the end.
+Against `web/` on main (d3ee9ad, after #73) and the 0034 baselines. The owner's answers to the open points are at the end.
 
 1. **`web/DESIGN.md` forbids the spec.** It says one calm-blue accent, no gradients, no web fonts, `system-ui`, no literal hex in a component, no ambient animation. Task 1 rewrites it in the same PR. The SVG band must take its colours from tokens (`currentColor`, `var(--band-*)`), not hex.
 2. **Orange fails contrast with white text.** White on #ff7a1a is 2.61:1. Ink #16181d on it is 6.81:1, so buttons get ink text. Also: #c2410c on #ffedd5 is 4.52:1 (passes, barely); #c2410c on the band #0d1526 is 3.52:1 (fails), so links inside the band need a lighter token; #6b6f78 on #f6f4f1 is 4.59:1 (passes, barely, and only on the page; use it on white or the page, never smaller than the body size).
@@ -27,7 +27,10 @@ Against `web/` on main (a0cec45) and the 0034 baselines. The owner's answers to 
 9. **`AnswerCard` today** has a hard-coded "I can help with measurement (Directive 017)…" paragraph for `answerable: false` and a cost line (tokens and dollars) the spec's card omits. Decisions 5 and 6.
 10. **Touch targets** are 44 px only under `(pointer: coarse)`; the spec asks for 44 px always. Nav links and the theme switch are about 24 px high on a desktop today.
 11. **Screenshots need states** (held, nothing found, off-topic, a who-to-contact answer) and the repo has no browser tooling. Task 8 uses a throwaway script outside the repo and adds no dependency.
-12. **Not checked:** whether the homelab ingress or Azure sets a Content-Security-Policy. The app itself sets none (`copilot/api.py` only serves `web/dist`), and fonts come from the same origin, so `font-src 'self'` would be enough.
+12. **#73's `.lead` class is global.** `AnswerText` puts `.lead` (weight 600 only) on the first paragraph, and the reviewer's Draft answer uses `AnswerText` too. Task 5 must scope the 34 px Bricolage style to the answer card (for example `.answer-card .lead`) and leave the reviewer page at body size; Task 7 checks it.
+13. **Off-topic and one-part nothing-found answers have no blank line.** The off-topic text and "may be one part" refusals reach the card with `rest === null`, so `splitAnswer` gives the whole text as the lead. Tasks 5 and 6 show that whole text as the headline (D3) or the plain block (D4); nothing is split by hand.
+14. **The "Worried?" numbers below come from the 0034 baselines, run before #73's prompt.** The rule reads cited quotes, which the prompt does not change, but re-run the check on the first eval after this lands (Review Focus 6).
+15. **Not checked:** whether the homelab ingress or Azure sets a Content-Security-Policy. The app itself sets none (`copilot/api.py` only serves `web/dist`), and fonts come from the same origin, so `font-src 'self'` would be enough.
 
 ## Global Constraints
 
@@ -175,6 +178,7 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 3. An answer with no blank line (every stored run) keeps one plain block (Task 5, step 5).
 4. The fixed box on a phone must not cover the last quote or the footer, nor jump when the on-screen keyboard opens (Task 4, step 3; check at 390 px).
 5. Dark mode with "Auto": the first paint must not flash light; `theme-init.js` stays blocking and the band is dark in both (Task 3).
+6. Re-read the "Worried?" rule against the first eval results made with #73's prompt: it must still fire on `flare-who-to-contact` and on no operator question.
 
 ## Decisions (the owner's answers)
 
