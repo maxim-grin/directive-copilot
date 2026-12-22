@@ -201,7 +201,7 @@
 - slug: "battery-flare-reporting-approval"
   level: "newhire"
   question: >-
-    I just started to work here. One of our batteries flared 2,000 m3 of gas last month. How do
+    I just started working here. One of our batteries flared 2,000 m3 of gas last month. How do
     we report it, and does flaring like that need a permit or any other approval?
   expected_answer: >-
     Report the volume in Petrinex as flared gas. No temporary permit is required for
