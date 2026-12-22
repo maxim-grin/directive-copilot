@@ -138,11 +138,11 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 
 **Interfaces:** `showWorried(citations: { quote: string }[]): boolean`.
 
-- [ ] **Step 1: Write `worried.test.mjs`:** true for a quote with `1-800-222-6514`, and with `1 800 222 6514` and `1‑800‑222‑6514` (non-breaking hyphen); false for no citations, for a quote that only says "field centre", and for a quote with `800-222-65140`.
-- [ ] **Step 2: Run; expect FAIL. Step 3: Implement** by stripping non-digits from each quote and testing for `18002226514` not followed by another digit. **Step 4: Run; expect PASS.**
-- [ ] **Step 5: Rebuild the card:** the question quoted small and muted (RunPage's `h1` stays the page heading, visually the short answer is the card's lead), a tag with directive and section, the lead from `splitAnswer` in Bricolage 800 at about 34 px (clamped on a phone), the details in Inter, the dark bar (field centre, the number as a `tel:` link) when `showWorried`, "The exact words" blocks with the PDF link, the cost line as small muted print, and "Try asking" chips made from `AskPage`'s examples (move the list to `web/src/examples.ts`, shared; show up to three, not the one already in the box; a chip fills the box). An answer with no blank line still shows as one block. The card keeps `<section>` and heading levels.
-- [ ] **Step 6: Phone:** the quotes sit in a `<details>` titled "The exact words (n)"; at 1280 px they are open.
-- [ ] **Step 7: `make lint-web`. Commit** `feat: rebuild the answer card`.
+- [x] **Step 1: Write `worried.test.mjs`:** true for a quote with `1-800-222-6514`, and with `1 800 222 6514` and `1‑800‑222‑6514` (non-breaking hyphen); false for no citations, for a quote that only says "field centre", and for a quote with `800-222-65140`.
+- [x] **Step 2: Run; expect FAIL. Step 3: Implement** by stripping non-digits from each quote and testing for `18002226514` not followed by another digit. **Step 4: Run; expect PASS.**
+- [x] **Step 5: Rebuild the card:** the question quoted small and muted (RunPage's `h1` stays the page heading, visually the short answer is the card's lead), a tag with directive and section, the lead from `splitAnswer` in Bricolage 800 at about 34 px (clamped on a phone), the details in Inter, the dark bar (field centre, the number as a `tel:` link) when `showWorried`, "The exact words" blocks with the PDF link, the cost line as small muted print, and "Try asking" chips made from `AskPage`'s examples (move the list to `web/src/examples.ts`, shared; show up to three, not the one already in the box; a chip fills the box). An answer with no blank line still shows as one block. The card keeps `<section>` and heading levels.
+- [x] **Step 6: Phone:** the quotes sit in a `<details>` titled "The exact words (n)"; at 1280 px they are open.
+- [x] **Step 7: `make lint-web`. Commit** `feat: rebuild the answer card`.
 
 ### Task 6: Waiting, nothing found and off-topic
 
