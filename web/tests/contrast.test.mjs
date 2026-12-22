@@ -7,7 +7,10 @@ const css = readFileSync(
   fileURLToPath(new URL("../src/styles.css", import.meta.url)),
   "utf8",
 );
-const root = css.match(/:root\s*{([^}]*)}/)[1];
+// The light-dark() pairs live in one rule shared by :root and the dark-band blocks.
+const root = [...css.matchAll(/(?:^|\n):root(?:,[^{]*)?\s*{([^}]*)}/g)]
+  .map((m) => m[1])
+  .join("\n");
 
 // token -> [light, dark]; plain (non light-dark) values apply to both.
 const tokens = {};

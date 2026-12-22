@@ -38,9 +38,13 @@
   src: url("/fonts/inter-latin-600-normal.woff2") format("woff2");
 }
 
-/* Tokens. light-dark() follows color-scheme, so the theme switch only has to set color-scheme. */
-:root {
-  color-scheme: light dark;
+/* Tokens. light-dark() follows color-scheme, so the theme switch only has to set color-scheme.
+   Lightning CSS, which Vite builds with, turns light-dark() into variables that resolve where they
+   are declared, so every element that sets its own color-scheme must declare the pair too. */
+:root,
+header,
+.hero,
+.qbox-compact {
   --fg: light-dark(#16181d, #f5f1ea);
   --bg: light-dark(#f6f4f1, #111a2e);
   --card: light-dark(#ffffff, #1a2540);
@@ -51,17 +55,21 @@
   --surface: light-dark(#eef0f4, #243152);
   --accent: light-dark(#c2410c, #ffa05c);
   --accent-fg: light-dark(#ffffff, #16181d);
-  --button: #ff7a1a;
-  --button-fg: #16181d;
   --tag: light-dark(#ffedd5, #3b2a1d);
   --tag-fg: light-dark(#7c2d12, #ffc9a0);
-  --band: #0d1526;
-  --band-fg: #f5f1ea;
-  --accent-on-band: #ffa05c;
   --danger: light-dark(#a8321f, #f0907e);
   --danger-fg: light-dark(#ffffff, #2a0c06);
   --focus: light-dark(#c2410c, #ffb877);
   --mark: light-dark(#fbe9a0, #6b5a00);
+}
+
+:root {
+  color-scheme: light dark;
+  --button: #ff7a1a;
+  --button-fg: #16181d;
+  --band: #0d1526;
+  --band-fg: #f5f1ea;
+  --accent-on-band: #ffa05c;
   --radius: 0.75rem;
   --radius-sm: 0.5rem;
   --radius-card: 1.5rem;
