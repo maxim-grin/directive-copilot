@@ -2,8 +2,21 @@
 
 from dataclasses import replace
 from datetime import UTC, datetime
+from functools import cache
 
+from copilot import auth
 from copilot.users import DuplicateUsername, Role, User
+
+
+@cache
+def hashed(password: str) -> str:
+    """Return ``auth.hash_password(password)``, computed once per test session.
+
+    Argon2 is slow on purpose, and every route fixture used to pay for it per user
+    per test. Verification only needs a valid hash of the password, so users that
+    share a password may share a hash.
+    """
+    return auth.hash_password(password)
 
 
 class FakeUserStore:

@@ -1,3 +1,4 @@
+import AnswerText from "../AnswerText";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
@@ -173,7 +174,7 @@ function Detail({ id }: { id: number }) {
         Checks ok: {item.grade.checks_ok ? "yes" : "no"}.
       </p>
       <h2>Draft answer</h2>
-      <p style={{ whiteSpace: "pre-wrap" }}>{item.answer}</p>
+      <AnswerText answer={item.answer} />
       <h2>Citations</h2>
       {item.citations.length === 0 && <p>No citations</p>}
       <ul>

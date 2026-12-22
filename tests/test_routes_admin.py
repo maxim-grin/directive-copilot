@@ -4,10 +4,8 @@ import logging
 from typing import Any
 
 import pytest
-from fake_users import FakeUserStore
+from fake_users import FakeUserStore, hashed
 from test_routes_auth import PASSWORD, Client, make_app
-
-from copilot import auth
 
 ADMIN_PASSWORD = "admin password 123"
 
@@ -15,9 +13,9 @@ ADMIN_PASSWORD = "admin password 123"
 @pytest.fixture
 def store() -> FakeUserStore:
     s = FakeUserStore()
-    s.create("alice", "customer", auth.hash_password(PASSWORD))
-    s.create("revie", "reviewer", auth.hash_password(PASSWORD))
-    s.create("boss", "admin", auth.hash_password(ADMIN_PASSWORD))
+    s.create("alice", "customer", hashed(PASSWORD))
+    s.create("revie", "reviewer", hashed(PASSWORD))
+    s.create("boss", "admin", hashed(ADMIN_PASSWORD))
     return s
 
 
