@@ -729,6 +729,12 @@ button.chip {
   outline-offset: 2px;
 }
 
+.qbox-pill textarea::placeholder {
+  /* The browser default grey is about 3:1 on the dark pill. */
+  color: var(--muted);
+  opacity: 1;
+}
+
 .qbox-pill textarea {
   flex: 1;
   min-inline-size: 0;
