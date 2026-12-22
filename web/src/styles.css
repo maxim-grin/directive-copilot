@@ -563,3 +563,83 @@ main p:has(> button) {
 .lead {
   font-weight: 600;
 }
+
+/* The question box: a pill holding the textarea and the Ask button. */
+.qbox {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.qbox-pill {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.25rem 0.25rem 0.25rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--pill);
+}
+
+.qbox-pill:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.qbox-pill textarea {
+  flex: 1;
+  min-inline-size: 0;
+  /* One line to start, then up to six; browsers without field-sizing stay one line and scroll. */
+  field-sizing: content;
+  min-block-size: 2.25rem;
+  max-block-size: 6lh;
+  padding: 0.375rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  resize: none;
+  outline: none;
+}
+
+button.qbox-ask {
+  min-block-size: var(--tap);
+  min-inline-size: var(--tap);
+  padding: 0 1.25rem;
+  background: var(--button);
+  border-color: var(--button);
+  border-radius: var(--pill);
+  color: var(--button-fg);
+  font-weight: 600;
+}
+
+.qbox-count,
+.qbox-example {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* The compact box sits on the band, so it takes the dark tokens like the header. */
+.qbox-compact {
+  color-scheme: dark;
+  padding: 0 max(1rem, calc((100% - 48rem) / 2));
+  color: var(--fg);
+}
+
+@media (max-width: 40rem) {
+  /* bottom:0 only, no vh heights: the on-screen keyboard resizes vh and would make the box jump. */
+  .qbox-compact {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    padding: 0.5rem 1rem;
+    padding-block-end: max(0.5rem, env(safe-area-inset-bottom));
+    background: var(--band);
+  }
+
+  .site-top[data-menu-open="true"] .qbox-compact {
+    display: none;
+  }
+
+  body:has(.qbox-compact) {
+    padding-block-end: calc(6rem + env(safe-area-inset-bottom));
+  }
+}

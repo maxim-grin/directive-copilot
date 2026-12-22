@@ -2,7 +2,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Link, Navigate, Route, Routes, useLocation } from "react-router";
 import { fetchVersion } from "./api/client";
 import { RequireRole, useAuth } from "./auth";
+import { useAsk } from "./AskState";
 import Band from "./Band";
+import QuestionBox from "./QuestionBox";
 import ThemeSwitch from "./ThemeSwitch";
 import NoticeBanner from "./NoticeBanner";
 import AdminUsersPage from "./pages/AdminUsersPage";
@@ -53,8 +55,9 @@ function LogoutButton() {
   );
 }
 
-function Header({ compact }: { compact: boolean }) {
+function Header() {
   const { user } = useAuth();
+  const { pending, result, failure } = useAsk();
   // The page the menu was opened on: any other page counts as closed.
   const [openAt, setOpenAt] = useState<string>();
   const button = useRef<HTMLButtonElement>(null);
@@ -62,6 +65,12 @@ function Header({ compact }: { compact: boolean }) {
 
   const { pathname } = useLocation();
   const open = openAt === pathname;
+  const asked = pending || result !== null || failure !== null;
+  // Full only on the ask page before a question; the box moves up once one is asked.
+  const compact = pathname !== "/" || asked;
+  const showBox =
+    user?.role === "customer" &&
+    ((pathname === "/" && asked) || pathname.startsWith("/runs/"));
   const setOpen = (o: boolean) => setOpenAt(o ? pathname : undefined);
 
   function close() {
@@ -70,7 +79,10 @@ function Header({ compact }: { compact: boolean }) {
   }
 
   return (
-    <div className={compact ? "site-top site-top-compact" : "site-top"}>
+    <div
+      className={compact ? "site-top site-top-compact" : "site-top"}
+      data-menu-open={open}
+    >
       <Band />
       <header
         onKeyDown={(e) => {
@@ -120,6 +132,7 @@ function Header({ compact }: { compact: boolean }) {
         )}
         <ThemeSwitch />
       </header>
+      {showBox && <QuestionBox variant="compact" />}
     </div>
   );
 }
@@ -132,11 +145,9 @@ const ANY: ("customer" | "reviewer" | "admin")[] = [
 
 export default function App() {
   const { user } = useAuth();
-  // The ask state will also force compact after a question.
-  const compact = useLocation().pathname !== "/";
   return (
     <>
-      <Header compact={compact} />
+      <Header />
       {user?.role === "customer" && <NoticeBanner />}
       <Routes>
         <Route path="/login" element={<LoginPage />} />
