@@ -136,7 +136,8 @@ header {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem 0.5rem;
-  padding: 0.75rem max(1rem, calc((100% - 48rem) / 2));
+  /* Wider than the 48rem card: an admin's links, name, Log out and theme switch need one row at 1280. */
+  padding: 0.75rem max(1rem, calc((100% - 64rem) / 2));
   color: var(--fg);
 }
 
