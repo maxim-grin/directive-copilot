@@ -295,12 +295,12 @@ a:hover {
 
 button {
   font: inherit;
-  min-block-size: 2rem;
+  min-block-size: var(--tap);
   color: var(--fg);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 0.25rem 1rem;
+  border-radius: var(--pill);
+  padding: 0.25rem 1.25rem;
   cursor: pointer;
   transition:
     background-color 150ms ease-out,
@@ -327,13 +327,14 @@ button:disabled {
 }
 
 button.btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-fg);
+  background: var(--button);
+  border-color: var(--button);
+  color: var(--button-fg);
+  font-weight: 600;
 }
 
 button.btn-primary:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--accent) 88%, var(--fg));
+  background: color-mix(in oklab, var(--button) 88%, var(--button-fg));
 }
 
 button.btn-danger {
@@ -361,18 +362,37 @@ select {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 0.25rem 0.5rem;
+  padding: 0.25rem 0.75rem;
+  min-block-size: var(--tap);
+  box-sizing: border-box;
 }
 
 input[type="checkbox"],
 input[type="radio"] {
   padding: 0;
+  min-block-size: 0;
+}
+
+/* The checkbox row is the touch target, not the box itself. */
+main label:has(input[type="checkbox"]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: var(--tap);
+}
+
+/* Error text is red and worded; it never relies on colour alone. */
+main p[role="alert"] {
+  color: var(--danger);
+  font-weight: 600;
 }
 
 textarea {
   box-sizing: border-box;
   inline-size: 100%;
   max-inline-size: 40rem;
+  border-radius: var(--radius);
+  padding: 0.5rem 0.75rem;
 }
 
 mark {
@@ -490,7 +510,6 @@ form.stack input:not([type="checkbox"], [type="radio"]),
 form.stack select {
   box-sizing: border-box;
   inline-size: 100%;
-  min-block-size: 2.25rem;
 }
 
 form.stack button {
@@ -527,12 +546,6 @@ main p:has(> button) {
 }
 
 @media (pointer: coarse) {
-  button,
-  input:not([type="checkbox"], [type="radio"]),
-  select {
-    min-block-size: 2.75rem;
-  }
-
   main input[type="checkbox"],
   main input[type="radio"] {
     inline-size: 1.5rem;
