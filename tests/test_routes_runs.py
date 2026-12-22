@@ -9,11 +9,10 @@ from uuid import uuid4
 
 import pytest
 from fake_runs import FakeRunStore
-from fake_users import FakeUserStore
+from fake_users import FakeUserStore, hashed
 from langgraph.checkpoint.memory import InMemorySaver
 from test_routes_auth import PASSWORD, Client, make_app
 
-from copilot import auth
 from copilot.graph import Pipeline
 from copilot.judges.fake import FakeJudge
 from copilot.llm import FakeChatModel, FakeEmbedder
@@ -66,7 +65,7 @@ def users() -> FakeUserStore:
         ("revie", "reviewer"),
         ("boss", "admin"),
     ):
-        s.create(name, role, auth.hash_password(PASSWORD))  # type: ignore[arg-type]
+        s.create(name, role, hashed(PASSWORD))  # type: ignore[arg-type]
     return s
 
 
