@@ -59,6 +59,8 @@ test("every text pair reaches 4.5 to 1 in light and dark", () => {
       ["button-fg", "button"],
       ["danger-fg", "danger"],
       ["danger", "card"],
+      ["accent-fg", "accent"],
+      ["focus", "card"],
     ],
     4.5,
   );
@@ -74,7 +76,8 @@ test("ui borders reach 3 to 1 on the card and the page in light and dark", () =>
   );
 });
 
-test("dark accent reaches 4.5 to 1 on the band", () => {
+test("the band accent reaches 4.5 to 1 on the band in both themes", () => {
+  check([["accent-on-band", "band"]], 4.5);
   const r = ratio(pick("accent", 1), pick("band", 1));
   assert.ok(r >= 4.5, `dark --accent on --band is ${r.toFixed(2)}`);
 });
