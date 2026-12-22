@@ -725,3 +725,20 @@ button.qbox-ask {
     padding-block-end: calc(var(--qbox-h, 6rem) + 1rem);
   }
 }
+
+/* Marked in text ("now") as well as bold, so the current step never relies on colour. */
+.steps {
+  padding-inline-start: 1.5rem;
+}
+
+.steps li[aria-current="step"] {
+  font-weight: 600;
+}
+
+.why-no-answer summary {
+  min-block-size: var(--tap);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 600;
+}

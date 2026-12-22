@@ -1,8 +1,10 @@
 import { Fragment, useState } from "react";
 import type { Citation, Cost } from "./api/client";
+import { answerKind, offTopicExample } from "./answerKind";
 import AnswerText from "./AnswerText";
 import { useAsk } from "./AskState";
 import { EXAMPLES } from "./examples";
+import { firstSentence } from "./firstSentence";
 import { groupCitations } from "./groupCitations";
 import { formatCost } from "./runStatus";
 import { showWorried } from "./worried";
@@ -39,6 +41,9 @@ export default function AnswerCard({
   );
   const { directives, unsourced } = groupCitations(citations);
   const chips = EXAMPLES.filter((e) => e !== boxText.trim()).slice(0, 3);
+  const kind = answerKind(answer, answerable);
+  const refusal = firstSentence(answer);
+  const example = kind === "off-topic" ? offTopicExample(answer) : null;
 
   return (
     <section className="answer-card">
@@ -58,10 +63,35 @@ export default function AnswerCard({
             .join(" · ")}
         </p>
       )}
-      {answerable ? (
+      {kind === "answer" ? (
         <AnswerText answer={answer} />
       ) : (
-        <p style={{ whiteSpace: "pre-wrap" }}>{answer}</p>
+        <>
+          {refusal && <h3 className="lead">{refusal.head}</h3>}
+          {(refusal ? refusal.body : answer) !== "" && (
+            <p style={{ whiteSpace: "pre-wrap" }}>
+              {refusal ? refusal.body : answer}
+            </p>
+          )}
+        </>
+      )}
+      {example && (
+        <button
+          type="button"
+          className="chip"
+          onClick={() => setQuestion(example)}
+        >
+          {example}
+        </button>
+      )}
+      {kind === "not-found" && (
+        <details className="why-no-answer">
+          <summary>Why no answer?</summary>
+          <p>
+            I only say what the directives&apos; own text supports. When nothing
+            in them answers your question, I say so instead of guessing.
+          </p>
+        </details>
       )}
       {showWorried(citations) && (
         <aside className="worried" aria-label="Worried?">
@@ -109,7 +139,7 @@ export default function AnswerCard({
           )}
         </details>
       )}
-      {answerable && chips.length > 0 && (
+      {kind === "answer" && chips.length > 0 && (
         <div className="try-asking">
           <h3>Try asking</h3>
           <ul>

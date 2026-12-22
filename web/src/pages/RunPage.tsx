@@ -3,6 +3,7 @@ import { useParams } from "react-router";
 import { ApiError, getRun, markSeen, type Run } from "../api/client";
 import { useAuth } from "../auth";
 import AnswerCard from "../AnswerCard";
+import WaitingCard from "../WaitingCard";
 import { NOT_VERIFIED, statusWords } from "../runStatus";
 import { usePageTitle } from "../usePageTitle";
 
@@ -63,6 +64,9 @@ export default function RunPage() {
           citations={run.citations}
           cost={run.cost}
         />
+      ) : run.status === "pending_review" ||
+        (run.status === "running" && role === "customer") ? (
+        <WaitingCard />
       ) : (
         <p>
           {role === "customer" && NOT_VERIFIED_STATUSES.includes(run.status)
