@@ -60,5 +60,6 @@ record accepts an edit to its Status line and nothing else.
 | [0031](0031-read-a-verdict-in-markdown-or-on-the-last-line.md) | Read a verdict in Markdown, or alone on the last line | Accepted |
 | [0032](0032-eval-limits-after-the-parser-fix.md) | Eval limits after the parser fix | Superseded by 0034 |
 | [0033](0033-ten-passages-go-to-the-model.md) | Ten passages go to the model | Accepted |
-| [0034](0034-eval-limits-after-ten-passages.md) | Eval limits after ten passages | Accepted |
+| [0034](0034-eval-limits-after-ten-passages.md) | Eval limits after ten passages | Superseded by 0036 |
 | [0035](0035-plain-answers-first.md) | Plain answers first | Accepted |
+| [0036](0036-eval-limits-after-plain-answers.md) | Eval limits after plain answers | Accepted |
