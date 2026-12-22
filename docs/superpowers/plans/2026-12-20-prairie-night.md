@@ -104,10 +104,10 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 
 **Files:** Create `web/public/fonts/*`; modify `web/src/styles.css` (`@font-face`), `web/index.html` (preload of the two files above the fold). Test: `web/tests/noExternalUrls.test.mjs`.
 
-- [ ] **Step 1: Write the test:** no `https://` or `//fonts.` in `web/index.html`, `web/src/styles.css` or any `web/src/**/*.tsx` except the AER PDF links already in the code (allow-list by file), and every `src: url(...)` in `@font-face` points to an existing file under `web/public/fonts/`.
-- [ ] **Step 2: Run; expect FAIL.**
-- [ ] **Step 3: Add the files:** Latin subset woff2 of Bricolage Grotesque (600, 800) and Inter (400, 500, 600), with each family's OFL licence text beside it; `font-display: swap`; a fallback stack of `system-ui` so the layout holds before the files load. Record the total size in the PR (budget: under 150 kB).
-- [ ] **Step 4: Run `make lint-web` and `cd web && npm run build`; expect PASS. Commit** `feat: self-host the two fonts`.
+- [x] **Step 1: Write the test:** no `https://` or `//fonts.` in `web/index.html`, `web/src/styles.css` or any `web/src/**/*.tsx` except the AER PDF links already in the code (allow-list by file), and every `src: url(...)` in `@font-face` points to an existing file under `web/public/fonts/`.
+- [x] **Step 2: Run; expect FAIL.**
+- [x] **Step 3: Add the files:** Latin subset woff2 of Bricolage Grotesque (600, 800) and Inter (400, 500, 600), with each family's OFL licence text beside it; `font-display: swap`; a fallback stack of `system-ui` so the layout holds before the files load. Record the total size in the PR (budget: under 150 kB).
+- [x] **Step 4: Run `make lint-web` and `cd web && npm run build`; expect PASS. Commit** `feat: self-host the two fonts`.
 
 ### Task 3: The band, header and footer
 
