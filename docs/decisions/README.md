@@ -61,3 +61,4 @@ record accepts an edit to its Status line and nothing else.
 | [0032](0032-eval-limits-after-the-parser-fix.md) | Eval limits after the parser fix | Superseded by 0034 |
 | [0033](0033-ten-passages-go-to-the-model.md) | Ten passages go to the model | Accepted |
 | [0034](0034-eval-limits-after-ten-passages.md) | Eval limits after ten passages | Accepted |
+| [0035](0035-plain-answers-first.md) | Plain answers first | Accepted |

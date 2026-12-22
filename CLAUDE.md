@@ -123,6 +123,16 @@ Load-bearing, not enforced by a tool. Breaking one breaks the demo's claims.
   what's returned, what `None` means, what's raised, side effects. One line
   is usually enough.
 
+## Prompt rules
+
+`SYSTEM_PROMPT` in `copilot/graph.py` keeps its sections: SOURCES, SHAPE,
+WORDING, ACCURACY, SPECIAL CASES, NO ANSWER, EXAMPLES.
+
+- A new rule goes into the section it belongs to, and must not repeat or
+  contradict an existing one.
+- If it fits no section, propose a restructure instead of adding a sentence.
+- Every rule gets a prompt test in `tests/test_graph.py`.
+
 ## Testing
 
 - `make test` is the unit suite: fake LLM, fake judge, no DB, no network.

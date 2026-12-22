@@ -14,8 +14,16 @@ from copilot.evals.cases import Case
 from copilot.evals.preflight import Document
 from copilot.evals.runner import Attempt, RunResult
 from copilot.evals.scoring import Checks, Rate, Scored, totals
+from copilot.evals.shape import (
+    MAX_SHORT_WORDS,
+    first_paragraph,
+    jargon_in,
+    short_words,
+)
 
 VERSION = 1
+# Wide enough for the longest summary label.
+LABEL_WIDTH = 40
 CHECKS = ("search", "quotes", "facts", "correct", "passed")
 
 
@@ -154,7 +162,7 @@ def table(result: RunResult, cases: Sequence[Case]) -> str:
                 ]
                 lines.append(f"  {'  '.join(cells)}".rstrip())
         for label, value in _summary(group, result.attempts).items():
-            lines.append(f"  {label:<24}{value}")
+            lines.append(f"  {label:<{LABEL_WIDTH}}{value}")
         parts.append("\n".join(lines))
     return "\n\n".join(parts)
 
@@ -192,7 +200,7 @@ def compare(old: Path, new: Path) -> str:
                 [
                     f"{name}, {len(group)} unchanged cases",
                     *(
-                        f"  {label:<24}{value} -> {after[label]}"
+                        f"  {label:<{LABEL_WIDTH}}{value} -> {after[label]}"
                         for label, value in before.items()
                     ),
                 ]
@@ -283,7 +291,30 @@ def _summary(cases: Iterable[Scored], attempts: Iterable[Attempt]) -> Mapping[st
         "outcomes": _tally(held["outcomes"]),
         "cost": f"unknown, at least ${known:.4f}" if cost is None else f"${cost:.4f}",
         "median latency": "n/a" if latency is None else f"{latency:.1f} s",
+        **_shape(cases, attempts),
     }
+
+
+def _shape(cases: Iterable[Scored], attempts: Iterable[Attempt]) -> dict[str, str]:
+    """Return how the first paragraph of answers, and of refusals, reads.
+
+    Held, failed and error attempts are left out. Only reported, never a verdict.
+    """
+    out: dict[str, str] = {}
+    results = _results(cases, attempts)
+    for kind, outcome in (("answers", "answered"), ("refusals", "refused")):
+        heads = [a.answer for _, a in results if a.outcome == outcome and a.answer]
+        out[f"{kind}: short answer over {MAX_SHORT_WORDS} words"] = _rate(
+            (sum(short_words(h) > MAX_SHORT_WORDS for h in heads), len(heads))
+        )
+        out[f"{kind}: jargon in short answer"] = _rate(
+            (sum(bool(jargon_in(h)) for h in heads), len(heads))
+        )
+        if kind == "answers":
+            out["answers: has details"] = _rate(
+                (sum(first_paragraph(h)[1] for h in heads), len(heads))
+            )
+    return out
 
 
 def _rate(rate: Rate) -> str:

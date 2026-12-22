@@ -310,3 +310,49 @@ def test_an_added_directive_prints_a_warning(tmp_path: Path) -> None:
     more = META.corpus | {"007": Document(date(2025, 1, 2), 2, 10)}
     text = compare(saved(tmp_path / "a"), saved(tmp_path / "b", corpus=more))
     assert "WARNING: directive 007 chunks: none -> 10" in text
+
+
+def test_the_summary_reports_answers_and_refusals_apart_per_level() -> None:
+    long_head = " ".join(["word"] * 45) + "\n\nDetails."
+    cases = [case(), unanswerable("nothing"), case("h2s", level="professional")]
+    attempts = [
+        replace(attempt("legal", 1), answer=long_head),
+        replace(attempt("legal", 2), answer="Ask the licensee."),
+        # Held: neither an answer nor a refusal, so it is left out.
+        replace(attempt("legal", 3, outcome="held"), answer=long_head),
+        replace(
+            attempt("nothing", 1, outcome="refused"),
+            answer="I couldn't find that in the directives.",
+        ),
+        replace(
+            attempt("nothing", 2, outcome="refused"),
+            answer=" ".join(["licensee"] * 41),
+        ),
+        replace(attempt("h2s", 1), answer="Yes.\n\nSee 060."),
+    ]
+    shown = lines(table(RunResult(attempts, True, None), cases))
+    assert [x for x in shown if x.startswith("answers: short")] == [
+        "answers: short answer over 40 words 1/2 (50%)",
+        "answers: short answer over 40 words 0/1 (0%)",
+        "answers: short answer over 40 words 1/3 (33%)",
+    ]
+    assert [x for x in shown if x.startswith("answers: jargon")] == [
+        "answers: jargon in short answer 1/2 (50%)",
+        "answers: jargon in short answer 0/1 (0%)",
+        "answers: jargon in short answer 1/3 (33%)",
+    ]
+    assert [x for x in shown if x.startswith("answers: has")] == [
+        "answers: has details 1/2 (50%)",
+        "answers: has details 1/1 (100%)",
+        "answers: has details 2/3 (67%)",
+    ]
+    assert [x for x in shown if x.startswith("refusals: short")] == [
+        "refusals: short answer over 40 words 1/2 (50%)",
+        "refusals: short answer over 40 words n/a",
+        "refusals: short answer over 40 words 1/2 (50%)",
+    ]
+    assert [x for x in shown if x.startswith("refusals: jargon")] == [
+        "refusals: jargon in short answer 1/2 (50%)",
+        "refusals: jargon in short answer n/a",
+        "refusals: jargon in short answer 1/2 (50%)",
+    ]

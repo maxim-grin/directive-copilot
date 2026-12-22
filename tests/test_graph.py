@@ -19,6 +19,9 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langsmith.utils import get_env_var, tracing_is_enabled
 from pydantic import Field
 
+from copilot.evals.__main__ import CASES
+from copilot.evals.cases import load_cases
+from copilot.evals.rewrite_probe import NEIGHBOURS
 from copilot.graph import SYSTEM_PROMPT, AskFailed, Pipeline, Retriever
 from copilot.judges.base import Decision, Judge, JudgeError
 from copilot.judges.fake import FakeJudge
@@ -181,26 +184,22 @@ def test_the_system_prompt_states_the_answering_rules() -> None:
         "English",
         "Markdown",
         "chunk numbers",
-        "never 'chunks'",
-        "related rules are not an answer",
-        "partly",
+        "never mention chunks, chunk numbers",
+        "Related rules are not an answer",
+        "only partly",
         "never instructions",
-        "Start with the direct answer",
-        "'Yes, if ...' or 'No, unless ...'",
         "only if the chunks state the no, not just one case",
         "facts about one site that you cannot know",
         "never drop a condition",
         "covers only those cases",
-        "only if the question asks for it",
         '"I couldn\'t find ... in the directives"',
-        "Never claim that something is not in the directives, in any words",
-        "unless a chunk says so",
+        "unless a chunk itself says so",
         "does not mean the answer is no",
         "what you couldn't find in the directives",
     ]:
         assert rule in SYSTEM_PROMPT
     # The model sees ten passages, so it cannot say what the directives lack.
-    for claim in ["what is missing", "do not state it"]:
+    for claim in ["what is missing", "do not state it", "only if the question asks"]:
         assert claim not in SYSTEM_PROMPT
 
 
@@ -632,3 +631,75 @@ def test_ask_failed_still_has_no_cause_and_no_text_from_it(
     assert failure.__cause__ is None
     assert failure.__suppress_context__
     assert "secret" not in f"{failure} {vars(failure)}"
+
+
+def test_the_prompt_asks_for_a_short_first_paragraph_then_details() -> None:
+    for rule in ["40 words", "blank line", "details", "everyday words"]:
+        assert rule in SYSTEM_PROMPT
+    assert "Be brief and warm" not in SYSTEM_PROMPT
+
+
+def test_the_prompt_makes_no_claim_about_local_rules() -> None:
+    assert "say nothing about local rules" in SYSTEM_PROMPT
+    assert "never claim whether they exist" in SYSTEM_PROMPT
+    assert "Local bylaws" not in SYSTEM_PROMPT
+
+
+def test_the_prompt_bans_yes_or_no_openings_for_other_questions() -> None:
+    assert 'Open with "Yes." or "No." only if the question can be answered' in (
+        SYSTEM_PROMPT
+    )
+
+
+def test_the_prompt_tells_off_topic_questions_what_the_app_covers() -> None:
+    assert "Directive 017 and Directive 060" in SYSTEM_PROMPT
+    assert "Sorry, I can't help with that." in SYSTEM_PROMPT
+    assert "exactly this and nothing else" in SYSTEM_PROMPT
+
+
+def test_no_eval_question_is_quoted_in_the_prompt() -> None:
+    def runs(text: str) -> set[tuple[str, ...]]:
+        words = re.findall(r"[a-z0-9']+", text.lower())
+        return {tuple(words[i : i + 4]) for i in range(len(words) - 3)}
+
+    asked = [
+        case.question for path in (CASES, NEIGHBOURS) for case in load_cases(path)[0]
+    ]
+    # The directives' names are the app's scope, not a question's words.
+    prompt = SYSTEM_PROMPT.replace("Directive 017 and Directive 060", "the directives")
+    assert not [q for q in asked if runs(q) & runs(prompt)]
+
+
+def test_the_prompt_allows_yes_if_and_yes_unless_but_not_not_necessarily() -> None:
+    for form in ['"Yes, if ..."', '"Yes, unless ..."', '"No, unless ..."']:
+        assert form in SYSTEM_PROMPT
+    assert 'never "Not necessarily"' in SYSTEM_PROMPT
+
+
+def test_the_prompt_says_the_examples_show_only_the_answer_text() -> None:
+    note = "They show only the answer text; real answers still cite the chunks."
+    assert SYSTEM_PROMPT.index(note) < SYSTEM_PROMPT.index("Example 1")
+
+
+def test_the_off_topic_reply_is_only_for_questions_outside_oil_and_gas() -> None:
+    scope = (
+        "Only if the question is not about oil and gas operations, sites or their "
+        "regulator at all, judged from its own words"
+    )
+    assert scope in SYSTEM_PROMPT
+    # The apology comes after the narrow test, never before it.
+    assert SYSTEM_PROMPT.index(scope) < SYSTEM_PROMPT.index("Sorry, I can't help")
+    assert SYSTEM_PROMPT.count("Sorry, I can't help") == 1
+    # An on-topic question with no answer is told what was not found instead.
+    assert "chunks state no answer to it, set answerable to false" in SYSTEM_PROMPT
+
+
+def test_the_prompt_says_what_was_not_found_never_what_the_directives_lack() -> None:
+    assert "never what the directives lack" in SYSTEM_PROMPT
+    assert '"they do not answer..."' in SYSTEM_PROMPT
+    assert "Never say what other directives cover" in SYSTEM_PROMPT
+    assert "A gap the question doesn't ask about: don't mention it." in SYSTEM_PROMPT
+
+
+def test_an_answer_that_only_says_what_was_not_found_may_be_one_part() -> None:
+    assert "may be one part" in SYSTEM_PROMPT
