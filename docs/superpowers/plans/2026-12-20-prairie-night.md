@@ -161,8 +161,8 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 
 **Files:** `LoginPage.tsx`, `QuestionsPage.tsx`, `ReviewListPage.tsx`, `ReviewDetailPage.tsx`, `AdminUsersPage.tsx`, `styles.css`.
 
-- [ ] **Step 1:** Take the tokens, header and card style; the sign-in form sits in a card on the band; tables keep `.table-wrapper` and horizontal scroll at 390 px; reviewer and admin screens keep every control and label. No new features. The reviewer page still marks the quote inside the chunk, so the existing `--mark` token stays in `styles.css` unchanged; the new tokens do not touch it.
-- [ ] **Step 2:** Check each screen's empty, loading and error states in both themes (DESIGN.md rule). **Commit** `feat: restyle the other pages`.
+- [x] **Step 1:** Take the tokens, header and card style; the sign-in form sits in a card on the band; tables keep `.table-wrapper` and horizontal scroll at 390 px; reviewer and admin screens keep every control and label. No new features. The reviewer page still marks the quote inside the chunk, so the existing `--mark` token stays in `styles.css` unchanged; the new tokens do not touch it.
+- [x] **Step 2:** Check each screen's empty, loading and error states in both themes (DESIGN.md rule). **Commit** `feat: restyle the other pages`.
 
 ### Task 8: Screenshots and the PR
 
