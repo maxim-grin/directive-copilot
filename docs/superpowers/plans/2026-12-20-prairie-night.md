@@ -127,10 +127,10 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 
 **Interfaces:** `AskState` exposes `{ question, setQuestion, pending, result, failure, ask(): void, reset(): void }`; `QuestionBox({ variant: "hero" | "compact" })`.
 
-- [ ] **Step 1: Move** the state and `submit` of `AskPage` into `AskState`, unchanged in behaviour: 10 to 500 characters, the 429, 502 and 422 messages, `markSeen` untouched.
-- [ ] **Step 2: `QuestionBox`:** label kept (visually hidden in the compact variant), `maxLength` 500, the counter, a pill that grows to at most 6 lines, orange Ask button, `Enter` submits and `Shift+Enter` adds a line. The random example stays as a chip that fills the box.
-- [ ] **Step 3: Compact variant in the header** after a question or on `/runs/:id`; asking from there navigates to `/` and shows the result. On a phone the compact box is fixed at the bottom with `padding-block-end: env(safe-area-inset-bottom)`, the page gets matching bottom padding, and it hides while the menu is open.
-- [ ] **Step 4: `make lint-web` and a manual run of the three failure messages. Commit** `feat: add the pill question box`.
+- [x] **Step 1: Move** the state and `submit` of `AskPage` into `AskState`, unchanged in behaviour: 10 to 500 characters, the 429, 502 and 422 messages, `markSeen` untouched.
+- [x] **Step 2: `QuestionBox`:** label kept (visually hidden in the compact variant), `maxLength` 500, the counter, a pill that grows to at most 6 lines, orange Ask button, `Enter` submits and `Shift+Enter` adds a line. The random example stays as a chip that fills the box.
+- [x] **Step 3: Compact variant in the header** after a question or on `/runs/:id`; asking from there navigates to `/` and shows the result. On a phone the compact box is fixed at the bottom with `padding-block-end: env(safe-area-inset-bottom)`, the page gets matching bottom padding, and it hides while the menu is open.
+- [x] **Step 4: `make lint-web` and a manual run of the three failure messages. Commit** `feat: add the pill question box`.
 
 ### Task 5: The answer card and the "Worried?" bar
 
