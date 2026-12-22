@@ -55,9 +55,14 @@ function LogoutButton() {
 
 function Header({ compact }: { compact: boolean }) {
   const { user } = useAuth();
-  const [open, setOpen] = useState(false);
+  // The page the menu was opened on: any other page counts as closed.
+  const [openAt, setOpenAt] = useState<string>();
   const button = useRef<HTMLButtonElement>(null);
   const menuId = useId();
+
+  const { pathname } = useLocation();
+  const open = openAt === pathname;
+  const setOpen = (o: boolean) => setOpenAt(o ? pathname : undefined);
 
   function close() {
     setOpen(false);
@@ -66,7 +71,7 @@ function Header({ compact }: { compact: boolean }) {
 
   return (
     <div className={compact ? "site-top site-top-compact" : "site-top"}>
-      <Band compact={compact} />
+      <Band />
       <header
         onKeyDown={(e) => {
           if (e.key === "Escape" && open) close();

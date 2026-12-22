@@ -15,11 +15,10 @@ const STARS: [number, number, number][] = [
 ];
 
 /** Decorative night sky with a low rolling horizon; it holds no text. */
-export default function Band({ compact }: { compact: boolean }) {
+export default function Band() {
   return (
     <svg
       className="band"
-      data-compact={compact}
       viewBox="0 0 1200 200"
       preserveAspectRatio="xMidYMax slice"
       aria-hidden="true"

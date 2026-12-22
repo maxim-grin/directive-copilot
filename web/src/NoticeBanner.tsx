@@ -41,7 +41,7 @@ export default function NoticeBanner() {
   }
 
   return (
-    <div role="status">
+    <div className="notice" role="status">
       <ul>
         {shown.map((r) => (
           <li key={r.id}>

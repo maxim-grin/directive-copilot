@@ -217,6 +217,22 @@ main {
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
 }
 
+/* The banner takes the overlap itself; the card below it then sits in normal flow. */
+.notice {
+  position: relative;
+  inline-size: min(100% - 1rem, 48rem);
+  box-sizing: border-box;
+  margin: -2.5rem auto 1rem;
+  padding: 0.5rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+}
+
+.notice + main {
+  margin-block-start: 0;
+}
+
 footer {
   inline-size: min(100% - 1rem, 48rem);
   margin: 0 auto;
