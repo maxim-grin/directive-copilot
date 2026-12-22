@@ -100,6 +100,6 @@
 
 ### Task 5: Ready for the owner's eval
 
-- [ ] **Step 1:** `make lint test lint-web` pass; push; `gh pr ready` only after the owner's run is read.
-- [ ] **Step 2:** Blocked on the owner's limits record. Then tell the owner the command (`make eval AGAINST=<new baseline>`), the gate in Global Constraints, and what to read: the three neighbour questions and every professional case, for lost figures and sections. Then the 30 unseen questions, once.
-- [ ] **Step 3:** At merge, add `docs/decisions/<next number>-plain-answers-first.md` with the measured result and limits for the next change.
+- [x] **Step 1:** `make lint test lint-web` pass; push; `gh pr ready` after the owner's run is read (done: the merged prompt is the one at 6ed6c3b).
+- [x] **Step 2:** (done, the owner ran it against 0034's baselines.) Then tell the owner the command (`make eval AGAINST=<new baseline>`), the gate in Global Constraints, and what to read: the three neighbour questions and every professional case, for lost figures and sections. Then the 30 unseen questions, once.
+- [x] **Step 3:** Added `docs/decisions/0035-plain-answers-first.md` with the measured result and limits for the next change.
