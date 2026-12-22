@@ -12,15 +12,6 @@ export default function AskPage() {
   const { pending, result, failure, reset } = useAsk();
   const asked = pending || result !== null || failure !== null;
 
-  // The hero box returns on the next render, so focus waits a tick.
-  function askAnother() {
-    reset();
-    setTimeout(
-      () => document.querySelector<HTMLElement>(".qbox-hero textarea")?.focus(),
-      0,
-    );
-  }
-
   return (
     <main id="content">
       <h1>Ask a question</h1>
@@ -61,7 +52,7 @@ export default function AskPage() {
       )}
       {!pending && (result || failure) && (
         <p>
-          <button className="btn btn-quiet" type="button" onClick={askAnother}>
+          <button className="btn btn-quiet" type="button" onClick={reset}>
             Ask another question
           </button>
         </p>

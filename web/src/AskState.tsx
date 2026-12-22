@@ -42,6 +42,9 @@ type AskStateValue = {
   ask(): void;
   /** Clears the question, result and failure. */
   reset(): void;
+  /** Which box should take focus when it mounts; null on a plain page load. */
+  focus: "hero" | "compact" | null;
+  clearFocus(): void;
 };
 
 const AskContext = createContext<AskStateValue | null>(null);
@@ -51,11 +54,15 @@ function Provider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState(false);
   const [result, setResult] = useState<AskResult | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
+  // Asking swaps the hero box for the header one, so focus must follow it.
+  const [focus, setFocus] = useState<"hero" | "compact" | null>(null);
+  const clearFocus = useCallback(() => setFocus(null), []);
 
   const ask = useCallback(() => {
     const text = question.trim();
     if (pending || text.length < MIN_QUESTION) return;
     setPending(true);
+    setFocus("compact");
     setResult(null);
     setFailure(null);
     postAsk(text)
@@ -68,11 +75,22 @@ function Provider({ children }: { children: ReactNode }) {
     setQuestion("");
     setResult(null);
     setFailure(null);
+    setFocus("hero");
   }, []);
 
   const value = useMemo(
-    () => ({ question, setQuestion, pending, result, failure, ask, reset }),
-    [question, pending, result, failure, ask, reset],
+    () => ({
+      question,
+      setQuestion,
+      pending,
+      result,
+      failure,
+      ask,
+      reset,
+      focus,
+      clearFocus,
+    }),
+    [question, pending, result, failure, ask, reset, focus, clearFocus],
   );
   return <AskContext value={value}>{children}</AskContext>;
 }

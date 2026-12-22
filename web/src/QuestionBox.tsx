@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { EXAMPLES } from "./examples";
 import { MAX_QUESTION, MIN_QUESTION, useAsk } from "./AskState";
@@ -9,11 +9,34 @@ export default function QuestionBox({
 }: {
   variant: "hero" | "compact";
 }) {
-  const { question, setQuestion, pending, ask } = useAsk();
+  const { question, setQuestion, pending, ask, focus, clearFocus } = useAsk();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const id = useId();
+  const countId = `${id}-count`;
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (focus !== variant) return;
+    textarea.current?.focus();
+    clearFocus();
+  }, [focus, variant, clearFocus]);
+
+  // The phone's fixed box grows with its text; the page pads by its real height.
+  useEffect(() => {
+    const el = form.current;
+    if (variant !== "compact" || !el) return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() =>
+      root.style.setProperty("--qbox-h", `${el.offsetHeight}px`),
+    );
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--qbox-h");
+    };
+  }, [variant]);
   // Lazy init: one pick per page load, stable across re-renders.
   const [example] = useState(
     () => EXAMPLES[Math.floor(Math.random() * EXAMPLES.length)],
@@ -29,7 +52,7 @@ export default function QuestionBox({
   }
 
   return (
-    <form className={`qbox qbox-${variant}`} onSubmit={submit}>
+    <form ref={form} className={`qbox qbox-${variant}`} onSubmit={submit}>
       <label
         htmlFor={id}
         className={variant === "compact" ? "visually-hidden" : undefined}
@@ -40,16 +63,18 @@ export default function QuestionBox({
         <textarea
           id={id}
           ref={textarea}
+          aria-describedby={countId}
           maxLength={MAX_QUESTION}
           rows={1}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={(e) => {
-            // isComposing: Enter confirms an IME candidate, not a send.
+            // isComposing and keyCode 229: Enter confirms an IME candidate (Safari reports only 229), not a send.
             if (
               e.key === "Enter" &&
               !e.shiftKey &&
-              !e.nativeEvent.isComposing
+              !e.nativeEvent.isComposing &&
+              e.keyCode !== 229
             ) {
               e.preventDefault();
               e.currentTarget.form?.requestSubmit();
@@ -64,7 +89,7 @@ export default function QuestionBox({
           Ask
         </button>
       </div>
-      <small className="qbox-count">
+      <small id={countId} className="qbox-count">
         {length}/{MAX_QUESTION} characters, at least {MIN_QUESTION}
       </small>
       {variant === "hero" && (
