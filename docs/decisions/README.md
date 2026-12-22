@@ -52,7 +52,7 @@ record accepts an edit to its Status line and nothing else.
 | [0023](0023-when-an-eval-result-justifies-a-change.md) | When an eval result justifies a change | Accepted; its numbers are replaced by [0025](0025-eval-limits-after-bm25.md) |
 | [0024](0024-tables-stay-whole-in-chunks.md) | Tables stay whole in chunks, or repeat their caption and headings | Accepted |
 | [0025](0025-eval-limits-after-bm25.md) | Eval limits after BM25 | Accepted; its limits are replaced by [0028](0028-eval-limits-after-the-judge-fix.md) |
-| [0026](0026-quotes-may-differ-in-whitespace.md) | Quotes may differ from the directive in whitespace, and in nothing else | Accepted |
+| [0026](0026-quotes-may-differ-in-whitespace.md) | Quotes may differ from the directive in whitespace, and in nothing else | Accepted; its rule 2 is amended by [0037](0037-quote-check-ignores-exponent-form-first-letter-case-and-one-ending-mark.md) |
 | [0027](0027-hold-when-the-judge-gives-no-verdict.md) | Hold an answer when the judge gives no verdict | Accepted |
 | [0028](0028-eval-limits-after-the-judge-fix.md) | Eval limits after the judge fix | Accepted |
 | [0029](0029-answers-say-what-was-not-found.md) | Answers say what was not found, not what the directives lack | Accepted |
@@ -63,3 +63,4 @@ record accepts an edit to its Status line and nothing else.
 | [0034](0034-eval-limits-after-ten-passages.md) | Eval limits after ten passages | Superseded by 0036 |
 | [0035](0035-plain-answers-first.md) | Plain answers first | Accepted |
 | [0036](0036-eval-limits-after-plain-answers.md) | Eval limits after plain answers | Accepted |
+| [0037](0037-quote-check-ignores-exponent-form-first-letter-case-and-one-ending-mark.md) | The quote check also ignores the exponent form, the first letter's case and one ending mark | Accepted |

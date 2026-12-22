@@ -40,3 +40,14 @@ test("overlapping quotes are marked once", () => {
     "24 hours if emissions",
   ]);
 });
+
+test("the first letter's case, one ending mark and an exponent form are ignored", () => {
+  const text = "The duty holder must vent under 900 m^3 a day, or flare.";
+  assert.deepEqual(marked(text, ["the duty holder"]), ["The duty holder"]);
+  assert.deepEqual(marked(text, ["under 900 m\u00b3 a day."]), [
+    "under 900 m^3 a day,",
+  ]);
+  assert.deepEqual(marked(text, ["the duty HOLDER"]), []);
+  assert.deepEqual(marked(text, ["must vent."]), ["must vent"]);
+  assert.deepEqual(marked(text, ["."]), []);
+});
