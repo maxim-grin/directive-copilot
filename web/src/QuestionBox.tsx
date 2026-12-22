@@ -53,10 +53,7 @@ export default function QuestionBox({
 
   return (
     <form ref={form} className={`qbox qbox-${variant}`} onSubmit={submit}>
-      <label
-        htmlFor={id}
-        className={variant === "compact" ? "visually-hidden" : undefined}
-      >
+      <label htmlFor={id} className="visually-hidden">
         Question
       </label>
       <div className="qbox-pill">

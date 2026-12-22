@@ -30,3 +30,10 @@ export function statusWords(status: Run["status"], role: Role): string {
 export function formatCost(usd: number | null): string {
   return usd === null ? "cost unknown" : `$${usd.toFixed(4)}`;
 }
+
+/** True when the asker gets the waiting card: a held run, or one still running for a customer. */
+export function showsWaiting(status: Run["status"], role: Role): boolean {
+  return (
+    status === "pending_review" || (status === "running" && role === "customer")
+  );
+}

@@ -4,7 +4,7 @@ import { ApiError, getRun, markSeen, type Run } from "../api/client";
 import { useAuth } from "../auth";
 import AnswerCard from "../AnswerCard";
 import WaitingCard from "../WaitingCard";
-import { NOT_VERIFIED, statusWords } from "../runStatus";
+import { NOT_VERIFIED, showsWaiting, statusWords } from "../runStatus";
 import { usePageTitle } from "../usePageTitle";
 
 // Tagged with the id it was fetched for, so a previous route's result is never shown.
@@ -64,8 +64,7 @@ export default function RunPage() {
           citations={run.citations}
           cost={run.cost}
         />
-      ) : run.status === "pending_review" ||
-        (run.status === "running" && role === "customer") ? (
+      ) : showsWaiting(run.status, role) ? (
         <WaitingCard />
       ) : (
         <p>

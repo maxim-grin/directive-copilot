@@ -133,6 +133,16 @@ function Header() {
         <ThemeSwitch />
       </header>
       {showBox && <QuestionBox variant="compact" />}
+      {user && !compact && (
+        <div className="hero">
+          <h1>Ask about an AER directive</h1>
+          <p className="hero-line">
+            Plain answers from Directives 017 and 060, with the exact words
+            quoted and checked.
+          </p>
+          <QuestionBox variant="hero" />
+        </div>
+      )}
     </div>
   );
 }
