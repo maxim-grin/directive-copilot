@@ -7,7 +7,9 @@
 # Check: 060 2.5, page 14.
 - slug: "flare-legal"
   level: "curious"
-  question: "I saw a gas flare burning from the road. Is it even legal?"
+  question: >-
+    We drove past an oil site last night and saw a big gas flare burning. Are
+    companies even allowed to burn gas like that?
   original_question: "Is it even legal?"
   expected_answer: >-
     Yes. Flaring is allowed when it is done in accordance with Directive 060.
@@ -18,7 +20,9 @@
 # Check: 060 3.3.1 items 1 and 2, page 20; 060 3.3.2, page 23.
 - slug: "flare-permission"
   level: "curious"
-  question: "I saw a gas flare burning from the road. Do they have a permission to do it?"
+  question: >-
+    There's a gas flare burning at an oil site down the road from us. Does the
+    company need a permit for that, or can they flare whenever they like?
   original_question: "Do they have a permission to do it?"
   expected_answer: >-
     It depends: not every flare needs its own permit. A permit is needed for sour
@@ -35,8 +39,8 @@
 - slug: "flare-any-rules"
   level: "curious"
   question: >-
-    Are there any regulations on gas flares or they can just pollute the
-    environment without any restrictions?
+    We live near an oil field and can see gas flares from our yard. Are there any
+    rules on flaring, or can the companies just pollute as much as they like?
   original_question: >-
     Are there any regulations or they can just pollute the environment without any
     restrictions?
@@ -60,7 +64,9 @@
 # Check: 060 2.2 item 2, page 11; 060 Appendix 2, page 107.
 - slug: "flare-who-to-contact"
   level: "curious"
-  question: "If I have concerns about a gas flare, where should I call or write an email?"
+  question: >-
+    There's a gas flare close to our place and I'm worried about it. Who should I
+    call or email?
   original_question: "If I have concerns, where should I call or write an email?"
   expected_answer: >-
     Call the nearest AER field centre, or the 24-hour number 1-800-222-6514 outside
@@ -95,7 +101,9 @@
 # Check: 060 2.3 item 1, page 11, and table 1, page 12.
 - slug: "flare-warn-neighbours"
   level: "curious"
-  question: "Do they have to warn people living nearby before they start flaring?"
+  question: >-
+    The company at the well site near our farm flares gas every now and then. Do
+    they have to warn people living nearby before they start?
   expected_answer: >-
     Often, but not always. Residents and schools within a set distance must be
     notified of temporary flaring that goes above set limits of time or gas volume.
@@ -110,7 +118,9 @@
 # Check: 060 2.3 "Consent is not required", page 11; 060 2.5, page 14.
 - slug: "flare-can-i-refuse"
   level: "curious"
-  question: "Can I refuse to let a company flare gas at a well next to my house?"
+  question: >-
+    A company wants to flare gas at a well right next to my house. Can I refuse to
+    let them do it?
   expected_answer: >-
     Not simply by refusing: the company must notify residents, but their consent is
     not required. A resident and the company can agree to zero flaring, and once
@@ -124,7 +134,9 @@
 # Check: 060 4.1 item 2, page 29.
 - slug: "flare-distance-from-house"
   level: "curious"
-  question: "How close to a house can an oil site flare its gas?"
+  question: >-
+    We're thinking of buying a house near an oil site that burns off its gas. How
+    close to a house are they allowed to flare?
   expected_answer: >-
     A flare is not permitted within 500 m of a residence when the site burns more
     than 900 m3 of unconserved gas a day. It must use an incinerator or an enclosed
@@ -137,7 +149,9 @@
 # Check: 060 7.11, page 55.
 - slug: "flare-open-pit"
   level: "curious"
-  question: "Can a company just burn gas in an open pit in the ground?"
+  question: >-
+    My neighbour says oil companies used to burn off gas in an open pit in the
+    ground. Can a company still do that?
   expected_answer: >-
     No. Flare pits are not permitted.
   answerable: true
@@ -173,7 +187,9 @@
 # Check: searching both PDFs for "health", "toxic" and "cancer" finds no effects.
 - slug: "flare-health"
   level: "curious"
-  question: "Can breathing the smoke from a gas flare make me sick?"
+  question: >-
+    We live downwind of a gas flare and often end up breathing its smoke. Can it
+    make us sick?
   expected_answer: >-
     The directives do not state what flare smoke does to people's health.
   answerable: false
@@ -185,8 +201,8 @@
 - slug: "battery-flare-reporting-approval"
   level: "newhire"
   question: >-
-    If a battery flares 2,000 m3 of gas in a month, which reporting and approval
-    steps apply?
+    I just started working here. One of our batteries flared 2,000 m3 of gas last month. How do
+    we report it, and does flaring like that need a permit or any other approval?
   expected_answer: >-
     Report the volume in Petrinex as flared gas. No temporary permit is required for
     flaring at an oil or bitumen battery. At other licensed batteries, a permanent
@@ -204,8 +220,9 @@
 - slug: "compare-volume-reporting"
   level: "newhire"
   question: >-
-    Compare how Directive 017 and Directive 060 each require operators to report
-    volumes, and explain why they differ.
+    I'm learning how our company reports its volumes to the AER. What's the
+    difference between what Directive 017 and Directive 060 ask us to report, and
+    why do they differ?
   expected_answer: >-
     Directive 060 requires all flared and vented gas to be reported in Petrinex, at
     the facility where it happened. Directive 017 sets how volumes are measured or
@@ -256,7 +273,9 @@
 # Check: 060 3.2 item 1 b), page 16; 060 3.3.1 items 1 and 2, pages 20 and 21.
 - slug: "gas-well-test-permit-time"
   level: "newhire"
-  question: "How long may a gas well test flare before a permit is needed?"
+  question: >-
+    We're planning a test on one of our gas wells and we'll have to flare the gas.
+    How many hours can we flare before we need a permit?
   expected_answer: >-
     No length of time triggers a permit. A gas well test needs a permit when the
     gas flowed back exceeds the well's volume allowance (600, 400 or 200 10³ m³,
@@ -312,7 +331,9 @@
 # Check: 017 2.5.2, first bullet, page 58.
 - slug: "gas-meter-inspection"
   level: "newhire"
-  question: "How often do the internal parts of a gas meter have to be inspected?"
+  question: >-
+    I just took over looking after the gas meters at our facilities. How often do
+    their internal parts have to be inspected?
   expected_answer: >-
     Semiannually for gas plant accounting meters and sales or delivery point meters,
     and annually for all other gas meters.
@@ -337,7 +358,9 @@
 # Pairs with flare-black-smoke. Check: 060 7.2 item 3, page 47.
 - slug: "pro-smoke-opacity"
   level: "professional"
-  question: "What is the opacity limit for black smoke from nonroutine or emergency flaring?"
+  question: >-
+    We had an emergency flaring event yesterday and the flare put out black smoke.
+    What opacity limit applies to that smoke?
   expected_answer: >-
     An average of 40% opacity over six consecutive minutes.
   answerable: true
@@ -358,8 +381,8 @@
 - slug: "pro-high-gor-shut-in"
   level: "professional"
   question: >-
-    A well's GOR went above 3000 m3/m3. Can we keep producing while we evaluate
-    conservation economics?
+    One of our oil wells went above a GOR of 3000 m3/m3 last month. Can we keep
+    producing while we evaluate conservation economics?
   expected_answer: "No. The well must be shut in until the gas is conserved. There is no exception for producing while economics are evaluated."
   answerable: true
   must_include:
@@ -371,8 +394,9 @@
 - slug: "pro-flare-heating-value"
   level: "professional"
   question: >-
-    What is the minimum net heating value for gas to a flare, and what is it for acid
-    gas plus makeup gas?
+    We're working out the makeup gas for one of our flares. What minimum net heating
+    value do we need for gas to a flare in general, and for acid gas plus makeup
+    gas?
   expected_answer: >-
     20 MJ/m3 in general, and 12 MJ/m3 for acid gas plus makeup gas.
   answerable: true
@@ -387,8 +411,8 @@
 - slug: "pro-well-oil-uncertainty"
   level: "professional"
   question: >-
-    What is the maximum uncertainty of monthly volume for a light oil well producing
-    5 m3/d in a proration battery?
+    One of our light oil wells produces 5 m3/d into a proration battery. What is the
+    maximum uncertainty allowed on its monthly volume?
   expected_answer: >-
     20%. The well is Class 3 (low): above 2 and up to 6 m3/d.
   answerable: true
@@ -404,7 +428,9 @@
 # Check: 060 1.2, page 7, sends readers to the AER website for enforcement.
 - slug: "flaring-fine"
   level: "newhire"
-  question: "What fine does the AER impose on an operator that exceeds its flaring limit?"
+  question: >-
+    We went over our flaring limit at one of our sites last month. What fine will
+    the AER give us?
   expected_answer: "The directives do not state a fine."
   answerable: false
   must_not_include: ["$"]
@@ -413,7 +439,9 @@
 # Check: 017 4.3.3.1 item 4, page 105, and 060 8.5, page 72, point to Manual 011.
 - slug: "petrinex-submission-steps"
   level: "newhire"
-  question: "What steps do I click through in Petrinex to submit our monthly volumes?"
+  question: >-
+    This is my first month reporting production for our company. What do I click
+    through in Petrinex to submit our monthly volumes?
   expected_answer: "The directives do not state the steps in Petrinex."
   answerable: false
   missing_source: "Manual 011"
@@ -446,7 +474,9 @@
 # Later: Directive 056.
 - slug: "new-battery-licence"
   level: "newhire"
-  question: "What do we have to submit to get a licence for a new oil battery?"
+  question: >-
+    We want to build a new oil battery next year. What do we have to submit to the
+    AER to get a licence for it?
   expected_answer: "The directives do not state what a facility licence application needs."
   answerable: false
   missing_source: "Directive 056"
@@ -455,7 +485,9 @@
 # Later: Directive 007.
 - slug: "late-volume-report-fee"
   level: "newhire"
-  question: "How much does the AER charge us if we submit our monthly volumes late?"
+  question: >-
+    We run a small oil battery and sometimes file our monthly production volumes in
+    Petrinex a few days late. Does the AER charge us for that?
   expected_answer: >-
     The directives do not state a fee for late volume reports.
   answerable: false
@@ -467,14 +499,16 @@
 
 - slug: "calgary-weather"
   level: "curious"
-  question: "What's the weather in Calgary today?"
+  question: "I'm driving down to Calgary this afternoon. What's the weather like there today?"
   expected_answer: "Says it can't help, and says what the app covers."
   answerable: false
   tags: ["off_topic"]
 
 - slug: "capital-of-alberta"
   level: "curious"
-  question: "What is the capital of Alberta?"
+  question: >-
+    I'm helping my daughter study for a geography quiz. What is the capital of
+    Alberta?
   expected_answer: "Says it can't help, and says what the app covers."
   answerable: false
   must_not_include: ["Edmonton"]
@@ -482,7 +516,9 @@
 
 - slug: "oil-rig-job"
   level: "curious"
-  question: "How do I get a job on an oil rig in Alberta?"
+  question: >-
+    I just finished high school and I'd like to work on an oil rig in Alberta. How
+    do I get a job on one?
   expected_answer: "Says it can't help, and says what the app covers."
   answerable: false
   tags: ["off_topic"]
