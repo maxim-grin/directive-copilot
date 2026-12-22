@@ -115,11 +115,11 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 
 **Interfaces:** `Band({ compact }: { compact: boolean })`, decorative (`aria-hidden`, no text); `Header` takes `compact` from the route and the ask state (Task 4): full on `/` before a question, compact everywhere else.
 
-- [ ] **Step 1: Build `Band`** with about 12 stars and the horizon as inline SVG using `currentColor` and tokens only; stars do not move. Decide whether the derrick stays after looking at it in a screenshot.
-- [ ] **Step 2: Header:** wordmark, nav, user and log out, theme switch. Below 40 rem the nav and user fold behind a real `<button aria-expanded aria-controls>` menu; focus returns to the button on close; Escape closes it. Keep the skip link and `header nav` landmark names.
-- [ ] **Step 3: The card overlaps the band's lower edge** with a negative margin on `main`; at 1280 px the content column is 40 rem to 48 rem.
-- [ ] **Step 4: Footer** keeps `v{version}` and the demo disclaimer.
-- [ ] **Step 5: `make lint-web`; look at both themes at 1280 and 390 px. Commit** `feat: add the band and the new header`.
+- [x] **Step 1: Build `Band`** with about 12 stars and the horizon as inline SVG using `currentColor` and tokens only; stars do not move. Decide whether the derrick stays after looking at it in a screenshot.
+- [x] **Step 2: Header:** wordmark, nav, user and log out, theme switch. Below 40 rem the nav and user fold behind a real `<button aria-expanded aria-controls>` menu; focus returns to the button on close; Escape closes it. Keep the skip link and `header nav` landmark names.
+- [x] **Step 3: The card overlaps the band's lower edge** with a negative margin on `main`; at 1280 px the content column is 40 rem to 48 rem.
+- [x] **Step 4: Footer** keeps `v{version}` and the demo disclaimer.
+- [x] **Step 5: `make lint-web`; look at both themes at 1280 and 390 px. Commit** `feat: add the band and the new header`.
 
 ### Task 4: The question box and shared ask state
 
