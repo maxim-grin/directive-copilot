@@ -119,7 +119,7 @@ export default function AdminUsersPage() {
           Create user
         </button>
       </form>
-      {users === null && !error && <p>Loading…</p>}
+      {users === null && !error && <p role="status">Loading…</p>}
       {users !== null && (
         <div
           className="table-wrapper"

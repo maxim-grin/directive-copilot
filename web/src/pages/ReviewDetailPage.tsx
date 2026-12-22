@@ -117,7 +117,7 @@ function Detail({ id }: { id: number }) {
     };
   }, [id]);
 
-  if (item === null) return <p>Loading…</p>;
+  if (item === null) return <p role="status">Loading…</p>;
   if (item === "failed") return <p role="alert">Request failed</p>;
   if (item === "gone" || gone) {
     return (

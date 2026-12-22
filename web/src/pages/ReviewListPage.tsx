@@ -102,10 +102,10 @@ export default function ReviewListPage() {
           </button>
         </>
       )}
-      {items === null && loading && <p>Loading…</p>}
+      {items === null && loading && <p role="status">Loading…</p>}
       {items !== null && items.length === 0 && <p>Nothing to review yet</p>}
       {items !== null && items.length > 0 && (
-        <ul>
+        <ul className="review-list">
           {items.map((r) => (
             <li key={r.run_id}>
               <p>

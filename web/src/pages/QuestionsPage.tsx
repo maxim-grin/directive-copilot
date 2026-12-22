@@ -32,7 +32,7 @@ export default function QuestionsPage() {
     <main id="content">
       <h1>{admin ? "Questions" : "My questions"}</h1>
       {error && <p role="alert">{error}</p>}
-      {!error && runs === null && <p>Loading…</p>}
+      {!error && runs === null && <p role="status">Loading…</p>}
       {runs !== null && runs.length === 0 && <p>No questions yet</p>}
       {runs !== null && runs.length > 0 && (
         <div

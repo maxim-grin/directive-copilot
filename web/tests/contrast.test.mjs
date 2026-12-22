@@ -57,6 +57,8 @@ test("every text pair reaches 4.5 to 1 in light and dark", () => {
       ["accent", "bg"],
       ["tag-fg", "tag"],
       ["button-fg", "button"],
+      ["danger-fg", "danger"],
+      ["danger", "card"],
     ],
     4.5,
   );
