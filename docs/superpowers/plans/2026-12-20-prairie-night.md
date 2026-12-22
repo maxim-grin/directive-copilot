@@ -94,11 +94,11 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 
 **Interfaces:** Produces the tokens named in the dark-token table, plus `--band`, `--radius-card: 1.5rem`, `--pill: 999px`, `--tap: 2.75rem`, `--font-display`, `--font-body`.
 
-- [ ] **Step 1: Write `web/tests/contrast.test.mjs`.** It reads `styles.css`, parses each `--token: light-dark(a, b)` of `:root`, and asserts, for both halves: `fg/bg`, `fg/card`, `muted/card`, `muted-2/card`, `accent/card`, `accent/bg`, `tag-fg/tag`, `button-fg/button` at least 4.5; `border/card` and `border/bg` at least 3; and the dark `accent/band` at least 4.5. Test names are sentences, e.g. `test("every text pair reaches 4.5 to 1 in light and dark")`.
-- [ ] **Step 2: Run `cd web && npm test`; expect FAIL** (the new tokens do not exist).
-- [ ] **Step 3: Rewrite the `:root` tokens** to the spec's light values and the dark table above, keeping `light-dark()` and the `color-scheme` switch. Fix any pair the test rejects by moving the token, never by lowering the bar.
-- [ ] **Step 4: Rewrite `web/DESIGN.md`:** two accents allowed (orange for buttons, `--accent` for links), the band and its gradient-free SVG, the two self-hosted families, no literal hex in components, radius 1.5rem cards and pills, 44 px targets always, "no third-party requests" kept. Keep "Every screen shows its boring states" and "Verify by looking".
-- [ ] **Step 5: Run `make lint-web`; expect PASS. Commit** `feat: add prairie night tokens`.
+- [x] **Step 1: Write `web/tests/contrast.test.mjs`.** It reads `styles.css`, parses each `--token: light-dark(a, b)` of `:root`, and asserts, for both halves: `fg/bg`, `fg/card`, `muted/card`, `muted-2/card`, `accent/card`, `accent/bg`, `tag-fg/tag`, `button-fg/button` at least 4.5; `border/card` and `border/bg` at least 3; and the dark `accent/band` at least 4.5. Test names are sentences, e.g. `test("every text pair reaches 4.5 to 1 in light and dark")`.
+- [x] **Step 2: Run `cd web && npm test`; expect FAIL** (the new tokens do not exist).
+- [x] **Step 3: Rewrite the `:root` tokens** to the spec's light values and the dark table above, keeping `light-dark()` and the `color-scheme` switch. Fix any pair the test rejects by moving the token, never by lowering the bar.
+- [x] **Step 4: Rewrite `web/DESIGN.md`:** two accents allowed (orange for buttons, `--accent` for links), the band and its gradient-free SVG, the two self-hosted families, no literal hex in components, radius 1.5rem cards and pills, 44 px targets always, "no third-party requests" kept. Keep "Every screen shows its boring states" and "Verify by looking".
+- [x] **Step 5: Run `make lint-web`; expect PASS. Commit** `feat: add prairie night tokens`.
 
 ### Task 2: Self-hosted fonts
 
