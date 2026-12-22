@@ -34,7 +34,7 @@ Against `web/` on main (a0cec45) and the 0034 baselines. The owner's answers to 
 - Two zones: dark band #0d1526 with a few small stars and a low rolling horizon in SVG, then a warm light page #f6f4f1. The answer card overlaps the band's lower edge.
 - No subject pictures: no flare, flame or equipment drawings. The small derrick may go.
 - Type: Bricolage Grotesque 600 and 800 for the wordmark, headlines and the short answer; Inter 400, 500 and 600 for everything else. Self-hosted woff2 in the image; no calls to Google Fonts.
-- Colour: ink #16181d; muted #3b3f47 and #6b6f78; card #ffffff; accent orange #ff7a1a for buttons; #c2410c for links; #ffedd5 for tags and highlights in quotes. Every text pair 4.5:1 (UI borders 3:1).
+- Colour: ink #16181d; muted #3b3f47 and #6b6f78; card #ffffff; accent orange #ff7a1a for buttons; #c2410c for links; #ffedd5 for tags. Every text pair 4.5:1 (UI borders 3:1).
 - Shapes: cards 24 px radius with a soft shadow; pills (999 px) for the question box, buttons and chips; touch targets at least 44 px.
 - Keep: light, dark and auto themes; #73's short answer from `splitAnswer` and plain display for answers with no blank line; real buttons and links, labels on inputs, visible focus, reduced motion, no colour-only meaning; the version in the footer.
 - Out of scope: new features, pages or data; changes to answers, prompts, search or the eval.
@@ -55,7 +55,6 @@ The band stays #0d1526 in both themes. Values for `light-dark(light, dark)`; the
 | `--accent` (links) | #ffa05c | 7.6 on card, 9.1 on the band |
 | `--button` / `--button-fg` | #ff7a1a / #16181d | 6.8 |
 | `--tag` / `--tag-fg` | #3b2a1d / #ffc9a0 | 9.2 |
-| `--mark` (quote highlight) | #6b4a12 with `--fg` text | 7.1 |
 | `--border` (UI edges) | #7d8aa5 | 4.4 on card, 5.0 on page |
 | `--hairline` | #2a3754 | decorative |
 | `--focus` | #ffb877 | 9.0 on card |
@@ -93,7 +92,7 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 
 **Interfaces:** Produces the tokens named in the dark-token table, plus `--band`, `--radius-card: 1.5rem`, `--pill: 999px`, `--tap: 2.75rem`, `--font-display`, `--font-body`.
 
-- [ ] **Step 1: Write `web/tests/contrast.test.mjs`.** It reads `styles.css`, parses each `--token: light-dark(a, b)` of `:root`, and asserts, for both halves: `fg/bg`, `fg/card`, `muted/card`, `muted-2/card`, `accent/card`, `accent/bg`, `tag-fg/tag`, `button-fg/button`, `fg/mark` at least 4.5; `border/card` and `border/bg` at least 3; and the dark `accent/band` at least 4.5. Test names are sentences, e.g. `test("every text pair reaches 4.5 to 1 in light and dark")`.
+- [ ] **Step 1: Write `web/tests/contrast.test.mjs`.** It reads `styles.css`, parses each `--token: light-dark(a, b)` of `:root`, and asserts, for both halves: `fg/bg`, `fg/card`, `muted/card`, `muted-2/card`, `accent/card`, `accent/bg`, `tag-fg/tag`, `button-fg/button` at least 4.5; `border/card` and `border/bg` at least 3; and the dark `accent/band` at least 4.5. Test names are sentences, e.g. `test("every text pair reaches 4.5 to 1 in light and dark")`.
 - [ ] **Step 2: Run `cd web && npm test`; expect FAIL** (the new tokens do not exist).
 - [ ] **Step 3: Rewrite the `:root` tokens** to the spec's light values and the dark table above, keeping `light-dark()` and the `color-scheme` switch. Fix any pair the test rejects by moving the token, never by lowering the bar.
 - [ ] **Step 4: Rewrite `web/DESIGN.md`:** two accents allowed (orange for buttons, `--accent` for links), the band and its gradient-free SVG, the two self-hosted families, no literal hex in components, radius 1.5rem cards and pills, 44 px targets always, "no third-party requests" kept. Keep "Every screen shows its boring states" and "Verify by looking".
@@ -160,7 +159,7 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 
 **Files:** `LoginPage.tsx`, `QuestionsPage.tsx`, `ReviewListPage.tsx`, `ReviewDetailPage.tsx`, `AdminUsersPage.tsx`, `styles.css`.
 
-- [ ] **Step 1:** Take the tokens, header and card style; the sign-in form sits in a card on the band; tables keep `.table-wrapper` and horizontal scroll at 390 px; reviewer and admin screens keep every control and label. No new features.
+- [ ] **Step 1:** Take the tokens, header and card style; the sign-in form sits in a card on the band; tables keep `.table-wrapper` and horizontal scroll at 390 px; reviewer and admin screens keep every control and label. No new features. The reviewer page still marks the quote inside the chunk, so the existing `--mark` token stays in `styles.css` unchanged; the new tokens do not touch it.
 - [ ] **Step 2:** Check each screen's empty, loading and error states in both themes (DESIGN.md rule). **Commit** `feat: restyle the other pages`.
 
 ### Task 8: Screenshots and the PR
