@@ -9,7 +9,7 @@ import { usePageTitle } from "../usePageTitle";
 export default function AskPage() {
   usePageTitle("Ask a question");
   const { user } = useAuth();
-  const { pending, result, failure, asked: askedText, reset } = useAsk();
+  const { pending, result, failure, asked: askedText } = useAsk();
   const role = user?.role ?? "customer";
   const asked = pending || result !== null || failure !== null;
 
@@ -55,13 +55,6 @@ export default function AskPage() {
           citations={result.citations}
           cost={result.cost}
         />
-      )}
-      {!pending && (result || failure) && (
-        <p>
-          <button className="btn btn-quiet" type="button" onClick={reset}>
-            Ask another question
-          </button>
-        </p>
       )}
     </main>
   );

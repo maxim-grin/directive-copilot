@@ -42,10 +42,8 @@ type AskStateValue = {
   asked: string;
   /** Posts the trimmed question; does nothing while pending or under the minimum. */
   ask(): void;
-  /** Clears the question, result and failure. */
-  reset(): void;
-  /** Which box should take focus when it mounts; null on a plain page load. */
-  focus: "hero" | "compact" | null;
+  /** Set after a failed ask, so the box takes focus with the text kept; null otherwise. */
+  focus: "compact" | null;
   clearFocus(): void;
 };
 
@@ -57,8 +55,8 @@ function Provider({ children }: { children: ReactNode }) {
   const [result, setResult] = useState<AskResult | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const [asked, setAsked] = useState("");
-  // Asking swaps the hero box for the header one, so focus must follow it.
-  const [focus, setFocus] = useState<"hero" | "compact" | null>(null);
+  // Asking swaps the hero box for the header one, so a failure must refocus it.
+  const [focus, setFocus] = useState<"compact" | null>(null);
   const clearFocus = useCallback(() => setFocus(null), []);
 
   const ask = useCallback(() => {
@@ -66,21 +64,20 @@ function Provider({ children }: { children: ReactNode }) {
     if (pending || text.length < MIN_QUESTION) return;
     setPending(true);
     setAsked(text);
-    setFocus("compact");
     setResult(null);
     setFailure(null);
     postAsk(text)
-      .then(setResult)
-      .catch((err: unknown) => setFailure(failureOf(err)))
+      .then((r) => {
+        setResult(r);
+        // Answered or held: the box empties unless the user has typed something new.
+        setQuestion((q) => (q.trim() === text ? "" : q));
+      })
+      .catch((err: unknown) => {
+        setFailure(failureOf(err));
+        setFocus("compact");
+      })
       .finally(() => setPending(false));
   }, [question, pending]);
-
-  const reset = useCallback(() => {
-    setQuestion("");
-    setResult(null);
-    setFailure(null);
-    setFocus("hero");
-  }, []);
 
   const value = useMemo(
     () => ({
@@ -91,11 +88,10 @@ function Provider({ children }: { children: ReactNode }) {
       failure,
       asked,
       ask,
-      reset,
       focus,
       clearFocus,
     }),
-    [question, pending, result, failure, asked, ask, reset, focus, clearFocus],
+    [question, pending, result, failure, asked, ask, focus, clearFocus],
   );
   return <AskContext value={value}>{children}</AskContext>;
 }

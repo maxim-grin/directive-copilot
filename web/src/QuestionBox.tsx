@@ -9,7 +9,8 @@ export default function QuestionBox({
 }: {
   variant: "hero" | "compact";
 }) {
-  const { question, setQuestion, pending, ask, focus, clearFocus } = useAsk();
+  const { question, setQuestion, pending, result, ask, focus, clearFocus } =
+    useAsk();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const id = useId();
@@ -63,6 +64,7 @@ export default function QuestionBox({
           aria-describedby={countId}
           maxLength={MAX_QUESTION}
           rows={1}
+          placeholder={result ? "Ask another question" : undefined}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={(e) => {
