@@ -95,8 +95,8 @@ export default function AnswerCard({
       )}
       {showWorried(citations) && (
         <aside className="worried" aria-label="Worried?">
-          <strong>Worried?</strong> The AER field centre:{" "}
-          <a href="tel:+18002226514">1-800-222-6514</a>
+          <strong>Worried?</strong> Outside business hours, call the AER&apos;s
+          24-hour number: <a href="tel:+18002226514">1-800-222-6514</a>
         </aside>
       )}
       {citations.length > 0 && (
