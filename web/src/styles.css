@@ -98,7 +98,6 @@ body {
 /* The band: dark strip behind the header. Its horizon takes the page colour, so the page rises out of it. */
 .site-top {
   position: relative;
-  isolation: isolate;
   background: var(--band);
   color: var(--band-fg);
   padding-block-end: 5.5rem;
@@ -108,12 +107,17 @@ body {
   padding-block-end: 3rem;
 }
 
+/* No isolation on .site-top: the phone's fixed box must stack above the card at root level.
+   The band is a positioned layer at z 0 over the site-top colour, so the header and the
+   hero are positioned too and paint above it. */
 .band {
   position: absolute;
-  inset: 0;
+  inset: auto 0 -1px;
   inline-size: 100%;
-  block-size: 100%;
-  z-index: -1;
+  /* Capped so a tall hero does not stretch the horizon over its text; the extra pixel keeps
+     the page-coloured horizon opaque over the band's fractional bottom edge. */
+  block-size: calc(min(100%, 14rem) + 1px);
+  z-index: 0;
 }
 
 /* The header sits on the band, so it uses the dark tokens in both themes. */
@@ -188,7 +192,6 @@ header nav a:hover {
     flex-basis: 100%;
     flex-direction: column;
     align-items: stretch;
-    order: 1;
   }
 
   .menu[data-open="false"] {
@@ -580,6 +583,7 @@ main p:has(> button) {
 
 /* Clamp keeps a 90-word lead readable on a phone; wrapping stops it widening the card. */
 .answer-card .lead {
+  margin-block: 0 0.75rem;
   font-family: var(--font-display);
   font-weight: 800;
   font-size: clamp(1.375rem, 1rem + 2vw, 2.125rem);
@@ -596,6 +600,7 @@ main p:has(> button) {
 
 .answer-card .tag {
   display: inline-block;
+  line-height: 1.4;
   margin: 0 0 0.5rem;
   padding: 0.125rem 0.75rem;
   background: var(--tag);
@@ -603,6 +608,13 @@ main p:has(> button) {
   border-radius: var(--pill);
   font-size: 0.875rem;
   font-weight: 600;
+}
+
+@media (max-width: 40rem) {
+  /* A two-line full pill looks bloated; a small radius keeps the wrapped tag tidy. */
+  .answer-card .tag {
+    border-radius: var(--radius-sm);
+  }
 }
 
 .worried {
@@ -621,12 +633,40 @@ main p:has(> button) {
   line-height: var(--tap);
 }
 
-.exact-words summary {
+.exact-words summary,
+.why-no-answer summary {
   min-block-size: var(--tap);
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
   cursor: pointer;
   font-weight: 600;
+}
+
+/* display:flex removes the native triangle, so a chevron says the row opens. */
+.exact-words summary::after,
+.why-no-answer summary::after {
+  content: "";
+  flex: none;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  margin-inline-end: 0.25rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.exact-words[open] > summary::after,
+.why-no-answer[open] > summary::after {
+  transform: translateY(3px) rotate(225deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .exact-words summary::after,
+  .why-no-answer summary::after {
+    transition: transform 0.15s;
+  }
 }
 
 .try-asking h3 {
@@ -714,6 +754,7 @@ button.qbox-ask {
 
 /* The compact box sits on the band, so it takes the dark tokens like the header. */
 .qbox-compact {
+  position: relative;
   color-scheme: dark;
   padding: 0 max(1rem, calc((100% - 48rem) / 2));
   color: var(--fg);
@@ -748,14 +789,6 @@ button.qbox-ask {
   font-weight: 600;
 }
 
-.why-no-answer summary {
-  min-block-size: var(--tap);
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  font-weight: 600;
-}
-
 /* Review queue rows: one card each, still a real list. */
 .review-list {
   display: grid;
@@ -778,4 +811,37 @@ main .review-list li + li {
 
 .review-list p {
   margin: 0.25rem 0;
+}
+
+/* Ask page before a question: headline, one line and the wide pill sit in the band. */
+.hero {
+  position: relative;
+  color-scheme: dark;
+  padding: 1rem max(1rem, calc((100% - 48rem) / 2)) 0;
+  color: var(--fg);
+}
+
+.hero h1 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.2rem + 3.5vw, 3rem);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.hero-line {
+  margin: 0 0 1.25rem;
+  color: var(--muted);
+}
+
+.hero .qbox-example {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.hero .qbox-example button {
+  padding-inline: 0;
+  text-align: start;
 }
