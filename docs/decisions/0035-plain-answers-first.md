@@ -13,23 +13,25 @@ Four full runs of three repeats, on the ten-passages build and against the two b
 of [0034](0034-eval-limits-after-ten-passages.md) (40 and 34 of 66 answers passed, 48 of
 66 search hits, average 37):
 
-| Commit | Prompt | Answers passed | Search | Fixed refusals (9 of 9 needed) |
-| --- | --- | --- | --- | --- |
-| cee2287 | first | 34 of 66 | 48 | 7 of 9 |
-| 7b7e29d | restructured | 33 of 66 | 48 | 8 of 9 |
-| 6ed6c3b | restructured, unchanged | 34 of 66 | 48 | 9 of 9 |
-| 5b7e71f | restructured, one sentence added | 31 of 66 | not recorded | 8 of 9 |
+| Commit | Prompt | Answers passed | Search | Fixed refusals (9 of 9 needed) | Off-topic refused by the app | Held |
+| --- | --- | --- | --- | --- | --- | --- |
+| cee2287 | first | 34 of 66 | 48 | 7 of 9 | 9 of 9 | 18 |
+| 7b7e29d | restructured | 33 of 66 | 48 | 8 of 9 | 9 of 9 | 15 |
+| 6ed6c3b | restructured, unchanged | 34 of 66 | 48 | 9 of 9 | 9 of 9 | 16 |
+| 5b7e71f | restructured, one sentence added | 31 of 66 | 48 | 8 of 9 | 9 of 9 | 20 |
 
-At 6ed6c3b off-topic was 9 of 9 as well. The off-topic score of the other runs is not
-recorded here.
+The baselines held 7 and 15 answers. The app refused all 9 off-topic questions in all
+four runs. The first run scored 8 of 9 only because the eval judge marked one refusal
+wrong; as 0034 says, that is read by hand, not counted as a fail.
 
 - **Shape (first run).** The first paragraph was over 40 words in 7 answers, against 39
   and 34 in the baselines. Jargon in it was in 4, against 22 and 19. "The directives
   don't say…" was in none. 9 of the 12 professional answers passed, with their figures
   kept. The shape lines of the later runs are not reproduced here.
-- **Fixed refusals, first prompt.** `late-volume-report-fee` and `new-battery-licence`
-  got the off-topic apology in 3 attempts each, because the off-topic test was too wide,
-  and one `flare-health` answer was released saying "They do not answer whether…".
+- **Fixed refusals, first prompt.** The 7 of 9 was `late-volume-report-fee` attempt 3,
+  which got the off-topic apology because the off-topic test was too wide, and
+  `flaring-fine` attempt 3, which was held. Separately, one `flare-health` answer was
+  released saying "They do not answer whether…".
 - **Restructured prompt.** Its NO ANSWER section limits the apology to questions outside
   oil and gas and forbids saying what the directives lack. In its first run one
   `flare-noise-limit` attempt said it could not find a noise limit and then added a
@@ -58,8 +60,7 @@ record.
 - Answers passed were 34, 33 and 34 on the same prompt family, under the baselines'
   average of 37 and above 0034's line of 29 for "worse". A small real drop in answers
   is possible; a width of 8 cannot show it.
-- A run of this prompt can still score 8 of 9 on the fixed refusals. Read each failure:
-  it is fine if it invents no rule, limit or step.
+- A run of this prompt can still score 8 of 9 on the fixed refusals.
 - A sentence in NO ANSWER about related rules scored 31 on one run and was reverted.
   Another try needs more than one run.
 - Every rule in the prompt has a test, and a new rule goes into the section it belongs
