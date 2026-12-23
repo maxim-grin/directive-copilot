@@ -45,6 +45,8 @@ type AskStateValue = {
   /** Set after a failed ask, so the box takes focus with the text kept; null otherwise. */
   focus: "compact" | null;
   clearFocus(): void;
+  /** Asks the header box to take focus, as "Ask this again" does after filling it. */
+  focusBox(): void;
 };
 
 const AskContext = createContext<AskStateValue | null>(null);
@@ -58,6 +60,7 @@ function Provider({ children }: { children: ReactNode }) {
   // Asking swaps the hero box for the header one, so a failure must refocus it.
   const [focus, setFocus] = useState<"compact" | null>(null);
   const clearFocus = useCallback(() => setFocus(null), []);
+  const focusBox = useCallback(() => setFocus("compact"), []);
 
   const ask = useCallback(() => {
     const text = question.trim();
@@ -90,8 +93,19 @@ function Provider({ children }: { children: ReactNode }) {
       ask,
       focus,
       clearFocus,
+      focusBox,
     }),
-    [question, pending, result, failure, asked, ask, focus, clearFocus],
+    [
+      question,
+      pending,
+      result,
+      failure,
+      asked,
+      ask,
+      focus,
+      clearFocus,
+      focusBox,
+    ],
   );
   return <AskContext value={value}>{children}</AskContext>;
 }

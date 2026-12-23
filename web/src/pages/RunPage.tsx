@@ -3,8 +3,9 @@ import { useParams } from "react-router";
 import { ApiError, getRun, markSeen, type Run } from "../api/client";
 import { useAuth } from "../auth";
 import AnswerCard from "../AnswerCard";
+import UnverifiedCard from "../UnverifiedCard";
 import WaitingCard from "../WaitingCard";
-import { NOT_VERIFIED, showsWaiting, statusWords } from "../runStatus";
+import { showsUnverified, showsWaiting, statusWords } from "../runStatus";
 import { usePageTitle } from "../usePageTitle";
 
 // Tagged with the id it was fetched for, so a previous route's result is never shown.
@@ -13,8 +14,6 @@ const RELEASED: Run["status"][] = ["answered", "approved", "edited"];
 
 // Statuses a review or the sweep settled; opening one clears its notice.
 const OUTCOMES: Run["status"][] = ["approved", "edited", "rejected", "expired"];
-
-const NOT_VERIFIED_STATUSES: Run["status"][] = ["rejected", "expired"];
 
 type Loaded = { id: string; run?: Run; error?: string };
 
@@ -66,12 +65,10 @@ export default function RunPage() {
         />
       ) : showsWaiting(run.status, role) ? (
         <WaitingCard />
+      ) : showsUnverified(run.status, role) ? (
+        <UnverifiedCard question={run.question} />
       ) : (
-        <p>
-          {role === "customer" && NOT_VERIFIED_STATUSES.includes(run.status)
-            ? NOT_VERIFIED
-            : statusWords(run.status, role)}
-        </p>
+        <p>{statusWords(run.status, role)}</p>
       )}
     </main>
   );
