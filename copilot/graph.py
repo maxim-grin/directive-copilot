@@ -18,7 +18,7 @@ from langsmith import tracing_context
 from pydantic import BaseModel, ValidationError
 
 from copilot.failures import ModelCallError, http_status, is_infrastructure
-from copilot.grading import Grade, citation_is_valid, grade
+from copilot.grading import Grade, citation_is_valid, grade, with_resolved_citations
 from copilot.judges.base import Judge, JudgeError
 from copilot.runs import Decision, PipelineRuns, Status, UsageRow
 from copilot.search import Passage
@@ -452,14 +452,17 @@ class Pipeline:
         draft = state["draft"]
         if draft is None:
             return {}
+        # Stored and released with the chunk that holds each quote, not the one cited.
+        draft = with_resolved_citations(draft, state["chunks"])
         return {
+            "draft": draft,
             "grade": grade(
                 state["question"],
                 draft,
                 state["chunks"],
                 self._judge,
                 self._threshold,
-            )
+            ),
         }
 
     def _respond(self, state: State, config: RunnableConfig) -> dict[str, Any]:

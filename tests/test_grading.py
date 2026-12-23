@@ -6,7 +6,14 @@ from decimal import Decimal
 
 import pytest
 
-from copilot.grading import ON_TOPIC_Q, SUPPORTED_Q, Grade, grade, judge_inputs
+from copilot.grading import (
+    ON_TOPIC_Q,
+    SUPPORTED_Q,
+    Grade,
+    grade,
+    judge_inputs,
+    with_resolved_citations,
+)
 from copilot.graph import Citation, Draft
 from copilot.judges.base import Decision, JudgeError, UnreadableReply
 from copilot.judges.fake import FakeJudge
@@ -129,10 +136,19 @@ def test_a_quote_that_differs_only_in_whitespace_passes(quote: str, text: str) -
         ("within 24 hours [...] are causing off-lease odours", REPAIR),
         ("are causing off-lease odours...", REPAIR),
         ("the chief administrative officer or equivalent of a town", ADMINISTRATOR),
-        (REPAIR_QUOTE.replace("The duty", "the duty"), REPAIR),
         ("are causing off- lease odours", REPAIR),
         ("are causing offlease odours", REPAIR),
         ("are causing off-leaseodours", REPAIR),
+        (REPAIR_QUOTE.replace("The duty", "The Duty"), REPAIR),
+        (REPAIR_QUOTE.replace("The duty", "THE duty"), REPAIR),
+        ("are causing off-lease odours..", REPAIR),
+        ("are causing off-lease odours;;", REPAIR),
+        ("enclosed combustion systems", "an enclosed combustor systems vent"),
+        ("within 25 hours of identification", REPAIR),
+        ("is 900 m^3", "is 900 m\u00b2"),
+        ("is 900 m\u00b3", "is 900 m^2"),
+        ("is 900 m^4", "is 900 m\u2074"),
+        (".", "a. b"),
     ],
 )
 def test_a_quote_that_differs_in_more_than_whitespace_fails(
@@ -140,6 +156,70 @@ def test_a_quote_that_differs_in_more_than_whitespace_fails(
 ) -> None:
     """A shortened or reworded quote is not what the directive says."""
     assert not quote_passes(quote, text)
+
+
+@pytest.mark.parametrize(
+    ("quote", "text"),
+    [
+        (REPAIR_QUOTE.replace("The duty", "the duty"), REPAIR),
+        ("Duty holder", "a duty holder must"),
+        ("are causing off-lease odours.", REPAIR),
+        ("are causing off-lease odours!", REPAIR),
+        ("under 900 m\u00b3 a day", "under 900 m^3 a day"),
+        ("under 900 m^3 a day", "under 900 m\u00b3 a day"),
+        ("an area of 4 m\u00b2", "an area of 4 m^2 or less"),
+        ("an area of 4 m^2", "an area of 4 m\u00b2 or less"),
+        ("The area is 4 m^2.", "the area is 4 m\u00b2 or less"),
+    ],
+)
+def test_a_quote_that_differs_by_a_harmless_mark_passes(quote: str, text: str) -> None:
+    """First-letter case, one ending mark and a written-out exponent are not changes."""
+    assert quote_passes(quote, text)
+
+
+def sibling(chunk_id: int, directive: str = "060", section: str = "7.10") -> Passage:
+    """Return a chunk of 060 7.10 with its own id and text."""
+    return replace(
+        CHUNK,
+        chunk_id=chunk_id,
+        directive=directive,
+        section=section,
+        text="Another part: burn it.",
+    )
+
+
+def test_a_quote_found_in_a_sibling_chunk_passes_and_points_at_it() -> None:
+    """The model cited the wrong chunk of the right directive and section."""
+    asked = draft("burn it", chunk_id=7)
+    chunks = [CHUNK, sibling(8)]
+    assert grade("q", asked, chunks, FakeJudge(), 0.5).checks_ok
+    assert with_resolved_citations(asked, chunks).citations == [
+        Citation(chunk_id=8, quote="burn it")
+    ]
+
+
+def test_a_citation_that_already_holds_its_quote_is_left_alone() -> None:
+    asked = draft("flare less", chunk_id=7)
+    chunks = [sibling(6), CHUNK]
+    assert with_resolved_citations(asked, chunks) == asked
+
+
+@pytest.mark.parametrize(
+    "chunks",
+    [
+        [CHUNK],
+        [CHUNK, sibling(8, section="7.11")],
+        [CHUNK, sibling(8, directive="017")],
+        [sibling(8)],
+    ],
+    ids=["not retrieved", "other section", "other directive", "cited chunk missing"],
+)
+def test_a_quote_found_nowhere_in_its_directive_and_section_still_fails(
+    chunks: list[Passage],
+) -> None:
+    asked = draft("burn it", chunk_id=7)
+    assert not grade("q", asked, chunks, FakeJudge(), 0.5).checks_ok
+    assert with_resolved_citations(asked, chunks) == asked
 
 
 def test_an_answer_with_no_citations_gets_confidence_zero() -> None:

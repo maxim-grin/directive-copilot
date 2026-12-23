@@ -4,6 +4,7 @@ import json
 import logging
 import re
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 from typing import Any
@@ -361,6 +362,23 @@ def test_a_citation_of_an_unretrieved_chunk_keeps_its_quote_with_a_null_source(
             "section": None,
         }
     ]
+
+
+def test_a_quote_from_a_sibling_chunk_is_stored_against_that_chunk(
+    runs: FakeRunStore,
+) -> None:
+    sibling = replace(PASSAGE, chunk_id=8, text="Other text. Noise limits apply.")
+    asking = pipeline(
+        runs,
+        FakeChatModel(
+            replies=[reply(chunk_id=7).replace("Noise limits", "Other text")]
+        ),
+        lambda question: [PASSAGE, sibling],
+    )
+    run = stored(runs, asking.ask(1, QUESTION))
+    assert run.draft is not None and run.final_answer is not None
+    assert run.draft["citations"] == [{"chunk_id": 8, "quote": "Other text"}]
+    assert run.final_answer["citations"][0]["chunk_id"] == 8
 
 
 def test_rate_limited_propagates_and_nothing_is_retrieved(runs: FakeRunStore) -> None:
