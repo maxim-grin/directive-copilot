@@ -41,34 +41,56 @@ export default function QuestionsPage() {
           role="region"
           aria-labelledby="runs-caption"
         >
-          <table>
+          <table role="table">
             <caption id="runs-caption" className="visually-hidden">
               Questions
             </caption>
-            <thead>
-              <tr>
-                {admin && <th scope="col">Asked by</th>}
-                <th scope="col">Question</th>
-                <th scope="col">Status</th>
-                <th scope="col">Time</th>
-                <th scope="col">Cost</th>
-                <th scope="col">
+            <thead role="rowgroup">
+              <tr role="row">
+                {admin && (
+                  <th scope="col" role="columnheader">
+                    Asked by
+                  </th>
+                )}
+                <th scope="col" role="columnheader">
+                  Question
+                </th>
+                <th scope="col" role="columnheader">
+                  Status
+                </th>
+                <th scope="col" role="columnheader">
+                  Time
+                </th>
+                <th scope="col" role="columnheader">
+                  Cost
+                </th>
+                <th scope="col" role="columnheader">
                   <span className="visually-hidden">Open</span>
                 </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {runs.map((r) => (
-                <tr key={r.id}>
-                  {admin && <td>{r.username}</td>}
-                  <td>{r.question}</td>
-                  <td>
+                <tr key={r.id} role="row">
+                  {admin && (
+                    <td role="cell" data-label="Asked by">
+                      {r.username}
+                    </td>
+                  )}
+                  <td role="cell" className="cell-first">
+                    {r.question}
+                  </td>
+                  <td role="cell" data-label="Status">
                     {r.unseen && <strong>New </strong>}
                     {statusWords(r.status, user?.role ?? "customer")}
                   </td>
-                  <td>{new Date(r.created_at).toLocaleString()}</td>
-                  <td>{formatCost(r.cost_usd)}</td>
-                  <td>
+                  <td role="cell" data-label="Time">
+                    {new Date(r.created_at).toLocaleString()}
+                  </td>
+                  <td role="cell" data-label="Cost">
+                    {formatCost(r.cost_usd)}
+                  </td>
+                  <td role="cell">
                     <Link to={`/runs/${r.id}`}>Open</Link>
                   </td>
                 </tr>

@@ -127,23 +127,33 @@ export default function AdminUsersPage() {
           role="region"
           aria-labelledby="users-caption"
         >
-          <table>
+          <table role="table">
             <caption id="users-caption" className="visually-hidden">
               Users
             </caption>
-            <thead>
-              <tr>
-                <th scope="col">Username</th>
-                <th scope="col">Role</th>
-                <th scope="col">Status</th>
-                <th scope="col">Actions</th>
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">
+                  Username
+                </th>
+                <th scope="col" role="columnheader">
+                  Role
+                </th>
+                <th scope="col" role="columnheader">
+                  Status
+                </th>
+                <th scope="col" role="columnheader">
+                  Actions
+                </th>
               </tr>
             </thead>
-            <tbody>
+            <tbody role="rowgroup">
               {users.map((u) => (
-                <tr key={u.id}>
-                  <td>{u.username}</td>
-                  <td>
+                <tr key={u.id} role="row">
+                  <td role="cell" className="cell-first">
+                    {u.username}
+                  </td>
+                  <td role="cell" data-label="Role">
                     <select
                       aria-label={`Role for ${u.username}`}
                       value={u.role}
@@ -157,8 +167,10 @@ export default function AdminUsersPage() {
                       ))}
                     </select>
                   </td>
-                  <td>{u.disabled ? "Disabled" : "Active"}</td>
-                  <td>
+                  <td role="cell" data-label="Status">
+                    {u.disabled ? "Disabled" : "Active"}
+                  </td>
+                  <td role="cell" data-label="Actions">
                     <button
                       className="btn btn-quiet"
                       type="button"

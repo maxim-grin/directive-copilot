@@ -215,6 +215,12 @@ header nav a:hover {
   .who {
     margin-inline-start: 0;
   }
+
+  /* A button centres its text; the links beside it start at the left. */
+  .menu button.btn-quiet {
+    text-align: start;
+    padding-inline: 0.625rem;
+  }
 }
 
 /* The card rises over the band's lower edge; the band's bottom padding makes room. */
@@ -459,6 +465,59 @@ blockquote {
   border-block-start: 1px solid var(--hairline);
 }
 
+/* Phone: each row is a stacked block. The table roles are set in the markup because
+   display: block drops them in some browsers. */
+@media (max-width: 40rem) {
+  .table-wrapper table {
+    min-inline-size: 0;
+  }
+
+  .table-wrapper thead {
+    position: absolute;
+    clip-path: inset(50%);
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+  }
+
+  .table-wrapper table,
+  .table-wrapper tbody {
+    display: block;
+  }
+
+  .table-wrapper tr {
+    display: grid;
+    gap: 0.25rem;
+    padding-block: 0.75rem;
+  }
+
+  .table-wrapper td {
+    display: block;
+    padding: 0;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .table-wrapper td[data-label]::before {
+    content: attr(data-label) ": ";
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  .table-wrapper td[data-label="Actions"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.5rem;
+  }
+
+  .table-wrapper td.cell-first {
+    order: -1;
+    font-weight: 600;
+  }
+}
+
 /* Segmented control: radios stay in the DOM for keyboard and screen readers, the label is the pill. */
 .theme-switch {
   display: inline-flex;
@@ -598,6 +657,17 @@ main p:has(> button) {
   font-size: clamp(1.375rem, 1rem + 2vw, 2.125rem);
   line-height: 1.2;
   overflow-wrap: anywhere;
+}
+
+/* About 1.25rem on a phone and 1.5rem on a computer once the lead passes 140 characters. */
+.answer-card .lead.lead-long {
+  font-size: 1.25rem;
+}
+
+@media (min-width: 40.01rem) {
+  .answer-card .lead.lead-long {
+    font-size: 1.5rem;
+  }
 }
 
 .answer-card .answer-question {
