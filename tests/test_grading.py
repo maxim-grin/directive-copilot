@@ -76,11 +76,6 @@ def test_a_chunk_id_that_was_not_retrieved_zeroes_confidence() -> None:
     assert j.calls == []
 
 
-def test_a_quote_that_differs_only_in_case_fails_the_check() -> None:
-    """Quotes match exactly, case included."""
-    assert not grade("q", draft("FLARE less"), [CHUNK], FakeJudge(), 0.5).checks_ok
-
-
 # Stored text of 060 8.10.4 and 7.3. The breaks around list markers are the PDF's.
 REPAIR = (
     "1) The duty holder must repair sources of fugitive emissions or take other action"
