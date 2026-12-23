@@ -80,14 +80,60 @@ def judge_inputs(
 
 
 def citation_is_valid(citation: Citation, chunks: list[Passage]) -> bool:
-    """Whether the cited chunk was retrieved and holds the quote.
+    """Whether the cited chunk was retrieved and it, or a sibling, holds the quote."""
+    return resolve_citation(citation, chunks) is not None
 
-    Only whitespace may differ: a model copies a list onto one line.
+
+def resolve_citation(citation: Citation, chunks: list[Passage]) -> Citation | None:
+    """Return ``citation`` pointed at the chunk that holds its quote, else ``None``.
+
+    The cited chunk must have been retrieved. A quote that is not in it may be in
+    another retrieved chunk of the same directive and section; the result then names
+    that chunk. The quote may differ from the text only in whitespace, an exponent
+    written ``^3`` or ``³``, the case of its first letter, and one mark at its end.
     """
-    quote = _one_line(citation.quote)
-    return quote != "" and any(
-        p.chunk_id == citation.chunk_id and quote in _one_line(p.text) for p in chunks
+    cited = next((p for p in chunks if p.chunk_id == citation.chunk_id), None)
+    forms = _quote_forms(citation.quote)
+    if cited is None or not forms:
+        return None
+    siblings = (
+        p
+        for p in chunks
+        if p.chunk_id != cited.chunk_id
+        and (p.directive, p.section) == (cited.directive, cited.section)
     )
+    for p in (cited, *siblings):
+        if any(form in _fold(p.text) for form in forms):
+            return citation.model_copy(update={"chunk_id": p.chunk_id})
+    return None
+
+
+def with_resolved_citations(draft: Draft, chunks: list[Passage]) -> Draft:
+    """Return ``draft`` with each citation pointed at the chunk that holds its quote.
+
+    A citation that resolves to nothing is kept as it is, so the check still fails it.
+    """
+    resolved = [resolve_citation(c, chunks) or c for c in draft.citations]
+    return draft.model_copy(update={"citations": resolved})
+
+
+def _fold(text: str) -> str:
+    """Return ``text`` on one line with the exponents ``^2`` and ``^3`` as ² and ³."""
+    return _one_line(text).replace("^2", "\u00b2").replace("^3", "\u00b3")
+
+
+def _quote_forms(quote: str) -> set[str]:
+    """Return the folded quote less one ending mark, in each case of its first letter.
+
+    Empty when nothing is left to match. Only the first letter's case and a single
+    ``.,;:!?`` are ignored: a quote that ends in ``...`` still fails.
+    """
+    text = _fold(quote)
+    if text[-1:] in tuple(".,;:!?"):
+        text = text[:-1]
+    if not text:
+        return set()
+    return {text, text[0].lower() + text[1:], text[0].upper() + text[1:]}
 
 
 def _one_line(text: str) -> str:

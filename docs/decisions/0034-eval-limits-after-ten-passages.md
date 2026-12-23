@@ -1,6 +1,6 @@
 # 0034: Eval limits after ten passages
 
-Status: Accepted
+Status: Superseded by [0036](0036-eval-limits-after-plain-answers.md)
 Date: 2026-12-20
 
 ## Context

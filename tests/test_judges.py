@@ -159,12 +159,6 @@ def test_get_judge_without_a_gateway_names_the_missing_variable() -> None:
         get_judge(Settings(judge="llm", llm_base_url=None), {})
 
 
-@pytest.mark.parametrize("reply", ["Not sure", ""])
-def test_a_reply_that_is_not_yes_or_no_raises_judge_error(reply: str) -> None:
-    with pytest.raises(JudgeError):
-        judge(reply=reply)[0].decide("Q?", {})
-
-
 def test_a_judge_error_carries_the_paid_calls_usage_rows() -> None:
     with pytest.raises(JudgeError) as err:
         judge(reply="maybe")[0].decide("Q?", {})
@@ -215,6 +209,29 @@ def test_markdown_and_a_verdict_on_the_last_line(reply: str, expected: float) ->
 def test_anything_else_stays_unreadable(reply: str) -> None:
     with pytest.raises(UnreadableReply):
         judge(reply=reply)[0].decide("Q?", {})
+
+
+def test_a_last_line_of_only_no_is_a_verdict_unless_the_reply_was_cut_off() -> None:
+    reply = "It covers flares.\n\nno"
+    assert judge(reply=reply, finish="stop")[0].decide("Q?", {}).p_yes == 0.0
+    with pytest.raises(UnreadableReply):
+        judge(reply=reply, finish="length")[0].decide("Q?", {})
+
+
+def test_a_call_that_raises_gives_a_message_of_the_exception_type_only() -> None:
+    boom = RuntimeError("key sk-fake-secret-123 rejected")
+    with pytest.raises(JudgeError) as err:
+        judge(error=boom)[0].decide("Q?", {})
+    assert str(err.value) == "judge call failed: RuntimeError"
+    assert "sk-fake-secret-123" not in str(err.value)
+
+
+def test_a_reply_that_ended_in_error_is_a_judge_error_with_its_usage_row() -> None:
+    with pytest.raises(JudgeError) as err:
+        judge(reply="maybe", finish="error")[0].decide("Q?", {})
+    assert type(err.value) is JudgeError
+    assert str(err.value) == "judge call failed: finish reason error"
+    assert len(err.value.usage) == 1
 
 
 def test_a_last_line_that_was_cut_off_is_not_a_verdict() -> None:
