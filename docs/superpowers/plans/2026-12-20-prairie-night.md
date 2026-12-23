@@ -94,20 +94,20 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 
 **Interfaces:** Produces the tokens named in the dark-token table, plus `--band`, `--radius-card: 1.5rem`, `--pill: 999px`, `--tap: 2.75rem`, `--font-display`, `--font-body`.
 
-- [ ] **Step 1: Write `web/tests/contrast.test.mjs`.** It reads `styles.css`, parses each `--token: light-dark(a, b)` of `:root`, and asserts, for both halves: `fg/bg`, `fg/card`, `muted/card`, `muted-2/card`, `accent/card`, `accent/bg`, `tag-fg/tag`, `button-fg/button` at least 4.5; `border/card` and `border/bg` at least 3; and the dark `accent/band` at least 4.5. Test names are sentences, e.g. `test("every text pair reaches 4.5 to 1 in light and dark")`.
-- [ ] **Step 2: Run `cd web && npm test`; expect FAIL** (the new tokens do not exist).
-- [ ] **Step 3: Rewrite the `:root` tokens** to the spec's light values and the dark table above, keeping `light-dark()` and the `color-scheme` switch. Fix any pair the test rejects by moving the token, never by lowering the bar.
-- [ ] **Step 4: Rewrite `web/DESIGN.md`:** two accents allowed (orange for buttons, `--accent` for links), the band and its gradient-free SVG, the two self-hosted families, no literal hex in components, radius 1.5rem cards and pills, 44 px targets always, "no third-party requests" kept. Keep "Every screen shows its boring states" and "Verify by looking".
-- [ ] **Step 5: Run `make lint-web`; expect PASS. Commit** `feat: add prairie night tokens`.
+- [x] **Step 1: Write `web/tests/contrast.test.mjs`.** It reads `styles.css`, parses each `--token: light-dark(a, b)` of `:root`, and asserts, for both halves: `fg/bg`, `fg/card`, `muted/card`, `muted-2/card`, `accent/card`, `accent/bg`, `tag-fg/tag`, `button-fg/button` at least 4.5; `border/card` and `border/bg` at least 3; and the dark `accent/band` at least 4.5. Test names are sentences, e.g. `test("every text pair reaches 4.5 to 1 in light and dark")`.
+- [x] **Step 2: Run `cd web && npm test`; expect FAIL** (the new tokens do not exist).
+- [x] **Step 3: Rewrite the `:root` tokens** to the spec's light values and the dark table above, keeping `light-dark()` and the `color-scheme` switch. Fix any pair the test rejects by moving the token, never by lowering the bar.
+- [x] **Step 4: Rewrite `web/DESIGN.md`:** two accents allowed (orange for buttons, `--accent` for links), the band and its gradient-free SVG, the two self-hosted families, no literal hex in components, radius 1.5rem cards and pills, 44 px targets always, "no third-party requests" kept. Keep "Every screen shows its boring states" and "Verify by looking".
+- [x] **Step 5: Run `make lint-web`; expect PASS. Commit** `feat: add prairie night tokens`.
 
 ### Task 2: Self-hosted fonts
 
 **Files:** Create `web/public/fonts/*`; modify `web/src/styles.css` (`@font-face`), `web/index.html` (preload of the two files above the fold). Test: `web/tests/noExternalUrls.test.mjs`.
 
-- [ ] **Step 1: Write the test:** no `https://` or `//fonts.` in `web/index.html`, `web/src/styles.css` or any `web/src/**/*.tsx` except the AER PDF links already in the code (allow-list by file), and every `src: url(...)` in `@font-face` points to an existing file under `web/public/fonts/`.
-- [ ] **Step 2: Run; expect FAIL.**
-- [ ] **Step 3: Add the files:** Latin subset woff2 of Bricolage Grotesque (600, 800) and Inter (400, 500, 600), with each family's OFL licence text beside it; `font-display: swap`; a fallback stack of `system-ui` so the layout holds before the files load. Record the total size in the PR (budget: under 150 kB).
-- [ ] **Step 4: Run `make lint-web` and `cd web && npm run build`; expect PASS. Commit** `feat: self-host the two fonts`.
+- [x] **Step 1: Write the test:** no `https://` or `//fonts.` in `web/index.html`, `web/src/styles.css` or any `web/src/**/*.tsx` except the AER PDF links already in the code (allow-list by file), and every `src: url(...)` in `@font-face` points to an existing file under `web/public/fonts/`.
+- [x] **Step 2: Run; expect FAIL.**
+- [x] **Step 3: Add the files:** Latin subset woff2 of Bricolage Grotesque (600, 800) and Inter (400, 500, 600), with each family's OFL licence text beside it; `font-display: swap`; a fallback stack of `system-ui` so the layout holds before the files load. Record the total size in the PR (budget: under 150 kB).
+- [x] **Step 4: Run `make lint-web` and `cd web && npm run build`; expect PASS. Commit** `feat: self-host the two fonts`.
 
 ### Task 3: The band, header and footer
 
@@ -115,11 +115,11 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 
 **Interfaces:** `Band({ compact }: { compact: boolean })`, decorative (`aria-hidden`, no text); `Header` takes `compact` from the route and the ask state (Task 4): full on `/` before a question, compact everywhere else.
 
-- [ ] **Step 1: Build `Band`** with about 12 stars and the horizon as inline SVG using `currentColor` and tokens only; stars do not move. Decide whether the derrick stays after looking at it in a screenshot.
-- [ ] **Step 2: Header:** wordmark, nav, user and log out, theme switch. Below 40 rem the nav and user fold behind a real `<button aria-expanded aria-controls>` menu; focus returns to the button on close; Escape closes it. Keep the skip link and `header nav` landmark names.
-- [ ] **Step 3: The card overlaps the band's lower edge** with a negative margin on `main`; at 1280 px the content column is 40 rem to 48 rem.
-- [ ] **Step 4: Footer** keeps `v{version}` and the demo disclaimer.
-- [ ] **Step 5: `make lint-web`; look at both themes at 1280 and 390 px. Commit** `feat: add the band and the new header`.
+- [x] **Step 1: Build `Band`** with about 12 stars and the horizon as inline SVG using `currentColor` and tokens only; stars do not move. Decide whether the derrick stays after looking at it in a screenshot.
+- [x] **Step 2: Header:** wordmark, nav, user and log out, theme switch. Below 40 rem the nav and user fold behind a real `<button aria-expanded aria-controls>` menu; focus returns to the button on close; Escape closes it. Keep the skip link and `header nav` landmark names.
+- [x] **Step 3: The card overlaps the band's lower edge** with a negative margin on `main`; at 1280 px the content column is 40 rem to 48 rem.
+- [x] **Step 4: Footer** keeps `v{version}` and the demo disclaimer.
+- [x] **Step 5: `make lint-web`; look at both themes at 1280 and 390 px. Commit** `feat: add the band and the new header`.
 
 ### Task 4: The question box and shared ask state
 
@@ -127,10 +127,10 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 
 **Interfaces:** `AskState` exposes `{ question, setQuestion, pending, result, failure, ask(): void, reset(): void }`; `QuestionBox({ variant: "hero" | "compact" })`.
 
-- [ ] **Step 1: Move** the state and `submit` of `AskPage` into `AskState`, unchanged in behaviour: 10 to 500 characters, the 429, 502 and 422 messages, `markSeen` untouched.
-- [ ] **Step 2: `QuestionBox`:** label kept (visually hidden in the compact variant), `maxLength` 500, the counter, a pill that grows to at most 6 lines, orange Ask button, `Enter` submits and `Shift+Enter` adds a line. The random example stays as a chip that fills the box.
-- [ ] **Step 3: Compact variant in the header** after a question or on `/runs/:id`; asking from there navigates to `/` and shows the result. On a phone the compact box is fixed at the bottom with `padding-block-end: env(safe-area-inset-bottom)`, the page gets matching bottom padding, and it hides while the menu is open.
-- [ ] **Step 4: `make lint-web` and a manual run of the three failure messages. Commit** `feat: add the pill question box`.
+- [x] **Step 1: Move** the state and `submit` of `AskPage` into `AskState`, unchanged in behaviour: 10 to 500 characters, the 429, 502 and 422 messages, `markSeen` untouched.
+- [x] **Step 2: `QuestionBox`:** label kept (visually hidden in the compact variant), `maxLength` 500, the counter, a pill that grows to at most 6 lines, orange Ask button, `Enter` submits and `Shift+Enter` adds a line. The random example stays as a chip that fills the box.
+- [x] **Step 3: Compact variant in the header** after a question or on `/runs/:id`; asking from there navigates to `/` and shows the result. On a phone the compact box is fixed at the bottom with `padding-block-end: env(safe-area-inset-bottom)`, the page gets matching bottom padding, and it hides while the menu is open.
+- [x] **Step 4: `make lint-web` and a manual run of the three failure messages. Commit** `feat: add the pill question box`.
 
 ### Task 5: The answer card and the "Worried?" bar
 
@@ -138,11 +138,11 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 
 **Interfaces:** `showWorried(citations: { quote: string }[]): boolean`.
 
-- [ ] **Step 1: Write `worried.test.mjs`:** true for a quote with `1-800-222-6514`, and with `1 800 222 6514` and `1‑800‑222‑6514` (non-breaking hyphen); false for no citations, for a quote that only says "field centre", and for a quote with `800-222-65140`.
-- [ ] **Step 2: Run; expect FAIL. Step 3: Implement** by stripping non-digits from each quote and testing for `18002226514` not followed by another digit. **Step 4: Run; expect PASS.**
-- [ ] **Step 5: Rebuild the card:** the question quoted small and muted (RunPage's `h1` stays the page heading, visually the short answer is the card's lead), a tag with directive and section, the lead from `splitAnswer` in Bricolage 800 at about 34 px (clamped on a phone), the details in Inter, the dark bar (field centre, the number as a `tel:` link) when `showWorried`, "The exact words" blocks with the PDF link, the cost line as small muted print, and "Try asking" chips made from `AskPage`'s examples (move the list to `web/src/examples.ts`, shared; show up to three, not the one already in the box; a chip fills the box). An answer with no blank line still shows as one block. The card keeps `<section>` and heading levels.
-- [ ] **Step 6: Phone:** the quotes sit in a `<details>` titled "The exact words (n)"; at 1280 px they are open.
-- [ ] **Step 7: `make lint-web`. Commit** `feat: rebuild the answer card`.
+- [x] **Step 1: Write `worried.test.mjs`:** true for a quote with `1-800-222-6514`, and with `1 800 222 6514` and `1‑800‑222‑6514` (non-breaking hyphen); false for no citations, for a quote that only says "field centre", and for a quote with `800-222-65140`.
+- [x] **Step 2: Run; expect FAIL. Step 3: Implement** by stripping non-digits from each quote and testing for `18002226514` not followed by another digit. **Step 4: Run; expect PASS.**
+- [x] **Step 5: Rebuild the card:** the question quoted small and muted (RunPage's `h1` stays the page heading, visually the short answer is the card's lead), a tag with directive and section, the lead from `splitAnswer` in Bricolage 800 at about 34 px (clamped on a phone), the details in Inter, the dark bar (field centre, the number as a `tel:` link) when `showWorried`, "The exact words" blocks with the PDF link, the cost line as small muted print, and "Try asking" chips made from `AskPage`'s examples (move the list to `web/src/examples.ts`, shared; show up to three, not the one already in the box; a chip fills the box). An answer with no blank line still shows as one block. The card keeps `<section>` and heading levels.
+- [x] **Step 6: Phone:** the quotes sit in a `<details>` titled "The exact words (n)"; at 1280 px they are open.
+- [x] **Step 7: `make lint-web`. Commit** `feat: rebuild the answer card`.
 
 ### Task 6: Waiting, nothing found and off-topic
 
@@ -150,25 +150,25 @@ Implemented as `web/src/worried.ts`: `export function showWorried(citations: { q
 
 **Interfaces:** `answerKind(answer: string, answerable: boolean): "answer" | "not-found" | "off-topic"`; `export const OFF_TOPIC_PREFIX = "Sorry, I can't help with that."`; `firstSentence(text: string): { head: string; body: string } | null` in `web/src/firstSentence.ts`.
 
-- [ ] **Step 1: Tests.** Node, `answerKind`: answerable gives "answer"; unanswerable starting with the prefix gives "off-topic"; any other unanswerable gives "not-found"; leading whitespace is ignored; `’` and `'` count as the same, so a reply starting "Sorry, I can’t help with that." (a real reply at cee2287) is off-topic. Node, `firstSentence`: splits at the first `.`, `?` or `!` followed by whitespace; no split inside `1.5 km` or `7.12`; the head keeps its end mark and the body is the trimmed rest; a sentence end at the very end of the text gives that sentence as the head and an empty body; no sentence end anywhere gives null. Python: the prefix in `web/src/answerKind.ts` is the start of `copilot.graph._OFF_TOPIC_ANSWER` once `’` is read as `'` (read the file as text; no browser).
-- [ ] **Step 2: Run; expect FAIL. Step 3: Implement. Step 4: Run; expect PASS.**
-- [ ] **Step 5: `WaitingCard` (D2):** for `pending_review` (and `running` for a customer): "A person is checking this answer", one line on why (answers that look doubtful are reviewed), four steps with the current one marked in text as well as colour (`aria-current="step"`), a link to Your questions, and no time. `rejected`, `expired`, `failed` keep today's words.
-- [ ] **Step 6: Nothing found (D3):** the headline is `firstSentence(answer).head` (the "I couldn't find … in the directives" sentence) and the rest is body text, with or without a blank line; if `firstSentence` returns null, show the whole answer as plain body text and no headline. No chips, and the "Why no answer?" panel with the owner's text (decision 4); nothing about local rules. Remove the hard-coded "I can help with measurement…" paragraph.
-- [ ] **Step 7: Off-topic (D4):** the fixed opening sentence (`firstSentence(answer).head`) is the headline and the rest is body text. A chip fills the box with the quoted example: the text between the last pair of quotes, curly (`“ ”`) or straight, and tested for both; if none, no chip.
-- [ ] **Step 8: `make lint-web`; `uv run pytest tests/test_off_topic_prefix.py`. Commit** `feat: add the waiting and no-answer cards`.
+- [x] **Step 1: Tests.** Node, `answerKind`: answerable gives "answer"; unanswerable starting with the prefix gives "off-topic"; any other unanswerable gives "not-found"; leading whitespace is ignored; `’` and `'` count as the same, so a reply starting "Sorry, I can’t help with that." (a real reply at cee2287) is off-topic. Node, `firstSentence`: splits at the first `.`, `?` or `!` followed by whitespace; no split inside `1.5 km` or `7.12`; the head keeps its end mark and the body is the trimmed rest; a sentence end at the very end of the text gives that sentence as the head and an empty body; no sentence end anywhere gives null. Python: the prefix in `web/src/answerKind.ts` is the start of `copilot.graph._OFF_TOPIC_ANSWER` once `’` is read as `'` (read the file as text; no browser).
+- [x] **Step 2: Run; expect FAIL. Step 3: Implement. Step 4: Run; expect PASS.**
+- [x] **Step 5: `WaitingCard` (D2):** for `pending_review` (and `running` for a customer): "A person is checking this answer", one line on why (answers that look doubtful are reviewed), four steps with the current one marked in text as well as colour (`aria-current="step"`), a link to Your questions, and no time. `rejected`, `expired`, `failed` keep today's words.
+- [x] **Step 6: Nothing found (D3):** the headline is `firstSentence(answer).head` (the "I couldn't find … in the directives" sentence) and the rest is body text, with or without a blank line; if `firstSentence` returns null, show the whole answer as plain body text and no headline. No chips, and the "Why no answer?" panel with the owner's text (decision 4); nothing about local rules. Remove the hard-coded "I can help with measurement…" paragraph.
+- [x] **Step 7: Off-topic (D4):** the fixed opening sentence (`firstSentence(answer).head`) is the headline and the rest is body text. A chip fills the box with the quoted example: the text between the last pair of quotes, curly (`“ ”`) or straight, and tested for both; if none, no chip.
+- [x] **Step 8: `make lint-web`; `uv run pytest tests/test_off_topic_prefix.py`. Commit** `feat: add the waiting and no-answer cards`.
 
 ### Task 7: The other pages
 
 **Files:** `LoginPage.tsx`, `QuestionsPage.tsx`, `ReviewListPage.tsx`, `ReviewDetailPage.tsx`, `AdminUsersPage.tsx`, `styles.css`.
 
-- [ ] **Step 1:** Take the tokens, header and card style; the sign-in form sits in a card on the band; tables keep `.table-wrapper` and horizontal scroll at 390 px; reviewer and admin screens keep every control and label. No new features. The reviewer page still marks the quote inside the chunk, so the existing `--mark` token stays in `styles.css` unchanged; the new tokens do not touch it.
-- [ ] **Step 2:** Check each screen's empty, loading and error states in both themes (DESIGN.md rule). **Commit** `feat: restyle the other pages`.
+- [x] **Step 1:** Take the tokens, header and card style; the sign-in form sits in a card on the band; tables keep `.table-wrapper` and horizontal scroll at 390 px; reviewer and admin screens keep every control and label. No new features. The reviewer page still marks the quote inside the chunk, so the existing `--mark` token stays in `styles.css` unchanged; the new tokens do not touch it.
+- [x] **Step 2:** Check each screen's empty, loading and error states in both themes (DESIGN.md rule). **Commit** `feat: restyle the other pages`.
 
 ### Task 8: Screenshots and the PR
 
-- [ ] **Step 1:** Outside the repo (`/tmp` or the scratchpad), a script drives a headless browser against `vite dev` with the API mocked (fixtures for: Ask before a question, an answer with the bar, an answer without it, held, nothing found, off-topic, Your questions, sign-in, a reviewer page). No dependency is added to `web/package.json`.
-- [ ] **Step 2:** Screenshots of every screen in light and dark at 1280 px and 390 px, attached to the PR; look at each one and fix what looks wrong.
-- [ ] **Step 3:** `make check-web` passes; `gh pr ready`. The owner clicks through the live app after release.
+- [x] **Step 1:** Outside the repo (`/tmp` or the scratchpad), a script drives a headless browser against `vite dev` with the API mocked (fixtures for: Ask before a question, an answer with the bar, an answer without it, held, nothing found, off-topic, Your questions, sign-in, a reviewer page). No dependency is added to `web/package.json`.
+- [x] **Step 2:** Screenshots of every screen in light and dark at 1280 px and 390 px, attached to the PR; look at each one and fix what looks wrong.
+- [x] **Step 3:** `make check-web` passes; `gh pr ready`. The owner clicks through the live app after release.
 
 ## Review Focus
 

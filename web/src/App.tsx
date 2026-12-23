@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
-import { Link, Navigate, Route, Routes } from "react-router";
+import { useEffect, useId, useRef, useState } from "react";
+import { Link, Navigate, Route, Routes, useLocation } from "react-router";
 import { fetchVersion } from "./api/client";
 import { RequireRole, useAuth } from "./auth";
+import { useAsk } from "./AskState";
+import Band from "./Band";
+import QuestionBox from "./QuestionBox";
 import ThemeSwitch from "./ThemeSwitch";
 import NoticeBanner from "./NoticeBanner";
 import AdminUsersPage from "./pages/AdminUsersPage";
@@ -54,27 +57,93 @@ function LogoutButton() {
 
 function Header() {
   const { user } = useAuth();
+  const { pending, result, failure } = useAsk();
+  // The page the menu was opened on: any other page counts as closed.
+  const [openAt, setOpenAt] = useState<string>();
+  const button = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
+
+  const { pathname } = useLocation();
+  const open = openAt === pathname;
+  const asked = pending || result !== null || failure !== null;
+  // Full only on the ask page before a question; the box moves up once one is asked.
+  const compact = pathname !== "/" || asked;
+  const showBox =
+    user?.role === "customer" &&
+    ((pathname === "/" && asked) || pathname.startsWith("/runs/"));
+  const setOpen = (o: boolean) => setOpenAt(o ? pathname : undefined);
+
+  function close() {
+    setOpen(false);
+    button.current?.focus();
+  }
+
   return (
-    <header>
-      <a className="skip-link visually-hidden" href="#content">
-        Skip to main content
-      </a>
-      {user && (
-        <>
-          <nav aria-label="Primary">
-            <Link to="/">Home</Link>{" "}
-            {user.role !== "reviewer" && <Link to="/questions">Questions</Link>}{" "}
-            {user.role === "reviewer" && <Link to="/review">Review</Link>}{" "}
-            {user.role === "admin" && <Link to="/admin/users">Users</Link>}{" "}
-          </nav>
-          <span>
-            {user.username} ({user.role})
-          </span>{" "}
-          <LogoutButton />{" "}
-        </>
+    <div
+      className={compact ? "site-top site-top-compact" : "site-top"}
+      data-menu-open={open}
+    >
+      <Band />
+      <header
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && open) close();
+        }}
+      >
+        <a className="skip-link visually-hidden" href="#content">
+          Skip to main content
+        </a>
+        <Link className="wordmark" to="/">
+          Directive Copilot
+        </Link>
+        {user && (
+          <button
+            ref={button}
+            className="menu-toggle"
+            type="button"
+            aria-expanded={open}
+            aria-controls={menuId}
+            onClick={() => setOpen(!open)}
+          >
+            Menu
+          </button>
+        )}
+        {user && (
+          <div
+            id={menuId}
+            className="menu"
+            data-open={open}
+            onClick={(e) => {
+              if ((e.target as HTMLElement).closest("a")) setOpen(false);
+            }}
+          >
+            <nav aria-label="Primary">
+              <Link to="/">Home</Link>
+              {user.role !== "reviewer" && (
+                <Link to="/questions">Questions</Link>
+              )}
+              {user.role === "reviewer" && <Link to="/review">Review</Link>}
+              {user.role === "admin" && <Link to="/admin/users">Users</Link>}
+            </nav>
+            <span className="who">
+              {user.username} ({user.role})
+            </span>
+            <LogoutButton />
+          </div>
+        )}
+        <ThemeSwitch />
+      </header>
+      {showBox && <QuestionBox variant="compact" />}
+      {user && !compact && (
+        <div className="hero">
+          <h1>Ask about an AER directive</h1>
+          <p className="hero-line">
+            Plain answers from Directives 017 and 060, with the exact words
+            quoted and checked.
+          </p>
+          <QuestionBox variant="hero" />
+        </div>
       )}
-      <ThemeSwitch />
-    </header>
+    </div>
   );
 }
 

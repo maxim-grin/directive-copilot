@@ -1,21 +1,82 @@
-/* Tokens. light-dark() follows color-scheme, so the theme switch only has to set color-scheme. */
-:root {
-  color-scheme: light dark;
-  --fg: light-dark(#1c2027, #e6e9ee);
-  --bg: light-dark(#f7f4ee, #111418);
-  --card: light-dark(#ffffff, #1a1e25);
-  --muted: light-dark(#5a6070, #aeb4c0);
-  --border: light-dark(#7d8494, #7d8494);
-  --hairline: light-dark(#e4dfd3, #2b313b);
-  --surface: light-dark(#eef0f4, #262c36);
-  --accent: light-dark(#2b5ca8, #8fb4ea);
-  --accent-fg: light-dark(#ffffff, #0b1a2e);
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/bricolage-grotesque-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("/fonts/bricolage-grotesque-latin-800-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/inter-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/inter-latin-500-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/inter-latin-600-normal.woff2") format("woff2");
+}
+
+/* Tokens. light-dark() follows color-scheme, so the theme switch only has to set color-scheme.
+   Lightning CSS, which Vite builds with, turns light-dark() into variables that resolve where they
+   are declared, so every element that sets its own color-scheme must declare the pair too. */
+:root,
+header,
+.hero,
+.qbox-compact {
+  --fg: light-dark(#16181d, #f5f1ea);
+  --bg: light-dark(#f6f4f1, #111a2e);
+  --card: light-dark(#ffffff, #1a2540);
+  --muted: light-dark(#3b3f47, #b9c0cf);
+  --muted-2: light-dark(#6b6f78, #9aa3b6);
+  --border: light-dark(#7d8494, #7d8aa5);
+  --hairline: light-dark(#e4dfd3, #2a3754);
+  --surface: light-dark(#eef0f4, #243152);
+  --accent: light-dark(#c2410c, #ffa05c);
+  --accent-fg: light-dark(#ffffff, #16181d);
+  --tag: light-dark(#ffedd5, #3b2a1d);
+  --tag-fg: light-dark(#7c2d12, #ffc9a0);
   --danger: light-dark(#a8321f, #f0907e);
   --danger-fg: light-dark(#ffffff, #2a0c06);
-  --focus: light-dark(#2b5ca8, #a9c6f2);
+  --focus: light-dark(#c2410c, #ffb877);
   --mark: light-dark(#fbe9a0, #6b5a00);
+}
+
+:root {
+  color-scheme: light dark;
+  --button: #ff7a1a;
+  --button-fg: #16181d;
+  --band: #0d1526;
+  --band-fg: #f5f1ea;
+  --accent-on-band: #ffa05c;
   --radius: 0.75rem;
   --radius-sm: 0.5rem;
+  --radius-card: 1.5rem;
+  --pill: 999px;
+  --tap: 2.75rem;
+  --font-display: "Bricolage Grotesque", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
   scrollbar-color: var(--border) transparent;
   scrollbar-gutter: stable;
   accent-color: var(--accent);
@@ -42,49 +103,151 @@ body {
   overflow-wrap: break-word;
 }
 
-/* Compact full-width bar; its content lines up with the 40rem column below. */
+/* The band: dark strip behind the header. Its horizon takes the page colour, so the page rises out of it. */
+.site-top {
+  position: relative;
+  background: var(--band);
+  color: var(--band-fg);
+  padding-block-end: 5.5rem;
+}
+
+.site-top-compact {
+  padding-block-end: 3rem;
+}
+
+/* No isolation on .site-top: the phone's fixed box must stack above the card at root level.
+   The band is a positioned layer at z 0 over the site-top colour, so the header and the
+   hero are positioned too and paint above it. */
+.band {
+  position: absolute;
+  inset: auto 0 -1px;
+  inline-size: 100%;
+  /* Capped so a tall hero does not stretch the horizon over its text; the extra pixel keeps
+     the page-coloured horizon opaque over the band's fractional bottom edge. */
+  block-size: calc(min(100%, 14rem) + 1px);
+  z-index: 0;
+}
+
+/* The header sits on the band, so it uses the dark tokens in both themes. */
 header {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 5;
+  color-scheme: dark;
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem 0.75rem;
-  padding: 0.5rem max(1rem, calc((100% - 40rem) / 2));
-  background: var(--card);
-  border-block-end: 1px solid var(--hairline);
+  gap: 0.25rem 0.5rem;
+  /* Wider than the 48rem card: an admin's links, name, Log out and theme switch need one row at 1280. */
+  padding: 0.75rem max(1rem, calc((100% - 64rem) / 2));
+  color: var(--fg);
 }
 
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: var(--fg);
+  text-decoration: none;
+}
+
+.menu,
 header nav {
-  display: contents;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.menu {
+  flex: 1;
 }
 
 header nav a {
-  padding: 0.125rem 0.625rem;
-  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--tap);
+  padding: 0 0.625rem;
+  border-radius: var(--pill);
   color: var(--fg);
   text-decoration: none;
 }
 
 header nav a:hover {
-  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  background: var(--surface);
   color: var(--accent);
 }
 
+.who {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.menu-toggle {
+  display: none;
+  margin-inline-start: auto;
+  min-block-size: var(--tap);
+  border-radius: var(--pill);
+}
+
+@media (max-width: 40rem) {
+  .menu-toggle {
+    display: inline-block;
+  }
+
+  .menu {
+    flex-basis: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .menu[data-open="false"] {
+    display: none;
+  }
+
+  header nav {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .who {
+    margin-inline-start: 0;
+  }
+}
+
+/* The card rises over the band's lower edge; the band's bottom padding makes room. */
 main {
-  inline-size: min(100% - 1rem, 40rem);
+  position: relative;
+  inline-size: min(100% - 1rem, 48rem);
   box-sizing: border-box;
-  margin: 1.5rem auto;
+  margin: -2.5rem auto 1.5rem;
   padding: clamp(1rem, 4vw, 2rem);
   background: var(--card);
   border: 1px solid var(--hairline);
-  border-radius: var(--radius);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  border-radius: var(--radius-card);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
+}
+
+/* The banner takes the overlap itself; the card below it then sits in normal flow. */
+.notice {
+  position: relative;
+  inline-size: min(100% - 1rem, 48rem);
+  box-sizing: border-box;
+  margin: -2.5rem auto 1rem;
+  padding: 0.5rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-card);
+}
+
+.notice + main {
+  margin-block-start: 0;
 }
 
 footer {
-  inline-size: min(100% - 1rem, 40rem);
+  inline-size: min(100% - 1rem, 48rem);
   margin: 0 auto;
   padding: 0 0.5rem 1.5rem;
   box-sizing: border-box;
@@ -144,12 +307,12 @@ a:hover {
 
 button {
   font: inherit;
-  min-block-size: 2rem;
+  min-block-size: var(--tap);
   color: var(--fg);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 0.25rem 1rem;
+  border-radius: var(--pill);
+  padding: 0.25rem 1.25rem;
   cursor: pointer;
   transition:
     background-color 150ms ease-out,
@@ -176,13 +339,14 @@ button:disabled {
 }
 
 button.btn-primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-fg);
+  background: var(--button);
+  border-color: var(--button);
+  color: var(--button-fg);
+  font-weight: 600;
 }
 
 button.btn-primary:hover:not(:disabled) {
-  background: color-mix(in oklab, var(--accent) 88%, var(--fg));
+  background: color-mix(in oklab, var(--button) 88%, var(--button-fg));
 }
 
 button.btn-danger {
@@ -210,18 +374,37 @@ select {
   background: var(--card);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 0.25rem 0.5rem;
+  padding: 0.25rem 0.75rem;
+  min-block-size: var(--tap);
+  box-sizing: border-box;
 }
 
 input[type="checkbox"],
 input[type="radio"] {
   padding: 0;
+  min-block-size: 0;
+}
+
+/* The checkbox row is the touch target, not the box itself. */
+main label:has(input[type="checkbox"]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: var(--tap);
+}
+
+/* Error text is red and worded; it never relies on colour alone. */
+main p[role="alert"] {
+  color: var(--danger);
+  font-weight: 600;
 }
 
 textarea {
   box-sizing: border-box;
   inline-size: 100%;
   max-inline-size: 40rem;
+  border-radius: var(--radius);
+  padding: 0.5rem 0.75rem;
 }
 
 mark {
@@ -280,6 +463,8 @@ blockquote {
 .theme-switch {
   display: inline-flex;
   margin-inline-start: auto;
+  min-block-size: var(--tap);
+  align-items: center;
   padding: 2px;
   border: 1px solid var(--hairline);
   border-radius: 999px;
@@ -287,7 +472,10 @@ blockquote {
 }
 
 .theme-switch label {
-  padding: 0.125rem 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: calc(var(--tap) - 6px);
+  padding: 0 0.75rem;
   border-radius: 999px;
   font-size: 0.875rem;
   white-space: nowrap;
@@ -334,7 +522,6 @@ form.stack input:not([type="checkbox"], [type="radio"]),
 form.stack select {
   box-sizing: border-box;
   inline-size: 100%;
-  min-block-size: 2.25rem;
 }
 
 form.stack button {
@@ -371,12 +558,6 @@ main p:has(> button) {
 }
 
 @media (pointer: coarse) {
-  button,
-  input:not([type="checkbox"], [type="radio"]),
-  select {
-    min-block-size: 2.75rem;
-  }
-
   main input[type="checkbox"],
   main input[type="radio"] {
     inline-size: 1.5rem;
@@ -404,7 +585,278 @@ main p:has(> button) {
   }
 }
 
-/* The short answer of a two-part answer. Weight only: no new colour. */
+/* The short answer of a two-part answer; the reviewer's Draft answer keeps body size. */
 .lead {
   font-weight: 600;
+}
+
+/* Clamp keeps a 90-word lead readable on a phone; wrapping stops it widening the card. */
+.answer-card .lead {
+  margin-block: 0 0.75rem;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(1.375rem, 1rem + 2vw, 2.125rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.answer-card .answer-question {
+  margin: 0 0 0.5rem;
+  color: var(--muted-2);
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.answer-card .tag {
+  display: inline-block;
+  line-height: 1.4;
+  margin: 0 0 0.5rem;
+  padding: 0.125rem 0.75rem;
+  background: var(--tag);
+  color: var(--tag-fg);
+  border-radius: var(--pill);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+@media (max-width: 40rem) {
+  /* A two-line full pill looks bloated; a small radius keeps the wrapped tag tidy. */
+  .answer-card .tag {
+    border-radius: var(--radius-sm);
+  }
+}
+
+.worried {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  background: var(--band);
+  color: var(--band-fg);
+  border-radius: var(--radius);
+}
+
+/* The bar is dark in both themes, so its link takes the light-on-dark accent. */
+.worried a {
+  color: var(--accent-on-band);
+  display: inline-block;
+  min-block-size: var(--tap);
+  line-height: var(--tap);
+}
+
+.exact-words summary,
+.why-no-answer summary {
+  min-block-size: var(--tap);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+/* display:flex removes the native triangle, so a chevron says the row opens. */
+.exact-words summary::after,
+.why-no-answer summary::after {
+  content: "";
+  flex: none;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  margin-inline-end: 0.25rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.exact-words[open] > summary::after,
+.why-no-answer[open] > summary::after {
+  transform: translateY(3px) rotate(225deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .exact-words summary::after,
+  .why-no-answer summary::after {
+    transition: transform 0.15s;
+  }
+}
+
+.try-asking h3 {
+  margin-block-end: 0.5rem;
+}
+
+.try-asking ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+main .try-asking li + li {
+  margin-block-start: 0;
+}
+
+button.chip {
+  min-block-size: var(--tap);
+  padding: 0.5rem 1rem;
+  border-radius: var(--pill);
+  text-align: start;
+}
+
+.answer-card .cost {
+  margin-block-end: 0;
+  color: var(--muted-2);
+  font-size: 0.75rem;
+}
+
+/* The question box: a pill holding the textarea and the Ask button. */
+.qbox {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.qbox-pill {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+  padding: 0.25rem 0.25rem 0.25rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--pill);
+}
+
+.qbox-pill:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.qbox-pill textarea::placeholder {
+  /* The browser default grey is about 3:1 on the dark pill. */
+  color: var(--muted);
+  opacity: 1;
+}
+
+.qbox-pill textarea {
+  flex: 1;
+  min-inline-size: 0;
+  /* One line to start, then up to six; browsers without field-sizing stay one line and scroll. */
+  field-sizing: content;
+  min-block-size: 2.25rem;
+  max-block-size: calc(6lh + 0.75rem);
+  padding: 0.375rem 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  resize: none;
+  outline: none;
+}
+
+button.qbox-ask {
+  min-block-size: var(--tap);
+  min-inline-size: var(--tap);
+  padding: 0 1.25rem;
+  background: var(--button);
+  border-color: var(--button);
+  border-radius: var(--pill);
+  color: var(--button-fg);
+  font-weight: 600;
+}
+
+.qbox-count,
+.qbox-example {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* The compact box sits on the band, so it takes the dark tokens like the header. */
+.qbox-compact {
+  position: relative;
+  color-scheme: dark;
+  padding: 0 max(1rem, calc((100% - 48rem) / 2));
+  color: var(--fg);
+}
+
+@media (max-width: 40rem) {
+  /* bottom:0 only, no vh heights: the on-screen keyboard resizes vh and would make the box jump. */
+  .qbox-compact {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 5;
+    padding: 0.5rem 1rem;
+    padding-block-end: max(0.5rem, env(safe-area-inset-bottom));
+    background: var(--band);
+  }
+
+  .site-top[data-menu-open="true"] .qbox-compact {
+    display: none;
+  }
+
+  body:has(.qbox-compact) {
+    padding-block-end: calc(var(--qbox-h, 6rem) + 1rem);
+  }
+}
+
+/* Marked in text ("now") as well as bold, so the current step never relies on colour. */
+.steps {
+  padding-inline-start: 1.5rem;
+}
+
+.steps li[aria-current="step"] {
+  font-weight: 600;
+}
+
+/* Review queue rows: one card each, still a real list. */
+.review-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0;
+  padding: 0;
+  list-style: none;
+}
+
+main .review-list li + li {
+  margin-block-start: 0;
+}
+
+.review-list li {
+  padding: 0.75rem 1rem;
+  background: var(--card);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius);
+}
+
+.review-list p {
+  margin: 0.25rem 0;
+}
+
+/* Ask page before a question: headline, one line and the wide pill sit in the band. */
+.hero {
+  position: relative;
+  color-scheme: dark;
+  padding: 1rem max(1rem, calc((100% - 48rem) / 2)) 0;
+  color: var(--fg);
+}
+
+.hero h1 {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 1.2rem + 3.5vw, 3rem);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.hero-line {
+  margin: 0 0 1.25rem;
+  color: var(--muted);
+}
+
+.hero .qbox-example {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+}
+
+.hero .qbox-example button {
+  padding-inline: 0;
+  text-align: start;
 }

@@ -1,14 +1,21 @@
-import AnswerText from "./AnswerText";
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import type { Citation, Cost } from "./api/client";
+import { answerKind, offTopicExample } from "./answerKind";
+import AnswerText from "./AnswerText";
+import { useAsk } from "./AskState";
+import { exampleChips } from "./examples";
+import { firstSentence } from "./firstSentence";
 import { groupCitations } from "./groupCitations";
 import { formatCost } from "./runStatus";
+import { showWorried } from "./worried";
 
 type Props = {
   answer: string;
   answerable: boolean;
   citations: Citation[];
   cost: Cost;
+  /** Shown small above the answer; omitted where the page heading already is the question. */
+  question?: string;
 };
 
 function Quotes({ quotes }: { quotes: string[] }) {
@@ -25,79 +32,132 @@ export default function AnswerCard({
   answerable,
   citations,
   cost,
+  question,
 }: Props) {
+  const { question: boxText, setQuestion } = useAsk();
+  // An open-by-default attribute cannot be media-queried, so the phone choice is made once here.
+  const [open, setOpen] = useState(
+    () => window.matchMedia("(min-width: 40.01rem)").matches,
+  );
   const { directives, unsourced } = groupCitations(citations);
+  const chips = exampleChips(boxText, question);
+  const kind = answerKind(answer, answerable);
+  const refusal = firstSentence(answer);
+  const example = kind === "off-topic" ? offTopicExample(answer) : null;
+
   return (
-    <section>
-      <h2>
-        {answerable
-          ? "Answer"
-          : "Sorry, I couldn't find that in the directives"}
-      </h2>
-      <AnswerText answer={answer} />
-      {!answerable && (
-        <p>
-          I can help with measurement (Directive 017) and flaring, incinerating
-          and venting (Directive 060).
+    <section className="answer-card">
+      <h2 className="visually-hidden">Answer</h2>
+      {question && <p className="answer-question">{question}</p>}
+      {answerable && directives.length > 0 && (
+        <p className="tag">
+          {directives
+            .map(
+              (d) =>
+                `Directive ${d.directive}` +
+                d.sections
+                  .filter((s) => s.section)
+                  .map((s) => ` §${s.section}`)
+                  .join(","),
+            )
+            .join(" · ")}
         </p>
       )}
-      {citations.length > 0 && (
+      {kind === "answer" ? (
+        <AnswerText answer={answer} />
+      ) : (
         <>
-          {directives.length > 0 && (
-            <p>
-              Sources:
-              {directives.map((d, i) => (
-                <Fragment key={d.directive}>
-                  {i > 0 ? "; " : " "}
-                  {d.url === null ? (
-                    `Directive ${d.directive} (PDF)`
-                  ) : (
-                    <a href={d.url} target="_blank" rel="noopener noreferrer">
-                      Directive {d.directive} (PDF)
-                    </a>
-                  )}
-                  {d.sections.map(
-                    (s) =>
-                      s.section && (
-                        <Fragment key={s.section}>
-                          {" "}
-                          <span>§{s.section}</span>
-                        </Fragment>
-                      ),
-                  )}
-                </Fragment>
-              ))}
+          {refusal && <h3 className="lead">{refusal.head}</h3>}
+          {(refusal ? refusal.body : answer) !== "" && (
+            <p style={{ whiteSpace: "pre-wrap" }}>
+              {refusal ? refusal.body : answer}
             </p>
           )}
-          <details>
-            <summary>Show the quoted text ({citations.length})</summary>
-            {directives.map((d) => (
-              <Fragment key={d.directive}>
-                <h3>
-                  Directive {d.directive}, edition {d.edition ?? "unknown"}
-                </h3>
-                {d.sections.map((s) => (
-                  <Fragment key={s.section}>
-                    <p>
-                      {s.section
-                        ? `§${s.section}: search for section ${s.section} in the PDF`
-                        : "Section unknown"}
-                    </p>
-                    <Quotes quotes={s.quotes} />
-                  </Fragment>
-                ))}
-              </Fragment>
-            ))}
-            {unsourced.length > 0 && (
-              <>
-                <h3>Source not among the retrieved text</h3>
-                <Quotes quotes={unsourced} />
-              </>
-            )}
-          </details>
         </>
       )}
-      <p>
+      {example && (
+        <button
+          type="button"
+          className="chip"
+          onClick={() => setQuestion(example)}
+        >
+          {example}
+        </button>
+      )}
+      {kind === "not-found" && (
+        <details className="why-no-answer">
+          <summary>Why no answer?</summary>
+          <p>
+            I only say what the directives&apos; own text supports. When nothing
+            in them answers your question, I say so instead of guessing.
+          </p>
+        </details>
+      )}
+      {showWorried(citations) && (
+        <aside className="worried" aria-label="Worried?">
+          <strong>Worried?</strong> Outside business hours, call the AER&apos;s
+          24-hour number: <a href="tel:+18002226514">1-800-222-6514</a>
+        </aside>
+      )}
+      {citations.length > 0 && (
+        <details
+          className="exact-words"
+          open={open}
+          onToggle={(e) => setOpen(e.currentTarget.open)}
+        >
+          <summary>The exact words ({citations.length})</summary>
+          {directives.map((d) => (
+            <Fragment key={d.directive}>
+              <h3>
+                Directive {d.directive}, edition {d.edition ?? "unknown"}
+                {d.url !== null && (
+                  <>
+                    {" "}
+                    <a href={d.url} target="_blank" rel="noopener noreferrer">
+                      PDF
+                    </a>
+                  </>
+                )}
+              </h3>
+              {d.sections.map((s) => (
+                <Fragment key={s.section}>
+                  <p>
+                    {s.section
+                      ? `§${s.section}: search for section ${s.section} in the PDF`
+                      : "Section unknown"}
+                  </p>
+                  <Quotes quotes={s.quotes} />
+                </Fragment>
+              ))}
+            </Fragment>
+          ))}
+          {unsourced.length > 0 && (
+            <>
+              <h3>Source not among the retrieved text</h3>
+              <Quotes quotes={unsourced} />
+            </>
+          )}
+        </details>
+      )}
+      {kind === "answer" && chips.length > 0 && (
+        <div className="try-asking">
+          <h3>Try asking</h3>
+          <ul>
+            {chips.map((e) => (
+              <li key={e}>
+                <button
+                  type="button"
+                  className="chip"
+                  onClick={() => setQuestion(e)}
+                >
+                  {e}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <p className="cost">
         {cost.input_tokens} input tokens, {cost.output_tokens} output tokens,{" "}
         {formatCost(cost.usd)}
       </p>

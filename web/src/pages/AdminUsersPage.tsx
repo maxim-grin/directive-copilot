@@ -16,7 +16,7 @@ const ROLES: Role[] = ["customer", "reviewer", "admin"];
 
 export default function AdminUsersPage() {
   usePageTitle("Users");
-  const [users, setUsers] = useState<UserOut[]>([]);
+  const [users, setUsers] = useState<UserOut[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Held in state only, and cleared on dismiss and when the page unmounts.
   const [secret, setSecret] = useState<Created | null>(null);
@@ -119,71 +119,76 @@ export default function AdminUsersPage() {
           Create user
         </button>
       </form>
-      <div
-        className="table-wrapper"
-        tabIndex={0}
-        role="region"
-        aria-labelledby="users-caption"
-      >
-        <table>
-          <caption id="users-caption" className="visually-hidden">
-            Users
-          </caption>
-          <thead>
-            <tr>
-              <th scope="col">Username</th>
-              <th scope="col">Role</th>
-              <th scope="col">Status</th>
-              <th scope="col">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map((u) => (
-              <tr key={u.id}>
-                <td>{u.username}</td>
-                <td>
-                  <select
-                    aria-label={`Role for ${u.username}`}
-                    value={u.role}
-                    disabled={busy}
-                    onChange={(e) =>
-                      void patch(u.id, { role: e.target.value as Role })
-                    }
-                  >
-                    {ROLES.map((r) => (
-                      <option key={r}>{r}</option>
-                    ))}
-                  </select>
-                </td>
-                <td>{u.disabled ? "Disabled" : "Active"}</td>
-                <td>
-                  <button
-                    className="btn btn-quiet"
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void patch(u.id, { disabled: !u.disabled })}
-                  >
-                    {u.disabled ? "Enable" : "Disable"}
-                  </button>{" "}
-                  <button
-                    className="btn btn-quiet"
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      void act(
-                        async () => setSecret(await resetPassword(u.id)),
-                        "Request failed",
-                      )
-                    }
-                  >
-                    Reset password
-                  </button>
-                </td>
+      {users === null && !error && <p role="status">Loading…</p>}
+      {users !== null && (
+        <div
+          className="table-wrapper"
+          tabIndex={0}
+          role="region"
+          aria-labelledby="users-caption"
+        >
+          <table>
+            <caption id="users-caption" className="visually-hidden">
+              Users
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Username</th>
+                <th scope="col">Role</th>
+                <th scope="col">Status</th>
+                <th scope="col">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            </thead>
+            <tbody>
+              {users.map((u) => (
+                <tr key={u.id}>
+                  <td>{u.username}</td>
+                  <td>
+                    <select
+                      aria-label={`Role for ${u.username}`}
+                      value={u.role}
+                      disabled={busy}
+                      onChange={(e) =>
+                        void patch(u.id, { role: e.target.value as Role })
+                      }
+                    >
+                      {ROLES.map((r) => (
+                        <option key={r}>{r}</option>
+                      ))}
+                    </select>
+                  </td>
+                  <td>{u.disabled ? "Disabled" : "Active"}</td>
+                  <td>
+                    <button
+                      className="btn btn-quiet"
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        void patch(u.id, { disabled: !u.disabled })
+                      }
+                    >
+                      {u.disabled ? "Enable" : "Disable"}
+                    </button>{" "}
+                    <button
+                      className="btn btn-quiet"
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        void act(
+                          async () => setSecret(await resetPassword(u.id)),
+                          "Request failed",
+                        )
+                      }
+                    >
+                      Reset password
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </main>
   );
 }
