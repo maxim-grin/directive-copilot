@@ -3,7 +3,7 @@ import type { Citation, Cost } from "./api/client";
 import { answerKind, offTopicExample } from "./answerKind";
 import AnswerText from "./AnswerText";
 import { useAsk } from "./AskState";
-import { EXAMPLES } from "./examples";
+import { exampleChips } from "./examples";
 import { firstSentence } from "./firstSentence";
 import { groupCitations } from "./groupCitations";
 import { formatCost } from "./runStatus";
@@ -40,7 +40,7 @@ export default function AnswerCard({
     () => window.matchMedia("(min-width: 40.01rem)").matches,
   );
   const { directives, unsourced } = groupCitations(citations);
-  const chips = EXAMPLES.filter((e) => e !== boxText.trim()).slice(0, 3);
+  const chips = exampleChips(boxText, question);
   const kind = answerKind(answer, answerable);
   const refusal = firstSentence(answer);
   const example = kind === "off-topic" ? offTopicExample(answer) : null;
