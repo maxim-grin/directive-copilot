@@ -45,3 +45,10 @@ test("e.g. and Dir. do not end a sentence", () => {
   );
   assert.equal(firstSentence("See Dir.")?.head, "See Dir.");
 });
+
+test("i.e. does not end a sentence", () => {
+  assert.equal(
+    firstSentence("Sources, i.e. vents, count. Next.")?.head,
+    "Sources, i.e. vents, count.",
+  );
+});
