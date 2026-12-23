@@ -23,7 +23,7 @@ test("every block that sets its own color-scheme is found", () => {
   assert.deepEqual(sharing.sort(), [".hero", ".qbox-compact", "header"]);
 });
 
-test("the built CSS declares the colour pairs on each of those blocks", () => {
+test("the built CSS declares the colour pairs and keeps Light as light only", () => {
   const out = mkdtempSync(join(tmpdir(), "built-css-"));
   execFileSync(
     "npx",
@@ -42,4 +42,11 @@ test("the built CSS declares the colour pairs on each of those blocks", () => {
   const selectors = rule[1].split(",").map((s) => s.trim());
   for (const sel of [":root", ...sharing])
     assert.ok(selectors.includes(sel), `${sel} does not declare the pairs`);
+
+  // Lightning CSS writes "only light" as "light only"; plain "light" lets Safari repaint dark.
+  assert.match(
+    built,
+    /:root\[data-theme=light\]{[^}]*color-scheme:light only/,
+    "Light theme is not light only",
+  );
 });

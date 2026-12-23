@@ -40,24 +40,32 @@ export default function NoticeBanner() {
     setRuns([]);
   }
 
+  const item = (r: RunSummary) => (
+    <>
+      {answered(r) ? (
+        <>Your question &quot;{r.question}&quot; has an answer.</>
+      ) : (
+        <>
+          {NOT_VERIFIED} (&quot;{r.question}&quot;)
+        </>
+      )}{" "}
+      <Link to={`/runs/${r.id}`}>
+        {answered(r) ? "View answer" : "View question"}
+      </Link>
+    </>
+  );
+
   return (
     <div className="notice" role="status">
-      <ul>
-        {shown.map((r) => (
-          <li key={r.id}>
-            {answered(r) ? (
-              <>Your question &quot;{r.question}&quot; has an answer.</>
-            ) : (
-              <>
-                {NOT_VERIFIED} (&quot;{r.question}&quot;)
-              </>
-            )}{" "}
-            <Link to={`/runs/${r.id}`}>
-              {answered(r) ? "View answer" : "View question"}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {shown.length === 1 ? (
+        <p>{item(shown[0])}</p>
+      ) : (
+        <ul>
+          {shown.map((r) => (
+            <li key={r.id}>{item(r)}</li>
+          ))}
+        </ul>
+      )}
       <button className="btn btn-quiet" type="button" onClick={dismiss}>
         Dismiss
       </button>
