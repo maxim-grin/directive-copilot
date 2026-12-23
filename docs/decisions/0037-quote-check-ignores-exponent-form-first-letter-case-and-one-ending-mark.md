@@ -6,9 +6,9 @@ Date: 2026-12-22
 ## Context
 
 [0026](0026-quotes-may-differ-in-whitespace.md) ended by saying to revisit if right
-answers were still held for quotes that differ in some other harmless way. Over four
-eval runs, 15 answers were held over a quote and 12 of them had the right words. The
-count is the owner's, from reading them; it is not recomputed here. The differences
+answers were still held for quotes that differ in some other harmless way. The new check was replayed on eight saved eval runs, from 2026-12-20 to
+2026-12-22. All 1,689 citations that passed before still pass. Of 35 answers held over a
+quote, 19 now pass the quote check and 16 are still held. The differences
 were a `³` written `^3`, a first letter in the other case, a mark at the end, and a
 quote taken from another chunk of the same section than the one cited.
 
@@ -36,4 +36,6 @@ The review page highlights quotes by the same rule. The judge is unchanged.
 - A citation can name a chunk the model did not cite. The judge sees that chunk's text.
 - The evals' quote rate rises for the same answers, as it did after 0026, and a
   comparison does not warn about it.
+- The live judge now sees answers that the quote check used to stop, and may still hold
+  some of them.
 - Revisit if a held answer is still held for a quote with the right words.
