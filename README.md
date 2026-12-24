@@ -5,6 +5,14 @@ short answer that cites the exact clause it came from. If the system isn't
 confident, a person reviews the answer before you see it. Every answer shows
 what it cost.
 
+<!-- Two screenshots go here, side by side. Save them as docs/images/computer.png
+and docs/images/phone.png, then replace this comment with:
+
+| On a computer | On a phone |
+| --- | --- |
+| ![The answer page on a computer](docs/images/computer.png) | ![The answer page on a phone](docs/images/phone.png) |
+-->
+
 > Personal project, not legal or regulatory advice. Always check the current
 > directive on [aer.ca](https://www.aer.ca).
 
@@ -32,19 +40,46 @@ sure and hand the question to a person instead of guessing.
 In progress. It runs on my homelab Kubernetes cluster.
 
 - **Works:** accounts, questions with quoted sources and cost, the judge, the review
-  queue, and the evals.
-- **Not built yet:** cost totals, the local decision model as a second judge, and the
-  Azure deployment.
-- **Quality:** still being improved. The latest eval numbers and limits are in the
-  [decision records](docs/decisions/README.md), and [PLAN.md](PLAN.md) has the
-  milestones.
+  queue, the evals, and the web app in light and dark, on a phone too.
+- **Not built yet:** the `/evals` and `/costs` pages, infrastructure cost, the local
+  decision model as a second judge, and the Azure deployment. [PLAN.md](PLAN.md) has the
+  milestones and what comes next.
+
+## Results
+
+From the last two full evals: 33 hand-written questions, each asked three times, 99
+attempts a run, about $0.09 a run
+([record 0036](docs/decisions/0036-eval-limits-after-plain-answers.md)).
+
+|                                                         | Run 1    | Run 2    |
+| ------------------------------------------------------- | -------- | -------- |
+| Search finds the needed section                         | 48 of 66 | 48 of 66 |
+| Answerable questions passed (right facts, judged right) | 37 of 66 | 33 of 66 |
+| Questions with no answer in the directives, refused     | 19 of 24 | 18 of 24 |
+| Off-topic questions refused                             | 9 of 9   | 9 of 9   |
+| Answers held for review (of 99)                         | 18       | 22       |
+
+What it is still bad at:
+
+- **Search misses the section for 6 of the 22 answerable questions**, every time. They
+  are everyday wordings such as "are companies even allowed to burn gas like that?".
+  The model then answers without the section it needs.
+- **It holds answers that may be right.** 18 and 22 of 99 answers were held for review.
+  When I checked an earlier run by hand, 11 of the 12 held were right
+  ([0030](docs/decisions/0030-the-live-judge-keeps-its-question.md)).
+- **Scores move between runs.** One build scored 34, 40 and 44 of 66, so a single run
+  proves little unless the gap is large.
+- **It is a small test.** 33 questions I wrote myself, from directives I had read.
+  Every failure was read by hand, and none invented a rule, a limit or a step.
 
 ## What it does
 
 - **Answers with citations.** Retrieval over the current editions of
   Directive 060 (flaring, incinerating, venting) and Directive 017
-  (measurement). Every quote is checked word for word against the source;
-  only line breaks and spaces may differ.
+  (measurement). Every quote is checked against the source, and only
+  harmless differences pass: spaces and line breaks, `^3` for `³`, the case of the first
+  letter, and one mark at the end
+  ([0037](docs/decisions/0037-quote-check-ignores-exponent-form-first-letter-case-and-one-ending-mark.md)).
 - **Sends doubtful answers to a reviewer.** A judge gives two yes or no
   verdicts: is the answer supported by its citations, and is it on topic.
   Unless both are yes, the answer waits in a review queue to be approved,
@@ -242,10 +277,11 @@ an unknown cost, and that run's total is shown as unknown.
 A run still `running` after 10 minutes is marked `failed`. The app checks every
 minute, so a run whose process was lost ends up there.
 
-Citations are checked before any judge runs: each quote must be a substring of
-the chunk it names, and only whitespace may differ. An answer with a citation
-that fails the check is held for review, and only citations that pass are
-released.
+Citations are checked before any judge runs: each quote must be in the chunk it
+names, or in another retrieved chunk of the same directive and section, and may
+differ only as [0037](docs/decisions/0037-quote-check-ignores-exponent-form-first-letter-case-and-one-ending-mark.md)
+allows (the citation then points at that chunk). An answer with a citation that fails
+the check is held for review, and only citations that pass are released.
 
 An answer is also held when the judge replies with neither yes nor no. If the
 judge cannot be reached, the run fails.
@@ -267,7 +303,8 @@ run with chunk text; both are reviewer-only.
 ## Web app
 
 All styles are in `web/src/styles.css`, with the rules for new screens in
-[web/DESIGN.md](web/DESIGN.md). There is no CSS framework and no web font. The
+[web/DESIGN.md](web/DESIGN.md). There is no CSS framework. The two fonts (Bricolage Grotesque and Inter) are files in
+`web/public/fonts`, so nothing loads from another host. The
 header has an Auto / Light / Dark switch; Auto follows the system, and the
 choice is remembered in the browser. `make check-web` checks formatting, types
 and the build, and runs the few tests in `web/tests` with Node. There is no browser
@@ -312,7 +349,7 @@ which nothing runs by itself.
 
 `make eval` asks every question in `evals/cases.yaml` three times through the
 app's own pipeline and scores the answers. **It calls paid models**: a full run is
-32 cases × 3 = 96 questions, about $0.055 by the app's own count. It reads the
+33 cases × 3 = 99 questions, about $0.09 by the app's own count. It reads the
 cluster's database without writing to it
 ([ADR 0021](docs/decisions/0021-evals-run-from-a-working-tree.md)).
 
