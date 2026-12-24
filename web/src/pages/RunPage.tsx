@@ -3,9 +3,14 @@ import { useParams } from "react-router";
 import { ApiError, getRun, markSeen, type Run } from "../api/client";
 import { useAuth } from "../auth";
 import AnswerCard from "../AnswerCard";
-import UnverifiedCard from "../UnverifiedCard";
+import NoAnswerCard from "../NoAnswerCard";
 import WaitingCard from "../WaitingCard";
-import { showsUnverified, showsWaiting, statusWords } from "../runStatus";
+import {
+  showsFailed,
+  showsUnverified,
+  showsWaiting,
+  statusWords,
+} from "../runStatus";
 import { usePageTitle } from "../usePageTitle";
 
 // Tagged with the id it was fetched for, so a previous route's result is never shown.
@@ -66,7 +71,9 @@ export default function RunPage() {
       ) : showsWaiting(run.status, role) ? (
         <WaitingCard />
       ) : showsUnverified(run.status, role) ? (
-        <UnverifiedCard question={run.question} />
+        <NoAnswerCard question={run.question} kind="unverified" />
+      ) : showsFailed(run.status, role) ? (
+        <NoAnswerCard question={run.question} kind="failed" />
       ) : (
         <p>{statusWords(run.status, role)}</p>
       )}

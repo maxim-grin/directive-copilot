@@ -42,3 +42,8 @@ export function showsWaiting(status: Run["status"], role: Role): boolean {
 export function showsUnverified(status: Run["status"], role: Role): boolean {
   return role === "customer" && (status === "rejected" || status === "expired");
 }
+
+/** True when the asker gets the "something went wrong" card: a customer's failed run. */
+export function showsFailed(status: Run["status"], role: Role): boolean {
+  return role === "customer" && status === "failed";
+}
