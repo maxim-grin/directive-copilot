@@ -26,11 +26,13 @@ from copilot.usage import Price, UsageTracker
 
 logger = logging.getLogger(__name__)
 
+# The example question must be tested word for word: a small change in wording can make
+# search miss the section. Same rule for web/src/examples.ts.
 _OFF_TOPIC_ANSWER = (
     "Sorry, I can't help with that. I answer questions about measuring, flaring, "
     "incinerating and venting at Alberta oil and gas sites, using the AER's Directive "
-    '017 and Directive 060. For example: "Can an oil and gas site give off a smell '
-    'that reaches nearby homes?"'
+    '017 and Directive 060. For example: "How often must the inside parts of a gas '
+    'meter be inspected?"'
 )
 
 # Written by the owner. None may repeat an eval question (a test checks), or the eval
