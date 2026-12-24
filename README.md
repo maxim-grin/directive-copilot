@@ -61,16 +61,18 @@ attempts a run, about $0.09 a run
 
 What it is still bad at:
 
+- **Wrong answers can be shown without review.** By the eval judge's marks, 6 answers
+  in run 1 and 8 in run 2, out of 66, were released and wrong. The live judge checks
+  that an answer matches the text that was found, not that search found the right text.
 - **Search misses the section for 6 of the 22 answerable questions**, every time. They
   are everyday wordings such as "are companies even allowed to burn gas like that?".
   The model then answers without the section it needs.
 - **It holds answers that may be right.** 18 and 22 of 99 answers were held for review.
-  When I checked an earlier run by hand, 11 of the 12 held were right
-  ([0030](docs/decisions/0030-the-live-judge-keeps-its-question.md)).
+  The eval judge marked 12 of the 18 and 15 of the 22 correct. Those are the judge's
+  marks, not mine.
 - **Scores move between runs.** One build scored 34, 40 and 44 of 66, so a single run
   proves little unless the gap is large.
 - **It is a small test.** 33 questions I wrote myself, from directives I had read.
-  Every failure was read by hand, and none invented a rule, a limit or a step.
 
 ## What it does
 
@@ -353,7 +355,7 @@ app's own pipeline and scores the answers. **It calls paid models**: a full run 
 cluster's database without writing to it
 ([ADR 0021](docs/decisions/0021-evals-run-from-a-working-tree.md)).
 
-The cases are written by hand; [PLAN.md](PLAN.md#writing-the-cases) has the
+The cases are written by hand; [PLAN.md](PLAN.md#evaluation) has the
 format. In two other terminals, forward the database and the gateway:
 
 ```bash

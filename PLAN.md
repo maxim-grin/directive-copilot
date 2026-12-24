@@ -120,8 +120,8 @@ One interface (`copilot/judges/base.py`): `decide(question, fields) → Decision
 - **`LLMJudge`** (built, the default): Claude Haiku 5.5 through the `judge` alias. The
   provider sends no logprobs, so `p_yes` is 0 or 1
   ([0018](docs/decisions/0018-the-live-judge-returns-a-verdict-not-a-probability.md)).
-  Its question and inputs are tuned in
-  [0030](docs/decisions/0030-the-live-judge-keeps-its-question.md).
+  [0030](docs/decisions/0030-the-live-judge-keeps-its-question.md) tried also giving it the
+  question and the sources, and kept today's question.
 - **`FakeJudge`** (tests, and offline runs with `JUDGE=fake`).
 - **Decision model** (planned): GLiNER2.5-Decide, an open-weight encoder that returns
   probabilities and runs on CPU in the cluster, as a second judge to compare. Its intake
@@ -323,7 +323,7 @@ this file's git history.
 | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | ✓ Evals refuse `chat-dev` and any free model                                   | `tests/test_eval_preflight.py`                                                                                                                                                                                                                                          |
 | ✓ Every answer shows its citations with quoted text, edition and a PDF link    | `web/src/AnswerCard.tsx`                                                                                                                                                                                                                                                |
-| ✓ Unanswerable questions get a refusal, not a made-up answer                   | Every failure in both baselines was read by hand and none invents a rule, limit or step ([0036](docs/decisions/0036-eval-limits-after-plain-answers.md)); `flare-noise-limit`, `flaring-fine` and `new-battery-licence` refused in all 3 attempts of each, in both runs |
+| ☐ Unanswerable questions get a refusal, not a made-up answer | Refused 19 of 24 and 18 of 24 in the two baselines ([0036](docs/decisions/0036-eval-limits-after-plain-answers.md)); `flare-noise-limit`, `flaring-fine` and `new-battery-licence` refused in all 3 attempts of each, in both runs |
 | ✓ A customer can ask, a reviewer review, an admin manage users, and not across | `tests/test_routes_runs.py::test_ask_is_401_logged_out_and_403_for_reviewer_and_admin`, `tests/test_routes_reviews.py`, `tests/test_routes_admin.py`, `tests/test_routes_auth.py::test_every_api_route_requires_login_except_login`                                     |
 | ✓ Tests pass with a fake LLM and judge, no keys or cluster                     | `make test` (1,364 tests on 2026-12-24, no keys set); CI job in `.github/workflows/ci.yml`                                                                                                                                                                              |
 | ✓ The footer carries the disclaimer                                            | `web/src/App.tsx`                                                                                                                                                                                                                                                       |
