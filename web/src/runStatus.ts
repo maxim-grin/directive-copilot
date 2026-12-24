@@ -37,3 +37,8 @@ export function showsWaiting(status: Run["status"], role: Role): boolean {
     status === "pending_review" || (status === "running" && role === "customer")
   );
 }
+
+/** True when the asker gets the "couldn't verify" card: a customer's rejected or expired run. */
+export function showsUnverified(status: Run["status"], role: Role): boolean {
+  return role === "customer" && (status === "rejected" || status === "expired");
+}
