@@ -21,7 +21,11 @@ export default function NoAnswerCard({
           <p>
             Our checks weren&apos;t sure about the answer, so we didn&apos;t
             show it. You can ask again, maybe with a bit more detail, or check
-            the directive on <a href={AER_DIRECTIVES}>aer.ca</a>.
+            the directive on{" "}
+            <a href={AER_DIRECTIVES} target="_blank" rel="noopener noreferrer">
+              aer.ca
+            </a>
+            .
           </p>
         </>
       ) : (
