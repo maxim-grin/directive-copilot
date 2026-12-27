@@ -74,9 +74,9 @@
 **Files:**
 - Create: `tools/restore_check.sh`; Modify: `Makefile` (target `restore-check`, in `.PHONY` and help style), `README.md` later in Task 4.
 
-- [ ] **Step 1:** Script (container names `feat-metrics-views-*`, the pinned image `pgvector/pgvector:0.8.7-pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f`, trap removing containers and temp files): server A migrates with `copilot.migrate`, dumps `-Fc`; server B fresh restores with the runbook's exact `pg_restore --exit-on-error`; expect failure without the role file, success after piping `copilot/metrics_role.sql` into `psql`; as the reader read both views and check `rolconfig`. Exit non-zero on any wrong outcome.
-- [ ] **Step 2:** Run `make restore-check`; expect exit 0 and a printed line per case. Time it. If it is about a minute or less, add a CI job; otherwise leave it out and say so in the PR.
-- [ ] **Step 3:** Confirm `make test` does not run it. Commit `test: check a restore onto a fresh server`.
+- [x] **Step 1:** Script (container names `feat-metrics-views-*`, the pinned image `pgvector/pgvector:0.8.7-pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f`, trap removing containers and temp files): server A migrates with `copilot.migrate`, dumps `-Fc`; server B fresh restores with the runbook's exact `pg_restore --exit-on-error`; expect failure without the role file, success after piping `copilot/metrics_role.sql` into `psql`; as the reader read both views and check `rolconfig`. Exit non-zero on any wrong outcome.
+- [x] **Step 2:** Run `make restore-check`; expect exit 0 and a printed line per case. Time it. If it is about a minute or less, add a CI job; otherwise leave it out and say so in the PR.
+- [x] **Step 3:** Confirm `make test` does not run it. Commit `test: check a restore onto a fresh server`.
 
 ### Task 4: README restore runbook, PLAN, ADR 0038
 
