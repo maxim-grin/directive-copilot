@@ -1,6 +1,7 @@
 """Asked questions and their runs: the hourly cap, results and model usage."""
 
 import json
+import logging
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
@@ -12,6 +13,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from copilot.db import get_engine
+from copilot.metrics import RunMetrics
+
+logger = logging.getLogger(__name__)
 
 Status = Literal[
     "running",
@@ -99,8 +103,12 @@ class PipelineRuns(Protocol):
         final_answer: dict[str, Any] | None,
         usage: Sequence[UsageRow],
         grade: dict[str, Any] | None = None,
+        metrics: RunMetrics | None = None,
     ) -> None:
-        """Set the run's result and add its usage rows, all or nothing."""
+        """Set the run's result and add its usage rows, all or nothing.
+
+        ``metrics`` is saved apart and best effort: its failure never loses the result.
+        """
         ...
 
     def get(self, run_id: int) -> Run | None:
@@ -232,8 +240,12 @@ class SqlRunStore:
         final_answer: dict[str, Any] | None,
         usage: Sequence[UsageRow],
         grade: dict[str, Any] | None = None,
+        metrics: RunMetrics | None = None,
     ) -> None:
-        """Set the run's result and add its usage rows, all or nothing."""
+        """Set the run's result and add its usage rows, all or nothing.
+
+        ``metrics`` is saved apart and best effort: its failure never loses the result.
+        """
         with get_engine(self._url).begin() as connection:
             # No status guard: a run that outlived the cleaner keeps its real result.
             connection.execute(
@@ -262,6 +274,51 @@ class SqlRunStore:
                     ),
                     [{"run_id": run_id, **asdict(row)} for row in usage],
                 )
+        if metrics is not None:
+            self._save_metrics(run_id, metrics)
+
+    def _save_metrics(self, run_id: int, metrics: RunMetrics) -> None:
+        """Store the run's measurements in their own transaction; never raise.
+
+        A bad measurement must not cost the customer an answer already stored.
+        Only the error type is logged: a message can carry a connection string.
+        """
+        try:
+            with get_engine(self._url).begin() as connection:
+                # COALESCE: finish() can run twice (hold, then _fail); the first
+                # finished_at and step times stay, and a reason is never erased.
+                connection.execute(
+                    text(
+                        "UPDATE runs SET finished_at = COALESCE(finished_at, now()),"
+                        " search_seconds = COALESCE(search_seconds, :search),"
+                        " answer_seconds = COALESCE(answer_seconds, :answer),"
+                        " grade_seconds = COALESCE(grade_seconds, :grade),"
+                        " failure_reason = COALESCE(failure_reason, :reason)"
+                        " WHERE id = :run_id"
+                    ),
+                    {
+                        "search": metrics.search_seconds,
+                        "answer": metrics.answer_seconds,
+                        "grade": metrics.grade_seconds,
+                        "reason": metrics.failure_reason,
+                        "run_id": run_id,
+                    },
+                )
+                if metrics.passages:
+                    connection.execute(
+                        text("DELETE FROM run_passages WHERE run_id = :run_id"),
+                        {"run_id": run_id},
+                    )
+                    connection.execute(
+                        text(
+                            "INSERT INTO run_passages (run_id, rank, chunk_id,"
+                            " directive, section) VALUES (:run_id, :rank,"
+                            " :chunk_id, :directive, :section)"
+                        ),
+                        [{"run_id": run_id, **asdict(p)} for p in metrics.passages],
+                    )
+        except Exception as exc:
+            logger.error("run metrics not saved: %s", type(exc).__name__)
 
     def get(self, run_id: int) -> Run | None:
         """Return the run with this id, or ``None``."""
@@ -289,7 +346,7 @@ class SqlRunStore:
         with get_engine(self._url).begin() as connection:
             result = connection.execute(
                 text(
-                    "UPDATE runs SET status = 'failed'"
+                    "UPDATE runs SET status = 'failed', failure_reason = 'StaleRun'"
                     " WHERE status = 'running' AND created_at < now() - :stale_after"
                 ),
                 {"stale_after": STALE_AFTER},

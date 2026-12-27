@@ -280,6 +280,9 @@ def test_reader_sees_no_marker_in_any_view(
         {"r": run, "e": mark("edited"), "n": mark("note")},
     )
     add_usage(migrated, run, "0.1")
+    # The view shows failure_reason by design, so it only ever holds a fixed
+    # word: the exposed value must be exactly that, never anything longer.
+    migrated.execute(text("UPDATE runs SET failure_reason = 'StaleRun'"))
     migrated.execute(
         text(
             "INSERT INTO run_passages (run_id, rank, chunk_id, directive, section)"
@@ -321,6 +324,9 @@ def test_reader_sees_no_marker_in_any_view(
             reader, "SELECT viewname FROM pg_views WHERE schemaname = 'metrics'"
         )
         assert len(views) == 3
+        assert rows(reader, "SELECT DISTINCT failure_reason FROM metrics.runs") == [
+            "StaleRun"
+        ]
         for view in views:
             cells = [
                 str(cell)
@@ -422,6 +428,15 @@ def test_graded_run_is_always_held_or_not_held(migrated: Connection) -> None:
     for run in (add_run(migrated, status="failed"), add_run(migrated, grade=None)):
         found = view_row(migrated, run)
         assert (found["was_held"], found["held_reason"]) == (None, None)
+
+
+def test_held_run_whose_scores_all_pass_gets_the_no_verdict_reason(
+    migrated: Connection,
+) -> None:
+    # Low confidence with every score above the threshold: nothing names a cause.
+    only = grade(confidence=0.1, supported=0.9, on_topic=0.9, threshold=0.8)
+    found = view_row(migrated, add_run(migrated, grade=only))
+    assert (found["was_held"], found["held_reason"]) == (True, "no verdict")
 
 
 def test_seconds_to_answer_prefers_finished_at(migrated: Connection) -> None:

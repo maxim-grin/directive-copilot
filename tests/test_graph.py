@@ -28,6 +28,7 @@ from copilot.judges.base import Decision, Judge, JudgeError
 from copilot.judges.fake import FakeJudge
 from copilot.judges.llm import LLMJudge
 from copilot.llm import EmbeddingError, FakeChatModel
+from copilot.metrics import RunMetrics
 from copilot.runs import RateLimited, Run, Status, UsageRow
 from copilot.search import Passage
 from copilot.usage import Price
@@ -325,6 +326,7 @@ def test_a_store_that_cannot_finish_still_raises_ask_failed_without_its_message(
             final_answer: dict[str, Any] | None,
             usage: Sequence[UsageRow],
             grade: dict[str, Any] | None = None,
+            metrics: RunMetrics | None = None,
         ) -> None:
             raise ConnectionError("postgresql://u:hunter2@db")
 

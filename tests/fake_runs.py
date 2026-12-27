@@ -9,6 +9,7 @@ from uuid import UUID
 
 from fake_users import FakeUserStore
 
+from copilot.metrics import RunMetrics
 from copilot.runs import (
     OUTCOME_STATUSES,
     STALE_AFTER,
@@ -72,8 +73,9 @@ class FakeRunStore:
         final_answer: dict[str, Any] | None,
         usage: Sequence[UsageRow],
         grade: dict[str, Any] | None = None,
+        metrics: RunMetrics | None = None,
     ) -> None:
-        """Set the run's result and add its usage rows."""
+        """Set the run's result and add its usage rows; ``metrics`` is ignored."""
         run = self._runs[run_id]
         self._runs[run_id] = replace(
             run,
