@@ -69,12 +69,18 @@ and compares `pg_roles.rolconfig` and the privileges.
 `off_topic`, `was_held`, `held_reason`, `review_decision`, `seconds_to_answer`,
 `input_tokens`, `output_tokens`, `cost_usd`, `cost_unknown`.
 
-- `answerable` from `draft`; `off_topic` when the stored answer starts with the
-  fixed off-topic reply's opening (a test ties the migration's copy to
-  `_OFF_TOPIC_ANSWER`, like the web prefix test). The text itself is not selected.
-- `was_held`: grade `confidence < threshold`. `held_reason`, first match: `quote
-  check` (`checks_ok` false), `no verdict` (a score null), `supported` (below
-  threshold), `on topic` (below threshold); null when not held.
+- `answerable` from `draft`. `off_topic` is true when the stored answer starts
+  with the first sentence of the fixed reply, `Sorry, I can't help with that.`,
+  with either the straight or the curly apostrophe. Only that sentence is compared,
+  and the text itself is not selected. A test ties the migration's copy to the
+  first sentence of `_OFF_TOPIC_ANSWER`. Replies written before that wording
+  (other refusals) do not match, so they count as "couldn't find"
+  (`answerable` false, `off_topic` false). This is a known limit, not a bug.
+- `was_held`: grade `confidence < threshold`, with the threshold stored in the
+  run's grade, never today's setting. `held_reason`, first match: `quote check`
+  (`checks_ok` false); `supported` (a stored supported score below the
+  threshold, even when on topic had no verdict); `no verdict` (a score is null);
+  `on topic` (on topic score below the threshold). Null when not held.
 - `review_decision` from `reviews.decision`; the note and reviewer are not read.
 - `seconds_to_answer` = first `llm_usage.created_at` minus `runs.created_at`;
   null with no usage. Never `resolved_at`: it includes the reviewer's time.
@@ -84,22 +90,40 @@ and compares `pg_roles.rolconfig` and the privileges.
 **`metrics.usage`**, one row per model call: `run_id`, `created_at`, `node`,
 `kind`, `model`, `input_tokens`, `output_tokens`, `cost_usd`. No provider needed.
 
-**Tests** (integration, real Postgres): log in as `metrics_reader` (given a
-login in the test only); both views read; `questions`, `runs`, `reviews`,
-`users` raise permission denied; writes fail (read-only default); a column check
-that no view column is named like a text or user field. Restore proof, as in
-Evidence, as a test using Docker: dump with views and grants, restore with the
-runbook's exact command to a fresh server, once without the role file (expect
-failure) and once with it (expect success, reader reads the views, `rolconfig`
-restored).
+**Tests** (integration, real Postgres, in `make test`'s integration set):
+
+- *Privacy.* Put a unique marker in every text and JSON field of one run: the
+  question, draft, final answer (quotes), grade, the review's note and edited
+  answer, the user's name, and the checkpoint rows. Read every view in `metrics`
+  as the reader and assert no marker appears in any cell. Also assert each
+  view's exact column list, so a new column fails the test until someone
+  decides it is safe.
+- *Access.* Log in as `metrics_reader` (given a login in the test only). Both
+  views read. The reader is refused on every table in the `public` schema,
+  found by listing `pg_tables`, not by naming them; the checkpoint tables hold
+  question text too. Writes are refused after the reader runs
+  `SET default_transaction_read_only = off`, because the grants are the real
+  protection and the setting is only a default.
+- *Role file and migration agree:* both run on a fresh server; `pg_roles.rolconfig`
+  and the role's privileges match.
+- *Restore proof* (two servers, Docker): kept out of `make test`, in its own
+  target, `make restore-check`, backed by a script. It dumps a database with
+  the views and grants, restores with the runbook's exact command to a fresh
+  server, once without the role file (expects failure) and once with it
+  (expects success, the reader reads the views, `rolconfig` restored). Added to
+  CI only if it runs in about a minute.
 
 **Runbook.** No live restore runbook exists. The `pg_restore --exit-on-error`
 step is only in `docs/superpowers/plans/2026-11-30-ingest.md` (step 4), a plan.
 The homelab repo's `backup.sh` only dumps and runs `pg_restore --list`, which
 does not fail on a missing role. So no homelab PR is needed. A new README
-section "Restore from a backup" holds the one-off pod steps, with the role file
-before `pg_restore` and a note: `LOGIN` and the password do not come back, set
-them again by hand from Vault. The section is the only runbook text.
+section "Restore from a backup" holds the one-off pod steps. The role file reaches
+the server on stdin, so no file has to be copied into the pod:
+`kubectl -n directive-copilot exec -i <pod> -- psql -v ON_ERROR_STOP=1 -d postgres -f - < copilot/metrics_role.sql`,
+run before `pg_restore`. A note says `LOGIN` and the password do not come back:
+set them again by hand from Vault. The restoring user must be able to create
+roles; the official image's `POSTGRES_USER` is a superuser, which I assume holds
+for the `copilot` user and did not check on the cluster.
 
 ## PR 2: store what is missing (migration 0010)
 
@@ -109,7 +133,21 @@ them again by hand from Vault. The section is the only runbook text.
 a re-ingest changes ids; no foreign key to `chunks` for the same reason).
 
 - `failure_reason` is `"{ErrorType} status {n}"` or `"{ErrorType}"`, built by the
-  same code as today's log line (`_fail`). Never the message.
+  same code as today's log line (`_fail`). Never the message. Two failures have
+  no exception, so they get fixed reasons: `_respond` storing `failed` when the
+  draft is `None` after both attempts stores `InvalidModelOutput`, and the stale
+  sweep (`expire_stale`) stores `StaleRun`. Expiry of unreviewed runs is not a
+  failure and stores none.
+- **`finished_at` is when the app's work ended.** Only `finish()` sets it, and
+  only once (the first call wins). A review, an expiry or the stale sweep never
+  sets or changes it, so it never includes a reviewer's time. A stale run
+  has no `finished_at`.
+- **`finish()` can run twice for one run:** once for the hold, then from `_fail`
+  if the checkpoint write fails. The metrics save is safe for that: passages
+  are replaced (delete, then insert, in the metrics transaction) when the call
+  carries any, and kept when it carries none; step times and `finished_at` keep
+  the first value; `failure_reason` is kept if already set and set if not (the
+  second call adds it). Tested with both orders of calls.
 - Steps are timed in the graph nodes with a monotonic clock and kept in an object
   next to the usage tracker; `finish()` takes them as one optional argument.
   Failed runs store the steps that ran.
@@ -167,7 +205,8 @@ React component structure.
 
 ## Risks
 
-- `off_topic` in the view copies the reply's opening. If the reply's wording
-  changes, a new migration must recreate the view; the prefix test fails first.
-- Held-reason precedence is my call: when both scores are low, `supported` wins.
+- `off_topic` copies the reply's first sentence. If it changes, a new migration
+  must recreate the view; the tie test fails first. Older refusals count as
+  "couldn't find".
 - Timings measure wall time of each node, including model and database waits.
+- The runbook assumes the restoring user may create roles; not checked.
