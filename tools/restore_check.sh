@@ -13,11 +13,16 @@ role_file=${ROLE_FILE:-copilot/metrics_role.sql}
 start=$SECONDS
 work=$(mktemp -d)
 
+# Only containers this run started, so a pre-existing one is never removed.
+started=()
 cleanup() {
   rm -rf "$work"
-  docker rm -f -v "$a" "$b" >/dev/null 2>&1 || true
+  if [ "${#started[@]}" -gt 0 ]; then
+    docker rm -f -v "${started[@]}" >/dev/null 2>&1 || true
+  fi
 }
 trap cleanup EXIT
+trap 'exit 130' INT TERM
 
 fail() { echo "FAIL: $1" >&2; exit 1; }
 pass() { echo "PASS: $1"; }
@@ -31,8 +36,12 @@ wait_for() {
 }
 
 start_server() {
+  if docker inspect "$1" >/dev/null 2>&1; then
+    fail "container $1 already exists; remove it yourself, this script will not"
+  fi
   docker run -d --name "$1" "${@:2}" -e POSTGRES_USER=copilot \
     -e POSTGRES_PASSWORD=copilot -e POSTGRES_DB=copilot "$image" >/dev/null
+  started+=("$1")
   # Over TCP: the socket also answers during first-start setup, before a restart.
   wait_for docker exec "$1" pg_isready -h 127.0.0.1 -U copilot \
     || fail "$1 did not start"
@@ -47,7 +56,7 @@ DATABASE_URL="postgresql+psycopg://copilot:copilot@127.0.0.1:$port/copilot" \
   uv run python -m copilot.migrate || fail "migrating server A"
 docker exec "$a" pg_dump -U copilot -Fc -f /tmp/copilot.dump copilot
 docker cp "$a:/tmp/copilot.dump" "$work/copilot.dump"
-docker rm -f -v "$a" >/dev/null
+docker rm -f -v "$a" >/dev/null # a dump holds no role settings, so A is not needed
 
 start_server "$b"
 docker cp "$work/copilot.dump" "$b:/tmp/copilot.dump"
@@ -83,6 +92,6 @@ config=$(psql_b -d postgres -tAc \
   "SELECT array_to_string(rolconfig, ',') FROM pg_roles WHERE rolname = 'metrics_reader'")
 [ "$config" = "default_transaction_read_only=on,statement_timeout=10s" ] \
   || fail "metrics_reader settings are '$config'"
-pass "metrics_reader has default_transaction_read_only=on and statement_timeout=10s"
+pass "the role file set default_transaction_read_only=on and statement_timeout=10s on metrics_reader"
 
 echo "restore check took $((SECONDS - start)) s"
