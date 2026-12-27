@@ -97,6 +97,13 @@ class RunSummary(BaseModel):
     unseen: bool
 
 
+class SectionOut(BaseModel):
+    """A directive section search found; no chunk text or id."""
+
+    directive: str
+    section: str
+
+
 class RunOut(RunSummary):
     """A run in full; the answer fields are empty unless an answer was released."""
 
@@ -105,6 +112,8 @@ class RunOut(RunSummary):
     citations: list[CitationOut]
     cost: CostOut
     usage: list[UsageOut]
+    # Admins only: left unset, the key is absent from a customer's reply.
+    sections: list[SectionOut] | None = None
 
 
 class ErrorOut(BaseModel):
@@ -182,12 +191,12 @@ def _linked(citations: list[dict[str, Any]]) -> list[CitationOut]:
     ]
 
 
-def _detail(run: Run) -> RunOut:
-    """Return the full view of ``run``."""
+def _detail(run: Run, admin: bool = False) -> RunOut:
+    """Return the full view of ``run``; ``sections`` are set only for an admin."""
     # Any other status may hold an answer nobody has cleared for the asker.
     released = run.status in ("answered", "approved", "edited")
     answer = (run.final_answer if released else None) or {}
-    return RunOut(
+    out = RunOut(
         **_summary(run).model_dump(),
         answer=answer.get("answer"),
         answerable=answer.get("answerable"),
@@ -204,6 +213,9 @@ def _detail(run: Run) -> RunOut:
             for row in run.usage
         ],
     )
+    if admin:
+        out.sections = [SectionOut(directive=d, section=s) for d, s in run.passages]
+    return out
 
 
 # def, here and below: the model and the database must not block the event loop.
@@ -283,6 +295,8 @@ def list_runs(
 
 @router.get(
     "/runs/{run_id}",
+    # Unset, not None, drops ``sections`` for a customer and keeps null answers.
+    response_model_exclude_unset=True,
     responses={404: {"model": ErrorOut, "description": "Unknown run"}, **UNAVAILABLE},
 )
 def get_run(run_id: int, caller: Reader, runs: Runs) -> RunOut:
@@ -291,7 +305,7 @@ def get_run(run_id: int, caller: Reader, runs: Runs) -> RunOut:
         run = runs.get(run_id)
         if run is None or (caller.role != "admin" and run.user_id != caller.id):
             raise HTTPException(status_code=404, detail="Unknown run")
-        return _detail(run)
+        return _detail(run, admin=caller.role == "admin")
 
 
 @router.post(

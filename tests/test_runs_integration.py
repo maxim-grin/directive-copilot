@@ -661,3 +661,12 @@ def test_a_failure_finish_after_a_hold_with_the_same_metrics_object_keeps_one_se
         " FROM runs WHERE id = :i",
         i=run_id,
     ) == [(1.0, 2.0, 3.0, "ConnectionError")]
+
+
+def test_get_returns_the_stored_passages_in_rank_order(
+    store: SqlRunStore, user_id: int
+) -> None:
+    run_id = start(store, user_id)
+    assert store.get(run_id).passages == ()  # type: ignore[union-attr]
+    finish_with(store, run_id, RunMetrics(passages=(passage(2, 11), passage(1, 10))))
+    assert store.get(run_id).passages == (("D020", "1.1"), ("D020", "2.1"))  # type: ignore[union-attr]

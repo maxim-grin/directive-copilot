@@ -629,3 +629,25 @@ def test_a_citation_without_a_directive_has_no_link(
     runs.finish(run_id, "answered", None, {"answer": "a", "citations": [cited]}, ())
     detail = logged_in(app, "alice").get(f"/api/runs/{run_id}").json()
     assert detail["citations"][0]["source_url"] is None
+
+
+def test_admin_sees_the_sections_search_found(app: Any) -> None:
+    ask(logged_in(app, "alice"))
+    detail = logged_in(app, "boss").get("/api/runs/1").json()
+    assert detail["sections"] == [
+        {"directive": PASSAGE.directive, "section": PASSAGE.section}
+    ]
+    assert "chunk" not in str(detail["sections"])
+
+
+def test_customer_response_has_no_sections_key(app: Any) -> None:
+    alice = logged_in(app, "alice")
+    ask(alice)
+    assert "sections" not in alice.get("/api/runs/1").json()
+
+
+def test_other_customers_run_is_not_found(app: Any) -> None:
+    ask(logged_in(app, "carol"))
+    reply = logged_in(app, "alice").get("/api/runs/1")
+    assert reply.status_code == 404
+    assert "sections" not in reply.json()

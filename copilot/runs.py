@@ -62,6 +62,8 @@ class Run:
     usage: tuple[UsageRow, ...]
     grade: dict[str, Any] | None = None
     seen_at: datetime | None = None
+    # (directive, section) in rank order; chunk ids stay in the store.
+    passages: tuple[tuple[str, str], ...] = ()
 
     @property
     def cost_usd(self) -> Decimal | None:
@@ -534,7 +536,23 @@ class SqlRunStore:
             for row in rows:
                 fields = dict(row)
                 usage[fields.pop("run_id")].append(UsageRow(**fields))
-        return [Run(**run, usage=tuple(usage[run["id"]])) for run in runs]
+            passages: dict[int, list[tuple[str, str]]] = {run["id"]: [] for run in runs}
+            for found in connection.execute(
+                text(
+                    "SELECT run_id, directive, section FROM run_passages"
+                    " WHERE run_id = ANY(:ids) ORDER BY run_id, rank"
+                ),
+                {"ids": list(passages)},
+            ):
+                passages[found.run_id].append((found.directive, found.section))
+        return [
+            Run(
+                **run,
+                usage=tuple(usage[run["id"]]),
+                passages=tuple(passages[run["id"]]),
+            )
+            for run in runs
+        ]
 
 
 def _json(value: dict[str, Any] | None) -> str | None:

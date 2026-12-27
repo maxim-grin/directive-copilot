@@ -88,6 +88,11 @@ class FakeRunStore:
             final_answer=final_answer,
             grade=grade,
             usage=(*run.usage, *usage),
+            passages=(
+                tuple((p.directive, p.section) for p in metrics.passages)
+                if metrics is not None and metrics.passages
+                else run.passages
+            ),
         )
 
     def get(self, run_id: int) -> Run | None:
