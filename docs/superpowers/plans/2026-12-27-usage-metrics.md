@@ -59,15 +59,15 @@
 **Interfaces:**
 - Produces: schema `metrics`; `metrics.runs(id, created_at, status, answerable, off_topic, was_held, held_reason, review_decision, seconds_to_answer, input_tokens, output_tokens, cost_usd, cost_unknown)`; `metrics.usage(run_id, created_at, node, kind, model, input_tokens, output_tokens, cost_usd)`. `GRANT USAGE ON SCHEMA metrics`, `GRANT SELECT` on both views only.
 
-- [ ] **Step 1:** Tests, each failing first:
+- [x] **Step 1:** Tests, each failing first:
   - `test_runs_view_marks_held_reasons_in_the_agreed_order`: rows built through `SqlRunStore` or raw INSERT with grades covering: quote check (`checks_ok` false), supported 0.1 with on_topic null → `supported`, supported 0.9 with on_topic null → `no verdict`, on_topic below threshold → `on topic`, confidence at or above threshold → `was_held` false and reason null; a grade with `threshold` 0.5 stored while the app setting differs proves the stored one is used.
   - `test_runs_view_off_topic_accepts_straight_and_curly_apostrophes_and_older_refusals_do_not_match`; plus `test_migration_off_topic_sentence_is_the_first_sentence_of_the_graph_reply` (import `_OFF_TOPIC_ANSWER`, read the sentence from the migration module constant).
   - `test_seconds_to_answer_uses_first_usage_not_resolved_at` and null with no usage; `test_cost_is_unknown_without_usage_or_with_any_null_cost`.
   - `test_reader_sees_no_marker_in_any_view`: one marker string per field in question text, draft, final_answer (with a citation quote), grade, review note and edited answer, username, and every text/jsonb column of every checkpoint table (list via `information_schema.columns`); read all views in `metrics` as the reader; assert no cell contains a marker. Plus `test_each_view_has_exactly_its_agreed_columns` with the two column lists above.
   - `test_reader_is_refused_on_every_table_in_public`: list `pg_tables WHERE schemaname='public'`; SELECT each as the reader, expect `InsufficientPrivilege`; then `SET default_transaction_read_only = off` and try INSERT/UPDATE/DELETE on `runs` and on `metrics.runs`, expect refusal. Test logins: `ALTER ROLE metrics_reader LOGIN PASSWORD '…'` inside the test only.
-- [ ] **Step 2:** Run; expect FAIL.
-- [ ] **Step 3:** Add the schema, views and grants to the migration. Syntax to try (not yet run; the tests decide): held reason as one `CASE` over `(grade->>'supported')::float` and `(grade->>'threshold')::float`; `off_topic` as `final_answer->>'answer' ~ '^Sorry, I can(''|’)t help with that\.'`; cost via `LEFT JOIN LATERAL` over `llm_usage`; `review_decision` from `reviews.decision` only. `downgrade` drops views then schema.
-- [ ] **Step 4:** Run; expect PASS. Commit `feat: add Grafana views over runs and usage`.
+- [x] **Step 2:** Run; expect FAIL.
+- [x] **Step 3:** Add the schema, views and grants to the migration. Syntax to try (not yet run; the tests decide): held reason as one `CASE` over `(grade->>'supported')::float` and `(grade->>'threshold')::float`; `off_topic` as `final_answer->>'answer' ~ '^Sorry, I can(''|’)t help with that\.'`; cost via `LEFT JOIN LATERAL` over `llm_usage`; `review_decision` from `reviews.decision` only. `downgrade` drops views then schema.
+- [x] **Step 4:** Run; expect PASS. Commit `feat: add Grafana views over runs and usage`.
 
 ### Task 3: Restore check, its own target
 
