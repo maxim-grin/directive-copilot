@@ -51,6 +51,7 @@ def upgrade() -> None:
           coalesce(r.final_answer->>'answer' ~ '^{off_topic}', false) AS off_topic,
           (g.confidence < g.threshold) AS was_held,
           CASE
+            WHEN NOT coalesce(g.confidence < g.threshold, false) THEN NULL
             WHEN NOT g.checks_ok THEN 'quote check'
             WHEN g.supported < g.threshold THEN 'supported'
             WHEN g.supported IS NULL OR g.on_topic IS NULL THEN 'no verdict'
@@ -60,7 +61,7 @@ def upgrade() -> None:
           extract(epoch FROM u.first_at - r.created_at) AS seconds_to_answer,
           coalesce(u.input_tokens, 0) AS input_tokens,
           coalesce(u.output_tokens, 0) AS output_tokens,
-          coalesce(u.cost_usd, 0) AS cost_usd,
+          CASE WHEN u.n > 0 AND u.unpriced = 0 THEN u.cost_usd END AS cost_usd,
           (u.n IS NULL OR u.unpriced > 0) AS cost_unknown
         FROM runs r
         LEFT JOIN reviews rv ON rv.run_id = r.id

@@ -141,7 +141,7 @@ def test_runs_view_marks_held_reasons_in_the_agreed_order(migrated: Connection) 
     for reason, stored in cases.items():
         found = view_row(migrated, add_run(migrated, grade=stored))
         assert (found["was_held"], found["held_reason"]) == (True, reason)
-    # 0.85 is held by the app's 0.5 setting never, and by the stored 0.8 not either.
+    # 0.85 is above both the app's 0.5 and the stored 0.8, so it is not held.
     kept = view_row(migrated, add_run(migrated, grade=grade(confidence=0.85)))
     assert (kept["was_held"], kept["held_reason"]) == (False, None)
     # 0.6 would pass the app's 0.5, so only the stored 0.8 can hold it.
@@ -183,12 +183,20 @@ def test_cost_is_unknown_without_usage_or_with_any_null_cost(
     migrated: Connection,
 ) -> None:
     none = view_row(migrated, add_run(migrated))
-    assert (none["cost_unknown"], none["input_tokens"]) == (True, 0)
+    assert (none["cost_unknown"], none["input_tokens"], none["cost_usd"]) == (
+        True,
+        0,
+        None,
+    )
     partial = add_run(migrated)
     add_usage(migrated, partial, "0.25", tokens=3)
     add_usage(migrated, partial, None, tokens=4)
     found = view_row(migrated, partial)
-    assert (found["cost_unknown"], found["input_tokens"]) == (True, 7)
+    assert (found["cost_unknown"], found["input_tokens"], found["cost_usd"]) == (
+        True,
+        7,
+        None,
+    )
     full = add_run(migrated)
     add_usage(migrated, full, "0.25")
     add_usage(migrated, full, "0.5")
@@ -343,17 +351,60 @@ def test_reader_is_refused_on_every_table_in_public(
             with pytest.raises(ProgrammingError) as refused:
                 reader.execute(text(statement))
             assert isinstance(refused.value.orig, errors.InsufficientPrivilege)
-        # Postgres refuses a join view's writes as "not updatable" before it
-        # looks at grants, so only a refusal is asserted here, not its kind.
+        # metrics.runs is a join view: Postgres says "not updatable" before it
+        # checks grants, so only a refusal is asserted. The privilege test
+        # below is what proves the grants.
         for statement in (
             "INSERT INTO metrics.runs (id) VALUES (1)",
             "UPDATE metrics.runs SET status = 'failed'",
             "DELETE FROM metrics.runs",
+        ):
+            with pytest.raises(DBAPIError):
+                reader.execute(text(statement))
+        for statement in (
             "INSERT INTO metrics.usage (run_id) VALUES (1)",
             "UPDATE metrics.usage SET node = 'x'",
             "DELETE FROM metrics.usage",
         ):
-            with pytest.raises(DBAPIError):
+            with pytest.raises(ProgrammingError) as refused:
                 reader.execute(text(statement))
+            assert isinstance(refused.value.orig, errors.InsufficientPrivilege)
     finally:
         reader.engine.dispose()
+
+
+def test_reader_privileges_are_select_on_the_views_and_nothing_else(
+    migrated: Connection,
+) -> None:
+    def has(kind: str, name: str, privilege: str) -> bool:
+        return bool(
+            migrated.execute(
+                text(f"SELECT has_{kind}_privilege('metrics_reader', :n, :p)"),
+                {"n": name, "p": privilege},
+            ).scalar()
+        )
+
+    writes = ["INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"]
+    for view in ("metrics.runs", "metrics.usage"):
+        assert has("table", view, "SELECT")
+        assert not [p for p in writes if has("table", view, p)]
+    assert has("schema", "metrics", "USAGE")
+    assert not has("schema", "metrics", "CREATE")
+    tables = rows(
+        migrated, "SELECT tablename FROM pg_tables WHERE schemaname = 'public'"
+    )
+    assert tables
+    for table in tables:
+        assert not [
+            p for p in ["SELECT", *writes] if has("table", f"public.{table}", p)
+        ]
+
+
+def test_ungraded_runs_are_not_held_and_have_no_held_reason(
+    migrated: Connection,
+) -> None:
+    no_grade = add_run(migrated, status="failed")
+    no_threshold = add_run(migrated, grade={**grade(), "threshold": None})
+    for run in (no_grade, no_threshold):
+        found = view_row(migrated, run)
+        assert (found["was_held"], found["held_reason"]) == (None, None)
