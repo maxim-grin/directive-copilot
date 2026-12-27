@@ -1,11 +1,10 @@
 """The metrics_reader role: one file for restores, one migration, same result."""
 
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from alembic import command
-from conftest import execute_on_server, rows
+from conftest import execute_on_server, role_can_login, rows
 from sqlalchemy import URL, text
 
 from copilot.db import get_engine
@@ -27,20 +26,10 @@ def role_state(server: URL) -> list[str]:
         )
 
 
-def role_can_login(server: URL) -> bool:
-    """Return whether the role exists with LOGIN."""
-    with get_engine(server).connect() as connection:
-        return rows(
-            connection,
-            "SELECT rolcanlogin FROM pg_roles WHERE rolname = 'metrics_reader'",
-        ) == ["True"]
-
-
 def run_role_file(server: URL) -> None:
-    """Run the role file, statement by statement as psql would."""
+    """Run the role file, sent as one multi-statement string."""
     engine = get_engine(server)
     with engine.begin() as connection:
-        # The file is one DO block and two ALTERs; psycopg takes them as one string.
         connection.exec_driver_sql(ROLE_FILE.read_text())
 
 
@@ -50,23 +39,6 @@ def migrate_to_0009(database: str) -> None:
     command.upgrade(config, "0009")
     command.downgrade(config, "0008")
     command.upgrade(config, "0009")
-
-
-@pytest.fixture
-def role(server: URL) -> Iterator[None]:
-    """Guard the cluster-wide role: refuse a live one, restore it afterwards."""
-    if role_can_login(server):
-        pytest.fail("metrics_reader can log in on this server; refusing to touch it")
-    try:
-        yield
-    finally:
-        # A test may have given it LOGIN and a password, so reset by hand.
-        execute_on_server(
-            server,
-            "DO $$ BEGIN IF EXISTS (SELECT FROM pg_roles"
-            " WHERE rolname = 'metrics_reader') THEN"
-            " ALTER ROLE metrics_reader NOLOGIN PASSWORD NULL; END IF; END $$",
-        )
 
 
 def test_role_file_and_migration_give_the_same_role_settings(
