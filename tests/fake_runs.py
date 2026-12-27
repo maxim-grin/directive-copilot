@@ -30,6 +30,8 @@ class FakeRunStore:
         self._runs: dict[int, Run] = {}
         self._threads: dict[int, UUID] = {}
         self.reviews: dict[int, dict[str, Any]] = {}
+        # What the last finish() of each run was given, for tests of the caller.
+        self.metrics: dict[int, RunMetrics] = {}
         self.now = datetime.now(UTC)
 
     def start(
@@ -75,7 +77,9 @@ class FakeRunStore:
         grade: dict[str, Any] | None = None,
         metrics: RunMetrics | None = None,
     ) -> None:
-        """Set the run's result and add its usage rows; ``metrics`` is ignored."""
+        """Set the run result and usage; keep ``metrics`` in ``self.metrics``."""
+        if metrics is not None:
+            self.metrics[run_id] = metrics
         run = self._runs[run_id]
         self._runs[run_id] = replace(
             run,
