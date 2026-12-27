@@ -45,10 +45,10 @@
 **Interfaces:**
 - Produces: revision `0009` (down `0008`) with role creation inlined (not read from the file); `metrics_role.sql` idempotent: `DO $$ … IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'metrics_reader') THEN CREATE ROLE metrics_reader NOLOGIN; END IF; END $$;` then two separate statements, `ALTER ROLE metrics_reader SET default_transaction_read_only = on` and `ALTER ROLE metrics_reader SET statement_timeout = '10s'`. `NOLOGIN` appears only in `CREATE ROLE`, never in an `ALTER ROLE`: the runbook's test restore runs on the live server, and an `ALTER ROLE … NOLOGIN` would lock Grafana out. The combined `ALTER ROLE … NOLOGIN SET …` form is a syntax error in Postgres 16.
 
-- [ ] **Step 1:** Write `test_role_file_and_migration_give_the_same_role_settings`: on a fresh server (`server` fixture, use `execute_on_server`), run the file twice (idempotent, no error) and read `rolconfig`, `rolcanlogin`, `rolsuper`; then drop the role, migrate to `0009`, read the same; assert equal and equal to the spec values. Also `test_role_file_and_migration_keep_login_and_password_on_an_existing_role`: give the role `LOGIN` and a password, run the file and then the migration again, then connect as the role with the same password and assert `rolcanlogin` is still true.
-- [ ] **Step 2:** Run `uv run pytest tests/test_metrics_role_integration.py -m integration`; expect FAIL (no file).
-- [ ] **Step 3:** Write the file and the migration's role statements (same effect, own text). The role is cluster-wide: `downgrade` drops the schema but leaves the role (other databases may use it); say so in the docstring.
-- [ ] **Step 4:** Run the test; expect PASS. Commit `feat: create the metrics_reader role`.
+- [x] **Step 1:** Write `test_role_file_and_migration_give_the_same_role_settings`: on a fresh server (`server` fixture, use `execute_on_server`), run the file twice (idempotent, no error) and read `rolconfig`, `rolcanlogin`, `rolsuper`; then drop the role, migrate to `0009`, read the same; assert equal and equal to the spec values. Also `test_role_file_and_migration_keep_login_and_password_on_an_existing_role`: give the role `LOGIN` and a password, run the file and then the migration again, then connect as the role with the same password and assert `rolcanlogin` is still true.
+- [x] **Step 2:** Run `uv run pytest tests/test_metrics_role_integration.py -m integration`; expect FAIL (no file).
+- [x] **Step 3:** Write the file and the migration's role statements (same effect, own text). The role is cluster-wide: `downgrade` drops the schema but leaves the role (other databases may use it); say so in the docstring.
+- [x] **Step 4:** Run the test; expect PASS. Commit `feat: create the metrics_reader role`.
 
 ### Task 2: Views, grants, privacy and access tests
 
