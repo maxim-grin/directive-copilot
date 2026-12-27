@@ -127,10 +127,10 @@ Cut from `main` after PR 1 merged; `gh pr create --draft` (base `main`) once the
 
 **Files:** Modify `copilot/graph.py` (`_retrieve`, `_answer`, `_grade`, `_respond`, `_hold`, `_fail`), `tests/test_graph.py`, `tests/test_graph_review.py`.
 
-- [ ] **Step 1:** Tests with the fake LLM and judge: `test_answered_run_passes_step_times_and_ranked_passages_to_finish` (ranks start at 1 in search order; section and chunk id from `Passage`); `test_failed_run_stores_the_steps_that_ran`; `test_invalid_draft_after_two_attempts_stores_invalidmodeloutput`; `test_failed_reason_is_the_type_name_and_status_never_the_message` (an exception whose message holds a fake database URL).
-- [ ] **Step 2:** Run; expect FAIL.
-- [ ] **Step 3:** A `RunMetrics` collector made beside the `UsageTracker` and carried in `config["configurable"]`; `_retrieve` gains a `config` argument. `UsageTracker` is built in `copilot/graph.py` around line 271; create the `RunMetrics` collector there, next to it. Use `time.monotonic()`. `_fail` builds the reason with the same string as its log line and passes `metrics=`. Prompt, search and judge are untouched; `make test` includes the prompt tests unchanged.
-- [ ] **Step 4:** Run `make test`; expect PASS. Commit `feat: time each step and record why a run failed`.
+- [x] **Step 1:** Tests with the fake LLM and judge: `test_answered_run_passes_step_times_and_ranked_passages_to_finish` (ranks start at 1 in search order; section and chunk id from `Passage`); `test_failed_run_stores_the_steps_that_ran`; `test_invalid_draft_after_two_attempts_stores_invalidmodeloutput`; `test_failed_reason_is_the_type_name_and_status_never_the_message` (an exception whose message holds a fake database URL).
+- [x] **Step 2:** Run; expect FAIL.
+- [x] **Step 3:** A `RunMetrics` collector made beside the `UsageTracker` and carried in `config["configurable"]`; `_retrieve` gains a `config` argument. `UsageTracker` is built in `copilot/graph.py` around line 271; create the `RunMetrics` collector there, next to it. Use `time.monotonic()`. `_fail` builds the reason with the same string as its log line and passes `metrics=`. Prompt, search and judge are untouched; `make test` includes the prompt tests unchanged.
+- [x] **Step 4:** Run `make test`; expect PASS. Commit `feat: time each step and record why a run failed`.
 
 ### Task 8: Sections for admins on the run page
 
