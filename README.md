@@ -42,8 +42,8 @@ In progress. It runs on my homelab Kubernetes cluster.
 - **Works:** accounts, questions with quoted sources and cost, the judge, the review
   queue, the evals, and the web app in light and dark, on a phone too.
 - **Not built yet:** the `/evals` page, infrastructure cost, the local decision model as a
-  second judge, and the Azure deployment. Grafana replaces the planned `/costs` page. [PLAN.md](PLAN.md) has the
-  milestones and what comes next.
+  second judge, and the Azure deployment. Grafana replaces the planned `/costs` page.
+  [PLAN.md](PLAN.md) has the milestones and what comes next.
 
 ## Results
 
@@ -320,7 +320,8 @@ read-only, with a 10 s statement timeout. Until the owner gives it `LOGIN` and a
 password by hand (from Vault), nobody can connect as it.
 
 - `cost_usd` is NULL whenever `cost_unknown` is true (no usage, or any call with an
-  unknown price). Panels sum only fully priced runs.
+  unknown price). A panel should sum `cost_usd` over runs where `cost_unknown` is false; `sum()` and
+  `avg()` skip NULL costs.
 - `seconds_to_answer` is the first model call minus the run's creation. It never
   includes reviewer time.
 - Older refusals with other wording count as "couldn't find", not off-topic.

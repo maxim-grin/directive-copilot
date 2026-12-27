@@ -64,3 +64,4 @@ record accepts an edit to its Status line and nothing else.
 | [0035](0035-plain-answers-first.md) | Plain answers first | Accepted |
 | [0036](0036-eval-limits-after-plain-answers.md) | Eval limits after plain answers | Accepted |
 | [0037](0037-quote-check-ignores-exponent-form-first-letter-case-and-one-ending-mark.md) | The quote check also ignores the exponent form, the first letter's case and one ending mark | Accepted |
+| [0038](0038-usage-metrics-through-views.md) | Usage metrics through views | Accepted |

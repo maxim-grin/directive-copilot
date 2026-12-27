@@ -9,7 +9,9 @@ Grafana must show how many questions were held, how long answers take, what they
 cost and whether users found them helpful, without ever reading what people asked
 or what the app answered. Today that means reading `runs` and `llm_usage` by hand.
 
-Measured, in Docker on the pinned `pgvector/pgvector:pg16` image: a `-Fc` dump of a
+Measured, in Docker on the pinned
+`pgvector/pgvector:0.8.7-pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f`
+image: a `-Fc` dump of a
 database with a `metrics` view and `GRANT ... TO metrics_reader`, restored with
 `pg_restore --exit-on-error` into a fresh server, fails without the role
 (`role "metrics_reader" does not exist`, exit 1) and works with the role created
@@ -47,7 +49,7 @@ context was unavailable. The views will show them once deployed.
 ## Consequences
 
 - Views must be dropped and recreated to change, and each recreation must repeat
-  the grant; a test checks the reader after every migration.
+  the grant; the reader will be checked after migrations 0010 and 0011.
 - A restore needs one extra documented step, and a person must set `LOGIN` and the
   password again.
 - Grafana replaces the planned `/costs` page. Infrastructure cost stays planned.
