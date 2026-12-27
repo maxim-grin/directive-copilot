@@ -390,7 +390,7 @@ class Pipeline:
     ) -> None:
         """Log the error's type and HTTP status; store the run as failed with usage.
 
-        ``metrics`` gets the same text as its failure reason, never a message.
+        Stores the same text as the log line as ``metrics.failure_reason``.
         """
         # Tells a refused key from a rate limit.
         if status is not None:

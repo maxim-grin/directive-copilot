@@ -1,6 +1,7 @@
 """Held runs pause in the graph and resume when a reviewer decides."""
 
 import json
+from dataclasses import replace
 from typing import Any
 from uuid import uuid4
 
@@ -30,6 +31,7 @@ from copilot.judges.base import Judge
 from copilot.judges.fake import FakeJudge
 from copilot.judges.llm import LLMJudge
 from copilot.llm import FakeChatModel
+from copilot.metrics import RunMetrics
 from copilot.runs import UsageRow
 
 
@@ -445,6 +447,46 @@ def test_a_checkpoint_failure_after_the_hold_fails_the_run_without_duplicating_u
     ]
     assert run.draft is not None and run.draft["answer"] == "038 does."
     assert run.grade is not None
+
+
+class SnapshotRuns(FakeRunStore):
+    """Keeps a copy of the metrics each finish() was given, in call order."""
+
+    def finish(self, *args: Any, **kwargs: Any) -> None:
+        """Snapshot the metrics argument, then store as the fake does."""
+        metrics = kwargs.get("metrics") or (args[6] if len(args) > 6 else None)
+        self.snapshots.append(replace(metrics) if metrics is not None else None)
+        super().finish(*args, **kwargs)
+
+    snapshots: list[RunMetrics | None] = []  # noqa: RUF012 - reset per instance below
+
+    def __init__(self, users: FakeUserStore) -> None:
+        """Start with no snapshots."""
+        super().__init__(users)
+        self.snapshots = []
+
+
+def test_a_failure_after_the_hold_finishes_again_with_the_same_measurements() -> None:
+    users = FakeUserStore()
+    users.create("ann", "customer", "hash")
+    runs = SnapshotRuns(users)
+    judge = LLMJudge(FakeChatModel(replies=["no", "no"]), PRICES)
+    asking = build(
+        runs, FakeChatModel(replies=[reply()]), FailingPut(runs), judge=judge
+    )
+    with pytest.raises(AskFailed):
+        asking.ask(1, QUESTION)
+    hold, fail = runs.snapshots
+    assert hold is not None and fail is not None
+    assert hold.failure_reason is None
+    assert fail.failure_reason == "ConnectionError"
+    assert hold.passages == fail.passages != ()
+    assert (hold.search_seconds, hold.answer_seconds, hold.grade_seconds) == (
+        fail.search_seconds,
+        fail.answer_seconds,
+        fail.grade_seconds,
+    )
+    assert fail.grade_seconds is not None
 
 
 def test_approving_a_resolved_invalid_only_run_raises_not_resumable(

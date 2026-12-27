@@ -637,3 +637,27 @@ def test_second_finish_keeps_the_first_step_times_and_fills_missing_ones(
         "SELECT search_seconds, answer_seconds FROM runs WHERE id = :i",
         i=run_id,
     ) == [(1.0, 2.0)]
+
+
+def test_a_failure_finish_after_a_hold_with_the_same_metrics_object_keeps_one_set(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    run_id = start(store, user_id)
+    metrics = RunMetrics(
+        search_seconds=1.0,
+        answer_seconds=2.0,
+        grade_seconds=3.0,
+        passages=(passage(1, 10), passage(2, 11)),
+    )
+    finish_with(store, run_id, metrics)
+    metrics.failure_reason = "ConnectionError"
+    store.finish(run_id, "failed", None, None, (), None, metrics)
+    assert stored(
+        database, "SELECT rank, chunk_id FROM run_passages WHERE run_id = :i", i=run_id
+    ) == [(1, 10), (2, 11)]
+    assert stored(
+        database,
+        "SELECT search_seconds, answer_seconds, grade_seconds, failure_reason"
+        " FROM runs WHERE id = :i",
+        i=run_id,
+    ) == [(1.0, 2.0, 3.0, "ConnectionError")]
