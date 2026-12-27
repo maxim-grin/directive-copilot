@@ -624,3 +624,16 @@ def test_stale_sweep_stores_the_stale_run_reason(
     assert stored(
         database, "SELECT failure_reason FROM runs WHERE id = :i", i=stale
     ) == [("StaleRun",)]
+
+
+def test_second_finish_keeps_the_first_step_times_and_fills_missing_ones(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    run_id = start(store, user_id)
+    finish_with(store, run_id, RunMetrics(search_seconds=1.0))
+    finish_with(store, run_id, RunMetrics(search_seconds=9.0, answer_seconds=2.0))
+    assert stored(
+        database,
+        "SELECT search_seconds, answer_seconds FROM runs WHERE id = :i",
+        i=run_id,
+    ) == [(1.0, 2.0)]
