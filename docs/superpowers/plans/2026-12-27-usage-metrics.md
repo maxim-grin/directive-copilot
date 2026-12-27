@@ -138,9 +138,9 @@ Cut from `main` after PR 1 merged; `gh pr create --draft` (base `main`) once the
 
 **Interfaces:** `RunOut.sections: list[SectionOut] | None` where `SectionOut(directive: str, section: str)`; omitted for non-admins with `response_model_exclude_none` on that field or a separate admin model; verify the key is absent in the customer JSON.
 
-- [ ] **Step 1:** Tests: `test_admin_sees_the_sections_search_found`; `test_customer_response_has_no_sections_key`; `test_other_customers_run_is_not_found`; a `node --test` test of the plain function `canSeeSections(role)` in `web/src/voteRules.ts`'s sibling `web/src/sections.ts`; no component test.
-- [ ] **Step 2–4:** Fail, implement, `make test`, `make check-web`; pass. Commit `feat: show admins the sections search found`.
-- [ ] **Step 5:** Review, fix, `gh pr ready` for this PR.
+- [x] **Step 1:** Tests: `test_admin_sees_the_sections_search_found`; `test_customer_response_has_no_sections_key`; `test_other_customers_run_is_not_found`; a `node --test` test of the plain function `canSeeSections(role)` in `web/src/voteRules.ts`'s sibling `web/src/sections.ts`; no component test.
+- [x] **Step 2–4:** Fail, implement, `make test`, `make check-web`; pass. Commit `feat: show admins the sections search found`.
+- [x] **Step 5:** Whole-branch review and fixes. `gh pr ready` is held until the owner reviews PR 2 (owner asked to stop after it).
 
 ---
 
