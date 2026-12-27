@@ -85,7 +85,9 @@
 - [x] **Step 1:** README: new section "Restore from a backup": one-off pod steps from the ingest plan, with the role file piped in before `pg_restore`: `kubectl -n directive-copilot exec -i <pod> -- psql -v ON_ERROR_STOP=1 -d postgres -f - < copilot/metrics_role.sql`; the note that LOGIN and the password do not come back (set by hand from Vault); that the `copilot` user is the image's `POSTGRES_USER`, a superuser, so it can create roles (no caveat needed). README line 44 and PLAN lines 26, 178, 247–248, 309, 335, 339: Grafana replaces `/costs`; infrastructure cost stays planned.
 - [x] **Step 2:** ADR 0038, Status Accepted: views not copies; role and grants; restore evidence from the spec; covers all three PRs. Run `make lint` and the repo's doc checks; expect PASS.
 - [x] **Step 3:** Run `make test`, `make test-integration` (needs `DATABASE_URL`), `make lint`. Commit `docs: describe the metrics views and the restore steps`.
-- [ ] **Step 4:** Request review (`superpowers:requesting-code-review`), fix findings, then `gh pr ready 95`. Owner merges.
+- [x] **Step 4:** Whole-branch review (done, no blocking findings), fixes applied.
+
+The owner reviews PR 1 before PR 2 starts, then runs `gh pr ready 95` or tells me to; the PR stays draft until then. Remove the local test container `feat-metrics-views-db` before that. The owner merges.
 
 ---
 
