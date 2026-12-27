@@ -23,7 +23,7 @@ differ.
 - Ingestion: PDF → sections → chunks → embeddings → pgvector.
 - A LangGraph workflow: retrieve, answer, grade, then respond or hold for review.
 - A judge behind one interface, used by the grade step and by the evals.
-- A web app: ask, my questions, review queue, user admin. **Planned:** `/evals` and `/costs`.
+- A web app: ask, my questions, review queue, user admin. **Planned:** `/evals`. Grafana replaces `/costs`.
 - About 30 hand-written eval cases with expected answers, required facts and sections.
 - Token and dollar cost per model call, stored with each answer. **Planned:** infrastructure
   cost and an all-in cost per question.
@@ -175,7 +175,7 @@ lacks the dependency. Roles don't inherit.
 | POST             | `/api/reviews/{run_id}`                 | reviewer                | approve, edit or reject                                                                                     |
 | GET              | `/healthz`, `/readyz`                   | open                    | liveness; readiness checks the database                                                                     |
 
-**Planned:** `/api/evals/*` and `/api/costs`.
+**Planned:** `/api/evals/*`.
 
 Web routes: `/login`, `/` (ask), `/questions`, `/runs/:id`, `/review`, `/review/:id`,
 `/admin/users`. A rejected, expired or failed run shows a customer a card with "Ask this
@@ -245,8 +245,8 @@ cost.
 
 **Planned:** infrastructure cost (`config/infra.<env>.yaml` estimates, written daily by a
 CronJob into `infra_costs`; for Azure optionally actuals from Cost Management), and a
-`/costs` page with LLM spend by node and model, infrastructure spend, and an all-in
-cost per question next to the LLM-only one.
+Grafana dashboard (replacing the `/costs` page) with LLM spend by node and model,
+infrastructure spend, and an all-in cost per question next to the LLM-only one.
 
 ## Project layout
 
@@ -297,19 +297,19 @@ off. Prices change in `config/prices.yaml` together with any alias repoint.
 
 ## Milestones
 
-| #   | Milestone                                                                 | Status                                                                                                                 | Where                                                                                          |
-| --- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| 0   | Cluster prep: namespace, Postgres, Ollama, LiteLLM aliases, Vault secrets | Done                                                                                                                   | the homelab repo's `argocd/apps/directive-copilot/`                                            |
-| 1   | Skeleton: API, migrations, web app, image on GHCR, ingress                | Done                                                                                                                   | `copilot/api.py`, `Dockerfile`, tags `v0.x`                                                    |
-| 2   | Ingest two directives                                                     | Done                                                                                                                   | `copilot/ingest.py`, `parse.py`, `chunks.py`                                                   |
-| 2a  | Accounts and roles                                                        | Done                                                                                                                   | `copilot/routes/auth.py`, `admin.py`, [0011](docs/decisions/0011-accounts-built-in-the-app.md) |
-| 3   | Graph happy path with citations and run history                           | Done                                                                                                                   | `copilot/graph.py`, `routes/runs.py`                                                           |
-| 4   | Grading and human review                                                  | Done                                                                                                                   | `copilot/grading.py`, `judges/llm.py`, `routes/reviews.py`                                     |
-| 5   | Evals                                                                     | Partly: cases, runner, scoring, baselines and compare are done; the Job and the `/evals` page are not                  | `copilot/evals/`, `evals/`                                                                     |
-| 6   | Token and cost tracking                                                   | Partly: usage rows, prices and the cost on each answer are done; infrastructure cost, the CronJob and `/costs` are not | `copilot/usage.py`, `config/prices.yaml`                                                       |
-| 7   | Decision judge and comparison                                             | Partly: judge inputs, 75 hand marks and a replay tool exist; no decision service or `DecisionJudge`                    | `tools/replay_judge.py`, `evals/labels/`                                                       |
-| 8   | Azure: provision                                                          | Not started                                                                                                            | no `deploy/` yet                                                                               |
-| 9   | Azure: move and compare                                                   | Not started                                                                                                            |                                                                                                |
+| #   | Milestone                                                                 | Status                                                                                                                                  | Where                                                                                          |
+| --- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| 0   | Cluster prep: namespace, Postgres, Ollama, LiteLLM aliases, Vault secrets | Done                                                                                                                                    | the homelab repo's `argocd/apps/directive-copilot/`                                            |
+| 1   | Skeleton: API, migrations, web app, image on GHCR, ingress                | Done                                                                                                                                    | `copilot/api.py`, `Dockerfile`, tags `v0.x`                                                    |
+| 2   | Ingest two directives                                                     | Done                                                                                                                                    | `copilot/ingest.py`, `parse.py`, `chunks.py`                                                   |
+| 2a  | Accounts and roles                                                        | Done                                                                                                                                    | `copilot/routes/auth.py`, `admin.py`, [0011](docs/decisions/0011-accounts-built-in-the-app.md) |
+| 3   | Graph happy path with citations and run history                           | Done                                                                                                                                    | `copilot/graph.py`, `routes/runs.py`                                                           |
+| 4   | Grading and human review                                                  | Done                                                                                                                                    | `copilot/grading.py`, `judges/llm.py`, `routes/reviews.py`                                     |
+| 5   | Evals                                                                     | Partly: cases, runner, scoring, baselines and compare are done; the Job and the `/evals` page are not                                   | `copilot/evals/`, `evals/`                                                                     |
+| 6   | Token and cost tracking                                                   | Partly: usage rows, prices and the cost on each answer are done; infrastructure cost and the CronJob are not; Grafana replaces `/costs` | `copilot/usage.py`, `config/prices.yaml`                                                       |
+| 7   | Decision judge and comparison                                             | Partly: judge inputs, 75 hand marks and a replay tool exist; no decision service or `DecisionJudge`                                     | `tools/replay_judge.py`, `evals/labels/`                                                       |
+| 8   | Azure: provision                                                          | Not started                                                                                                                             | no `deploy/` yet                                                                               |
+| 9   | Azure: move and compare                                                   | Not started                                                                                                                             |                                                                                                |
 
 Milestone 7's note on trying Jev (a probability-returning judge, through LiteLLM's
 `/v1/systemone`) and checking GLiNER's input limit against the longest cited texts is in
@@ -332,11 +332,11 @@ this file's git history.
 | ☐ One sample question reliably goes to review                                  | not proven: `compare-volume-reporting` was held 3 of 3 in baseline 1 and not in baseline 2                                                                                                                                          |
 | ☐ `/evals` shows real numbers and compares judges                              | not built                                                                                                                                                                                                                           |
 | ☐ Every answer shows its tokens and cost split by node                         | the answer card shows the total; the split is only in `GET /api/runs/{id}`                                                                                                                                                          |
-| ☐ `/costs` shows LLM, judge and infrastructure spend                           | not built                                                                                                                                                                                                                           |
+| ☐ Grafana shows LLM, judge and infrastructure spend                            | not built                                                                                                                                                                                                                           |
 
 **Azure** (none can be proved yet): the same image tag runs there; `terraform plan` shows no
 drift; `terraform destroy` is clean; the public URL loads in under 3 s; `/evals` shows
-the profile comparison; `/costs` shows Azure infrastructure cost.
+the profile comparison; Grafana shows Azure infrastructure cost.
 
 ## Next steps
 
