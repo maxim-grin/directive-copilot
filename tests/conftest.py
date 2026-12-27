@@ -55,3 +55,29 @@ def database(
     finally:
         get_engine(url).dispose()
         execute_on_server(server, f'DROP DATABASE "{name}" WITH (FORCE)')
+
+
+def role_can_login(server: URL) -> bool:
+    """Return whether the role exists with LOGIN."""
+    with get_engine(server).connect() as connection:
+        return rows(
+            connection,
+            "SELECT rolcanlogin FROM pg_roles WHERE rolname = 'metrics_reader'",
+        ) == ["True"]
+
+
+@pytest.fixture
+def role(server: URL) -> Iterator[None]:
+    """Guard the cluster-wide role: refuse a live one, restore it afterwards."""
+    if role_can_login(server):
+        pytest.fail("metrics_reader can log in on this server; refusing to touch it")
+    try:
+        yield
+    finally:
+        # A test may have given it LOGIN and a password, so reset by hand.
+        execute_on_server(
+            server,
+            "DO $$ BEGIN IF EXISTS (SELECT FROM pg_roles"
+            " WHERE rolname = 'metrics_reader') THEN"
+            " ALTER ROLE metrics_reader NOLOGIN PASSWORD NULL; END IF; END $$",
+        )

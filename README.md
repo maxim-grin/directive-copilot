@@ -41,9 +41,9 @@ In progress. It runs on my homelab Kubernetes cluster.
 
 - **Works:** accounts, questions with quoted sources and cost, the judge, the review
   queue, the evals, and the web app in light and dark, on a phone too.
-- **Not built yet:** the `/evals` and `/costs` pages, infrastructure cost, the local
-  decision model as a second judge, and the Azure deployment. [PLAN.md](PLAN.md) has the
-  milestones and what comes next.
+- **Not built yet:** the `/evals` page, infrastructure cost, the local decision model as a
+  second judge, and the Azure deployment. Grafana replaces the planned `/costs` page.
+  [PLAN.md](PLAN.md) has the milestones and what comes next.
 
 ## Results
 
@@ -312,6 +312,62 @@ choice is remembered in the browser. `make check-web` checks formatting, types
 and the build, and runs the few tests in `web/tests` with Node. There is no browser
 test suite, so look at a new screen in light and dark and at phone width.
 
+## Metrics for Grafana
+
+Role `metrics_reader` reads the `metrics` schema and nothing else: views `metrics.runs`
+and `metrics.usage`, never a question, answer, quote, note or user. It is `NOLOGIN`,
+read-only, with a 10 s statement timeout. Until the owner gives it `LOGIN` and a
+password by hand (from Vault), nobody can connect as it.
+
+- `cost_usd` is NULL whenever `cost_unknown` is true (no usage, or any call with an
+  unknown price). A panel should sum `cost_usd` over runs where `cost_unknown` is false; `sum()` and
+  `avg()` skip NULL costs.
+- `seconds_to_answer` is the whole time to answer: usage rows are saved together
+  when the app finishes the answer, so their first timestamp is the finish time. It
+  never includes reviewer time.
+- Older refusals with other wording count as "couldn't find", not off-topic.
+
+## Restore from a backup
+
+Tested on a throwaway database beside the live one. Replacing the live database is
+untried; there are no steps for it here.
+
+Start a one-off pod in `directive-copilot` with the overlay's pgvector image (full tag
+and digest), `runAsUser: 999`, the restricted security context, claim `postgres-backup`
+mounted read-only, `PGHOST=postgres`, `PGUSER=copilot` and `PGPASSWORD` from Secret
+`directive-copilot-db`. Then, in the pod:
+
+```bash
+createdb copilot_restore
+```
+
+Create the role before restoring. A dump records `GRANT ... TO metrics_reader` but not
+the role or its settings, so without the role `pg_restore --exit-on-error` stops at the
+first `GRANT`. From your machine, in the repo:
+
+```bash
+kubectl -n directive-copilot exec -i <pod> -- psql -v ON_ERROR_STOP=1 -d postgres -f - < copilot/metrics_role.sql
+```
+
+Then, in the pod:
+
+```bash
+pg_restore --exit-on-error -d copilot_restore <newest dump in the backup claim>
+psql -d copilot -tAc 'select count(*) from documents'        # compare with copilot_restore
+psql -d copilot_restore -tAc 'select count(*) from documents'
+psql -d copilot -tAc 'select count(*) from chunks'
+psql -d copilot_restore -tAc 'select count(*) from chunks'
+dropdb copilot_restore
+```
+
+- `copilot` is the image's `POSTGRES_USER`, a superuser, so it can create roles.
+- The role file never runs `ALTER ROLE ... NOLOGIN`, only `CREATE ROLE ... NOLOGIN`
+  when the role is missing. Running it on the live server cannot lock Grafana out.
+- `LOGIN` and the password do not come back with a restore. Set them again by hand
+  from Vault.
+- `make restore-check` proves the steps on two throwaway Docker servers: the restore
+  fails without the role file and works with it. It is not part of `make test`.
+
 ## Source documents
 
 The PDFs in `data/raw/` are published by the
@@ -337,6 +393,7 @@ make test-integration  # needs DATABASE_URL (local Postgres + pgvector)
 make audit             # known vulnerabilities in locked Python + npm deps
 make scan-models       # fetch the pinned embedding weights, scan with ModelAudit
 make check-image       # build the image and smoke test it (Docker)
+make restore-check     # prove the restore steps on two throwaway servers (Docker, about 8 s)
 make eval              # score the question set; real models, costs money
 make eval-compare      # compare two saved eval runs; calls nothing
 ```
