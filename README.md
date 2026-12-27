@@ -322,8 +322,9 @@ password by hand (from Vault), nobody can connect as it.
 - `cost_usd` is NULL whenever `cost_unknown` is true (no usage, or any call with an
   unknown price). A panel should sum `cost_usd` over runs where `cost_unknown` is false; `sum()` and
   `avg()` skip NULL costs.
-- `seconds_to_answer` is the first model call minus the run's creation. It never
-  includes reviewer time.
+- `seconds_to_answer` is the whole time to answer: usage rows are saved together
+  when the app finishes the answer, so their first timestamp is the finish time. It
+  never includes reviewer time.
 - Older refusals with other wording count as "couldn't find", not off-topic.
 
 ## Restore from a backup
