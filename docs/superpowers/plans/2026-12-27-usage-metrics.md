@@ -102,9 +102,9 @@ Cut from `main` after PR 1 merged; `gh pr create --draft` (base `main`) once the
 **Interfaces:**
 - Produces: `runs.finished_at timestamptz`, `search_seconds`, `answer_seconds`, `grade_seconds` (`double precision`), `failure_reason text`; table `run_passages(run_id bigint REFERENCES runs, rank int, chunk_id bigint, directive text, section text, PRIMARY KEY (run_id, rank))`; `metrics.runs` recreated with `finished_at` for `seconds_to_answer` (else first usage), the three step columns and `failure_reason`; new `metrics.passages(run_id, rank, directive, section)`; both granted again.
 
-- [ ] **Step 1:** Tests: `test_reader_can_still_read_runs_after_migration_0010` (migrate 0009 → 0010, read as reader); `test_reader_reads_passages_view`; `test_seconds_to_answer_prefers_finished_at`; reuse Task 2's privacy and column-list tests, updated to the new columns (the passages view too).
-- [ ] **Step 1b:** `test_graded_run_is_always_held_or_not_held`: runs whose grade lacks `confidence` or `threshold` (and a grade with both) give `was_held` true/false, never NULL; a run with no grade gives NULL. Check `copilot/graph.py` for how routing treats a missing confidence and make the view agree.
-- [ ] **Step 2–4:** Fail, write the migration (`DROP VIEW` then `CREATE VIEW`, then `GRANT SELECT` again; `downgrade` restores the 0009 view and grants), pass. Commit `feat: store step times and passages per run`.
+- [x] **Step 1:** Tests: `test_reader_can_still_read_runs_after_migration_0010` (migrate 0009 → 0010, read as reader); `test_reader_reads_passages_view`; `test_seconds_to_answer_prefers_finished_at`; reuse Task 2's privacy and column-list tests, updated to the new columns (the passages view too).
+- [x] **Step 1b:** `test_graded_run_is_always_held_or_not_held`: runs whose grade lacks `confidence` or `threshold` (and a grade with both) give `was_held` true/false, never NULL; a run with no grade gives NULL. Check `copilot/graph.py` for how routing treats a missing confidence and make the view agree.
+- [x] **Step 2–4:** Fail, write the migration (`DROP VIEW` then `CREATE VIEW`, then `GRANT SELECT` again; `downgrade` restores the 0009 view and grants), pass. Commit `feat: store step times and passages per run`.
 
 ### Task 6: Metrics save in its own transaction
 
