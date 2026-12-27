@@ -89,6 +89,10 @@ api-types: require-node ## Regenerate the TS client from FastAPI's OpenAPI schem
 check-image: ## Build the image and smoke test it against a throwaway database (Docker)
 	tools/check_image.sh
 
+.PHONY: restore-check
+restore-check: ## Restore a dump onto a fresh server, with and without the role file (Docker, slow, not in make test)
+	tools/restore_check.sh
+
 # --- Infra --------------------------------------------------------------------
 
 .PHONY: check-infra
