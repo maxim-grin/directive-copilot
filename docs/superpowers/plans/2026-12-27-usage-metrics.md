@@ -82,9 +82,9 @@
 
 **Files:** Modify `README.md`, `PLAN.md`; Create `docs/decisions/0038-usage-metrics-through-views.md` (template in `docs/decisions/template.md`).
 
-- [ ] **Step 1:** README: new section "Restore from a backup": one-off pod steps from the ingest plan, with the role file piped in before `pg_restore`: `kubectl -n directive-copilot exec -i <pod> -- psql -v ON_ERROR_STOP=1 -d postgres -f - < copilot/metrics_role.sql`; the note that LOGIN and the password do not come back (set by hand from Vault); that the `copilot` user is the image's `POSTGRES_USER`, a superuser, so it can create roles (no caveat needed). README line 44 and PLAN lines 26, 178, 247–248, 309, 335, 339: Grafana replaces `/costs`; infrastructure cost stays planned.
-- [ ] **Step 2:** ADR 0038, Status Accepted: views not copies; role and grants; restore evidence from the spec; covers all three PRs. Run `make lint` and the repo's doc checks; expect PASS.
-- [ ] **Step 3:** Run `make test`, `make test-integration` (needs `DATABASE_URL`), `make lint`. Commit `docs: describe the metrics views and the restore steps`.
+- [x] **Step 1:** README: new section "Restore from a backup": one-off pod steps from the ingest plan, with the role file piped in before `pg_restore`: `kubectl -n directive-copilot exec -i <pod> -- psql -v ON_ERROR_STOP=1 -d postgres -f - < copilot/metrics_role.sql`; the note that LOGIN and the password do not come back (set by hand from Vault); that the `copilot` user is the image's `POSTGRES_USER`, a superuser, so it can create roles (no caveat needed). README line 44 and PLAN lines 26, 178, 247–248, 309, 335, 339: Grafana replaces `/costs`; infrastructure cost stays planned.
+- [x] **Step 2:** ADR 0038, Status Accepted: views not copies; role and grants; restore evidence from the spec; covers all three PRs. Run `make lint` and the repo's doc checks; expect PASS.
+- [x] **Step 3:** Run `make test`, `make test-integration` (needs `DATABASE_URL`), `make lint`. Commit `docs: describe the metrics views and the restore steps`.
 - [ ] **Step 4:** Request review (`superpowers:requesting-code-review`), fix findings, then `gh pr ready 95`. Owner merges.
 
 ---
