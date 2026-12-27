@@ -114,14 +114,14 @@ Cut from `main` after PR 1 merged; `gh pr create --draft` (base `main`) once the
 - Produces in `copilot/metrics.py`: `@dataclass(frozen=True) class PassageRef: rank:int; chunk_id:int; directive:str; section:str`; `@dataclass class RunMetrics: search_seconds, answer_seconds, grade_seconds: float|None; failure_reason: str|None; passages: tuple[PassageRef,...]`.
 - `finish(self, run_id, status, draft, final_answer, usage, grade=None, metrics: RunMetrics | None = None) -> None` on the Protocol, `SqlRunStore`, `MemoryRuns` (ignores it) and the fake.
 
-- [ ] **Step 1:** Tests (integration unless noted):
+- [x] **Step 1:** Tests (integration unless noted):
   - `test_a_failing_metrics_write_still_stores_the_answer_and_usage`: add a `CHECK (search_seconds < 0)` constraint in the test database so the metrics UPDATE really fails in Postgres; assert `finish()` does not raise and `runs.status`, `final_answer` and `llm_usage` rows are stored; the log has the error type only (`caplog`, no message text).
   - `test_finishing_twice_replaces_passages_and_keeps_the_failure_reason`: hold-style call with passages, then a failed-style call with a reason and no passages: passages unchanged, reason set, `finished_at` equals the first call's; reverse order and same-passages-twice give no duplicate rows.
   - `test_expiry_and_stale_sweep_never_set_finished_at` and `test_stale_sweep_stores_the_stale_run_reason`.
   - Unit: `test_memory_runs_accepts_metrics_and_stores_nothing`.
-- [ ] **Step 2:** Run; expect FAIL.
-- [ ] **Step 3:** `SqlRunStore.finish` commits the answer and usage as today, then in `get_engine(self._url).begin()` runs: `UPDATE runs SET finished_at = COALESCE(finished_at, now()), search_seconds = COALESCE(:s, search_seconds), … failure_reason = COALESCE(failure_reason, :reason)`; passages: `DELETE FROM run_passages WHERE run_id = :id` then insert, only when the call carries passages. Wrap in `try/except Exception` that logs `type(exc).__name__` only. `expire_stale` sets `failure_reason = 'StaleRun'` and leaves `finished_at` alone.
-- [ ] **Step 4:** Run; expect PASS. Commit `feat: save run metrics apart from the answer`.
+- [x] **Step 2:** Run; expect FAIL.
+- [x] **Step 3:** `SqlRunStore.finish` commits the answer and usage as today, then in `get_engine(self._url).begin()` runs: `UPDATE runs SET finished_at = COALESCE(finished_at, now()), search_seconds = COALESCE(:s, search_seconds), … failure_reason = COALESCE(failure_reason, :reason)`; passages: `DELETE FROM run_passages WHERE run_id = :id` then insert, only when the call carries passages. Wrap in `try/except Exception` that logs `type(exc).__name__` only. `expire_stale` sets `failure_reason = 'StaleRun'` and leaves `finished_at` alone.
+- [x] **Step 4:** Run; expect PASS. Commit `feat: save run metrics apart from the answer`.
 
 ### Task 7: Time the steps and name the failures in the graph
 
