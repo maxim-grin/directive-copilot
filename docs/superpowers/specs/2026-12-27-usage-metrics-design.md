@@ -60,7 +60,9 @@ the app answered.
 `statement_timeout = '10s'`; `USAGE` on schema `metrics`, `SELECT` on its views.
 Nothing else. The migration creates it if missing and sets the settings.
 `copilot/metrics_role.sql` does the same, idempotently (`DO` block with
-`CREATE ROLE` guarded by `pg_roles`, then `ALTER ROLE … SET`), and the runbook
+`CREATE ROLE … NOLOGIN` guarded by `pg_roles`, then two separate
+`ALTER ROLE … SET` statements; `NOLOGIN` is never altered on an existing role, so a
+test restore on the live server cannot lock Grafana out), and the runbook
 runs it before `pg_restore`. The migration inlines its own statements: it must
 not depend on a file that may change later. A test runs both on a fresh server
 and compares `pg_roles.rolconfig` and the privileges.
@@ -104,6 +106,8 @@ and compares `pg_roles.rolconfig` and the privileges.
   question text too. Writes are refused after the reader runs
   `SET default_transaction_read_only = off`, because the grants are the real
   protection and the setting is only a default.
+- *Existing login survives:* give the role `LOGIN` and a password, run the file
+  and the migration again, and log in with the same password.
 - *Role file and migration agree:* both run on a fresh server; `pg_roles.rolconfig`
   and the role's privileges match.
 - *Restore proof* (two servers, Docker): kept out of `make test`, in its own
@@ -121,9 +125,7 @@ section "Restore from a backup" holds the one-off pod steps. The role file reach
 the server on stdin, so no file has to be copied into the pod:
 `kubectl -n directive-copilot exec -i <pod> -- psql -v ON_ERROR_STOP=1 -d postgres -f - < copilot/metrics_role.sql`,
 run before `pg_restore`. A note says `LOGIN` and the password do not come back:
-set them again by hand from Vault. The restoring user must be able to create
-roles; the official image's `POSTGRES_USER` is a superuser, which I assume holds
-for the `copilot` user and did not check on the cluster.
+set them again by hand from Vault. The `copilot` user is the image's `POSTGRES_USER`, a superuser, so it can create roles.
 
 ## PR 2: store what is missing (migration 0010)
 
@@ -171,7 +173,7 @@ a re-ingest changes ids; no foreign key to `chunks` for the same reason).
 - **Run page:** `RunOut` gains `sections` (the passages' directive and section),
   filled only for admins; the route builds it only when `caller.role == "admin"`,
   so a customer's response has no such field. The page shows the list to admins.
-  Tests at the route and web level.
+  Tests at the route level, and web tests of plain functions only: the repo has no component tests and gets no test library; rendering is checked by hand in the production build.
 
 ## PR 3: "Was this helpful?" (migration 0011)
 
@@ -209,4 +211,3 @@ React component structure.
   must recreate the view; the tie test fails first. Older refusals count as
   "couldn't find".
 - Timings measure wall time of each node, including model and database waits.
-- The runbook assumes the restoring user may create roles; not checked.

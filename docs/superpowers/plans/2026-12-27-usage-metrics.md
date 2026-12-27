@@ -23,6 +23,7 @@
 - Every function has type hints and a docstring; test names are full sentences; no test uses the network; Conventional Commits, no body by default.
 - Do not run `make eval`.
 - Plan checkboxes are ticked by the supervisor only after review is clean.
+- **Stop after PR 1 (Task 4's last step) and wait for the owner's review before starting PR 2.**
 
 ## Review Focus
 
@@ -42,9 +43,9 @@
 - Create: `copilot/metrics_role.sql`, `copilot/migrations/versions/0009_metrics_views.py`, `tests/test_metrics_role_integration.py`
 
 **Interfaces:**
-- Produces: revision `0009` (down `0008`) with role creation inlined (not read from the file); `metrics_role.sql` idempotent: `DO $$ … IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'metrics_reader') THEN CREATE ROLE metrics_reader NOLOGIN; END IF; END $$;` then `ALTER ROLE metrics_reader NOLOGIN SET default_transaction_read_only = on` and `… SET statement_timeout = '10s'`.
+- Produces: revision `0009` (down `0008`) with role creation inlined (not read from the file); `metrics_role.sql` idempotent: `DO $$ … IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'metrics_reader') THEN CREATE ROLE metrics_reader NOLOGIN; END IF; END $$;` then two separate statements, `ALTER ROLE metrics_reader SET default_transaction_read_only = on` and `ALTER ROLE metrics_reader SET statement_timeout = '10s'`. `NOLOGIN` appears only in `CREATE ROLE`, never in an `ALTER ROLE`: the runbook's test restore runs on the live server, and an `ALTER ROLE … NOLOGIN` would lock Grafana out. The combined `ALTER ROLE … NOLOGIN SET …` form is a syntax error in Postgres 16.
 
-- [ ] **Step 1:** Write `test_role_file_and_migration_give_the_same_role_settings`: on a fresh server (`server` fixture, use `execute_on_server`), run the file twice (idempotent, no error) and read `rolconfig`, `rolcanlogin`, `rolsuper`; then drop the role, migrate to `0009`, read the same; assert equal and equal to the spec values. Also `test_role_file_runs_with_on_error_stop_when_the_role_exists`.
+- [ ] **Step 1:** Write `test_role_file_and_migration_give_the_same_role_settings`: on a fresh server (`server` fixture, use `execute_on_server`), run the file twice (idempotent, no error) and read `rolconfig`, `rolcanlogin`, `rolsuper`; then drop the role, migrate to `0009`, read the same; assert equal and equal to the spec values. Also `test_role_file_and_migration_keep_login_and_password_on_an_existing_role`: give the role `LOGIN` and a password, run the file and then the migration again, then connect as the role with the same password and assert `rolcanlogin` is still true.
 - [ ] **Step 2:** Run `uv run pytest tests/test_metrics_role_integration.py -m integration`; expect FAIL (no file).
 - [ ] **Step 3:** Write the file and the migration's role statements (same effect, own text). The role is cluster-wide: `downgrade` drops the schema but leaves the role (other databases may use it); say so in the docstring.
 - [ ] **Step 4:** Run the test; expect PASS. Commit `feat: create the metrics_reader role`.
@@ -81,7 +82,7 @@
 
 **Files:** Modify `README.md`, `PLAN.md`; Create `docs/decisions/0038-usage-metrics-through-views.md` (template in `docs/decisions/template.md`).
 
-- [ ] **Step 1:** README: new section "Restore from a backup": one-off pod steps from the ingest plan, with the role file piped in before `pg_restore`: `kubectl -n directive-copilot exec -i <pod> -- psql -v ON_ERROR_STOP=1 -d postgres -f - < copilot/metrics_role.sql`; the note that LOGIN and the password do not come back (set by hand from Vault); the assumption that the user may create roles. README line 44 and PLAN lines 26, 178, 247–248, 309, 335, 339: Grafana replaces `/costs`; infrastructure cost stays planned.
+- [ ] **Step 1:** README: new section "Restore from a backup": one-off pod steps from the ingest plan, with the role file piped in before `pg_restore`: `kubectl -n directive-copilot exec -i <pod> -- psql -v ON_ERROR_STOP=1 -d postgres -f - < copilot/metrics_role.sql`; the note that LOGIN and the password do not come back (set by hand from Vault); that the `copilot` user is the image's `POSTGRES_USER`, a superuser, so it can create roles (no caveat needed). README line 44 and PLAN lines 26, 178, 247–248, 309, 335, 339: Grafana replaces `/costs`; infrastructure cost stays planned.
 - [ ] **Step 2:** ADR 0038, Status Accepted: views not copies; role and grants; restore evidence from the spec; covers all three PRs. Run `make lint` and the repo's doc checks; expect PASS.
 - [ ] **Step 3:** Run `make test`, `make test-integration` (needs `DATABASE_URL`), `make lint`. Commit `docs: describe the metrics views and the restore steps`.
 - [ ] **Step 4:** Request review (`superpowers:requesting-code-review`), fix findings, then `gh pr ready 95`. Owner merges.
@@ -125,7 +126,7 @@ Cut from `feat/metrics-views`; `gh pr create --draft --base feat/metrics-views` 
 
 - [ ] **Step 1:** Tests with the fake LLM and judge: `test_answered_run_passes_step_times_and_ranked_passages_to_finish` (ranks start at 1 in search order; section and chunk id from `Passage`); `test_failed_run_stores_the_steps_that_ran`; `test_invalid_draft_after_two_attempts_stores_invalidmodeloutput`; `test_failed_reason_is_the_type_name_and_status_never_the_message` (an exception whose message holds a fake database URL).
 - [ ] **Step 2:** Run; expect FAIL.
-- [ ] **Step 3:** A `RunMetrics` collector made beside the `UsageTracker` and carried in `config["configurable"]`; `_retrieve` gains a `config` argument. Use `time.monotonic()`. `_fail` builds the reason with the same string as its log line and passes `metrics=`. Prompt, search and judge are untouched; `make test` includes the prompt tests unchanged.
+- [ ] **Step 3:** A `RunMetrics` collector made beside the `UsageTracker` and carried in `config["configurable"]`; `_retrieve` gains a `config` argument. `UsageTracker` is built in `copilot/graph.py` around line 271; create the `RunMetrics` collector there, next to it. Use `time.monotonic()`. `_fail` builds the reason with the same string as its log line and passes `metrics=`. Prompt, search and judge are untouched; `make test` includes the prompt tests unchanged.
 - [ ] **Step 4:** Run `make test`; expect PASS. Commit `feat: time each step and record why a run failed`.
 
 ### Task 8: Sections for admins on the run page
@@ -134,7 +135,7 @@ Cut from `feat/metrics-views`; `gh pr create --draft --base feat/metrics-views` 
 
 **Interfaces:** `RunOut.sections: list[SectionOut] | None` where `SectionOut(directive: str, section: str)`; omitted for non-admins with `response_model_exclude_none` on that field or a separate admin model; verify the key is absent in the customer JSON.
 
-- [ ] **Step 1:** Tests: `test_admin_sees_the_sections_search_found`; `test_customer_response_has_no_sections_key`; `test_other_customers_run_is_not_found`; a web test (existing `node --test` style) that the page renders the list only for admin.
+- [ ] **Step 1:** Tests: `test_admin_sees_the_sections_search_found`; `test_customer_response_has_no_sections_key`; `test_other_customers_run_is_not_found`; a `node --test` test of the plain function `canSeeSections(role)` in `web/src/voteRules.ts`'s sibling `web/src/sections.ts`; no component test.
 - [ ] **Step 2–4:** Fail, implement, `make test`, `make check-web`; pass. Commit `feat: show admins the sections search found`.
 - [ ] **Step 5:** Review, fix, `gh pr ready` for this PR.
 
@@ -166,8 +167,8 @@ Cut from `feat/metrics-store`; draft PR base `feat/metrics-store`.
 
 **Files:** Create `web/src/HelpfulVote.tsx`; Modify `web/src/pages/RunPage.tsx` and wherever `AnswerCard` is shown after an ask (`AskPage.tsx`), `web/src/styles.css`, `web/tests/`.
 
-- [ ] **Step 1:** Web tests: renders only for a customer with a released answer; Yes/No are buttons with `aria-pressed`; after No, a `radio` group with the three labels "It's wrong", "It didn't answer my question", "Hard to understand" and none selected; a polite live region says "Thanks" or "Vote saved"; admin sees the vote text on the run page; keyboard: Tab reaches each control, Space/Enter activates.
-- [ ] **Step 2–4:** Fail, implement with native `<button>` and `<fieldset><legend>`; follow `web/DESIGN.md` (flat calm blue, no inspiration names); pass.
+- [ ] **Step 1:** The repo has only pure-function tests (`node --test web/tests/*.test.mjs`) and gets no component test library. Put the rules in plain functions in `web/src/voteRules.ts` and test those: `canVote(role, status, isOwner) -> boolean` (customer, own run, status `answered`, `approved` or `edited` only), `showVoteToAdmin(role, vote) -> boolean`, `voteLabel(vote) -> string`, and `reasonOptions` with the three labels "It's wrong", "It didn't answer my question", "Hard to understand" in order. The same style for `canSeeSections(role)` in Task 8, replacing its web test. Rendering, keyboard (Tab, Space, Enter, arrow keys in the radio group) and screen-reader names are checked by hand in Step 5, and the PR description says so.
+- [ ] **Step 2–4:** Fail, implement with native `<button>` and `<fieldset><legend>`; follow `web/DESIGN.md` as it is today (dark band, orange buttons, `--accent` links); read it first; pass.
 - [ ] **Step 5:** `make check-web`; then in the production build (`npm run build` and serve `dist`), at 390 and 1280 px, light and dark, take four screenshots and look at each; check focus rings and screen-reader names in the accessibility tree. Commit `feat: add a helpful vote under answers`.
 
 ### Task 12: Final checks
