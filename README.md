@@ -314,17 +314,24 @@ test suite, so look at a new screen in light and dark and at phone width.
 
 ## Metrics for Grafana
 
-Role `metrics_reader` reads the `metrics` schema and nothing else: views `metrics.runs`
-and `metrics.usage`, never a question, answer, quote, note or user. It is `NOLOGIN`,
+Role `metrics_reader` reads the `metrics` schema and nothing else: views `metrics.runs`,
+`metrics.usage` and `metrics.passages` (directive and section only, no chunk text or ids),
+never a question, answer, quote, note or user. It is `NOLOGIN`,
 read-only, with a 10 s statement timeout. Until the owner gives it `LOGIN` and a
 password by hand (from Vault), nobody can connect as it.
 
 - `cost_usd` is NULL whenever `cost_unknown` is true (no usage, or any call with an
   unknown price). A panel should sum `cost_usd` over runs where `cost_unknown` is false; `sum()` and
   `avg()` skip NULL costs.
-- `seconds_to_answer` is the whole time to answer: usage rows are saved together
-  when the app finishes the answer, so their first timestamp is the finish time. It
-  never includes reviewer time.
+- `seconds_to_answer` is `finished_at` minus the run's creation: the app's own time,
+  never the reviewer's. Runs from before migration 0010 have no `finished_at`, so for
+  them it is the first usage row (saved together when the answer finished) minus creation.
+- `search_seconds`, `answer_seconds` and `grade_seconds` time each step; NULL if it
+  never ran. `failure_reason` is an error type name plus ` status N`, or a fixed word
+  (`InvalidModelOutput`, `StaleRun`), never a message. A swept stale run that later
+  finishes keeps `StaleRun`, so filter failure panels on `status` too.
+- `was_held` is true or false for every run with a grade and NULL only for a run
+  without one; `held_reason` is NULL when not held.
 - Older refusals with other wording count as "couldn't find", not off-topic.
 
 ## Restore from a backup
