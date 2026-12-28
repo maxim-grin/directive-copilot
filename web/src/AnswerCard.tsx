@@ -16,6 +16,8 @@ type Props = {
   cost: Cost;
   /** Shown small above the answer; omitted where the page heading already is the question. */
   question?: string;
+  /** The question the page already shows; kept out of "Try asking" but not shown again. */
+  asked?: string;
 };
 
 function Quotes({ quotes }: { quotes: string[] }) {
@@ -33,6 +35,7 @@ export default function AnswerCard({
   citations,
   cost,
   question,
+  asked,
 }: Props) {
   const { question: boxText, setQuestion } = useAsk();
   // An open-by-default attribute cannot be media-queried, so the phone choice is made once here.
@@ -40,7 +43,7 @@ export default function AnswerCard({
     () => window.matchMedia("(min-width: 40.01rem)").matches,
   );
   const { directives, unsourced } = groupCitations(citations);
-  const chips = exampleChips(boxText, question);
+  const chips = exampleChips(boxText, question ?? asked);
   const kind = answerKind(answer, answerable);
   const refusal = firstSentence(answer);
   const example = kind === "off-topic" ? offTopicExample(answer) : null;

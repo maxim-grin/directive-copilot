@@ -68,6 +68,7 @@ export default function RunPage() {
           answerable={run.answerable ?? false}
           citations={run.citations}
           cost={run.cost}
+          asked={run.question}
         />
       ) : showsWaiting(run.status, role) ? (
         <WaitingCard />
@@ -80,14 +81,14 @@ export default function RunPage() {
       )}
       {canSeeSections(role) && run.sections && run.sections.length > 0 && (
         <section aria-labelledby="sections-heading">
-          <h2 id="sections-heading">Sections searched</h2>
-          <ul>
+          <h2 id="sections-heading">Sections found</h2>
+          <ol>
             {run.sections.map((s, i) => (
               <li key={i}>
-                Directive {s.directive}, section {s.section}
+                Directive {s.directive}, {s.section}
               </li>
             ))}
-          </ul>
+          </ol>
         </section>
       )}
     </main>
