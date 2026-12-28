@@ -307,7 +307,8 @@ main h2 {
   letter-spacing: -0.01em;
 }
 
-main ul {
+main ul,
+main ol {
   padding-inline-start: 1.25rem;
 }
 

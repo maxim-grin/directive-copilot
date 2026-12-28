@@ -11,6 +11,7 @@ import {
   showsWaiting,
   statusWords,
 } from "../runStatus";
+import { canSeeSections } from "../sections";
 import { usePageTitle } from "../usePageTitle";
 
 // Tagged with the id it was fetched for, so a previous route's result is never shown.
@@ -67,6 +68,7 @@ export default function RunPage() {
           answerable={run.answerable ?? false}
           citations={run.citations}
           cost={run.cost}
+          asked={run.question}
         />
       ) : showsWaiting(run.status, role) ? (
         <WaitingCard />
@@ -76,6 +78,18 @@ export default function RunPage() {
         <NoAnswerCard question={run.question} kind="failed" />
       ) : (
         <p>{statusWords(run.status, role)}</p>
+      )}
+      {canSeeSections(role) && run.sections && run.sections.length > 0 && (
+        <section aria-labelledby="sections-heading">
+          <h2 id="sections-heading">Sections found</h2>
+          <ol>
+            {run.sections.map((s, i) => (
+              <li key={i}>
+                Directive {s.directive}, {s.section}
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
     </main>
   );

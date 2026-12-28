@@ -18,6 +18,7 @@ from copilot.failures import http_status
 from copilot.grading import JudgeInput, citation_is_valid, judge_inputs
 from copilot.graph import AskFailed, Draft, Pipeline
 from copilot.judges.base import Judge, JudgeError
+from copilot.metrics import RunMetrics
 from copilot.runs import Decision, Run, Status, UsageRow
 from copilot.search import Passage, nearest
 from copilot.wiring import Parts
@@ -67,8 +68,9 @@ class MemoryRuns:
         final_answer: dict[str, Any] | None,
         usage: Sequence[UsageRow],
         grade: dict[str, Any] | None = None,
+        metrics: RunMetrics | None = None,
     ) -> None:
-        """Set the run's result and add its usage rows."""
+        """Set the run's result and add its usage rows; ``metrics`` is ignored."""
         run = self._runs[run_id]
         self._runs[run_id] = replace(
             run,

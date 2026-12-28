@@ -632,6 +632,8 @@ export interface components {
             cost: components["schemas"]["CostOut"];
             /** Usage */
             usage: components["schemas"]["UsageOut"][];
+            /** Sections */
+            sections?: components["schemas"]["SectionOut"][] | null;
         };
         /**
          * RunSummary
@@ -658,6 +660,16 @@ export interface components {
             cost_usd: number | null;
             /** Unseen */
             unseen: boolean;
+        };
+        /**
+         * SectionOut
+         * @description A directive section search found; no chunk text or id.
+         */
+        SectionOut: {
+            /** Directive */
+            directive: string;
+            /** Section */
+            section: string;
         };
         /**
          * UsageOut

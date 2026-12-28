@@ -93,7 +93,7 @@ The owner reviews PR 1 before PR 2 starts, then runs `gh pr ready 95` or tells m
 
 ## PR 2: store what is missing (branch `feat/metrics-store`)
 
-Cut from `feat/metrics-views`; `gh pr create --draft --base feat/metrics-views` once the first commit lands.
+Cut from `main` after PR 1 merged; `gh pr create --draft` (base `main`) once the first commit lands. Owner ruling: in `metrics.runs`, `was_held` is true or false for every run with a grade and NULL only for a run without one (`held_reason` stays NULL when not held).
 
 ### Task 5: Migration 0010 and recreated views
 
@@ -102,8 +102,9 @@ Cut from `feat/metrics-views`; `gh pr create --draft --base feat/metrics-views` 
 **Interfaces:**
 - Produces: `runs.finished_at timestamptz`, `search_seconds`, `answer_seconds`, `grade_seconds` (`double precision`), `failure_reason text`; table `run_passages(run_id bigint REFERENCES runs, rank int, chunk_id bigint, directive text, section text, PRIMARY KEY (run_id, rank))`; `metrics.runs` recreated with `finished_at` for `seconds_to_answer` (else first usage), the three step columns and `failure_reason`; new `metrics.passages(run_id, rank, directive, section)`; both granted again.
 
-- [ ] **Step 1:** Tests: `test_reader_can_still_read_runs_after_migration_0010` (migrate 0009 → 0010, read as reader); `test_reader_reads_passages_view`; `test_seconds_to_answer_prefers_finished_at`; reuse Task 2's privacy and column-list tests, updated to the new columns (the passages view too).
-- [ ] **Step 2–4:** Fail, write the migration (`DROP VIEW` then `CREATE VIEW`, then `GRANT SELECT` again; `downgrade` restores the 0009 view and grants), pass. Commit `feat: store step times and passages per run`.
+- [x] **Step 1:** Tests: `test_reader_can_still_read_runs_after_migration_0010` (migrate 0009 → 0010, read as reader); `test_reader_reads_passages_view`; `test_seconds_to_answer_prefers_finished_at`; reuse Task 2's privacy and column-list tests, updated to the new columns (the passages view too).
+- [x] **Step 1b:** `test_graded_run_is_always_held_or_not_held`: runs whose grade lacks `confidence` or `threshold` (and a grade with both) give `was_held` true/false, never NULL; a run with no grade gives NULL. Check `copilot/graph.py` for how routing treats a missing confidence and make the view agree.
+- [x] **Step 2–4:** Fail, write the migration (`DROP VIEW` then `CREATE VIEW`, then `GRANT SELECT` again; `downgrade` restores the 0009 view and grants), pass. Commit `feat: store step times and passages per run`.
 
 ### Task 6: Metrics save in its own transaction
 
@@ -113,23 +114,23 @@ Cut from `feat/metrics-views`; `gh pr create --draft --base feat/metrics-views` 
 - Produces in `copilot/metrics.py`: `@dataclass(frozen=True) class PassageRef: rank:int; chunk_id:int; directive:str; section:str`; `@dataclass class RunMetrics: search_seconds, answer_seconds, grade_seconds: float|None; failure_reason: str|None; passages: tuple[PassageRef,...]`.
 - `finish(self, run_id, status, draft, final_answer, usage, grade=None, metrics: RunMetrics | None = None) -> None` on the Protocol, `SqlRunStore`, `MemoryRuns` (ignores it) and the fake.
 
-- [ ] **Step 1:** Tests (integration unless noted):
+- [x] **Step 1:** Tests (integration unless noted):
   - `test_a_failing_metrics_write_still_stores_the_answer_and_usage`: add a `CHECK (search_seconds < 0)` constraint in the test database so the metrics UPDATE really fails in Postgres; assert `finish()` does not raise and `runs.status`, `final_answer` and `llm_usage` rows are stored; the log has the error type only (`caplog`, no message text).
   - `test_finishing_twice_replaces_passages_and_keeps_the_failure_reason`: hold-style call with passages, then a failed-style call with a reason and no passages: passages unchanged, reason set, `finished_at` equals the first call's; reverse order and same-passages-twice give no duplicate rows.
   - `test_expiry_and_stale_sweep_never_set_finished_at` and `test_stale_sweep_stores_the_stale_run_reason`.
   - Unit: `test_memory_runs_accepts_metrics_and_stores_nothing`.
-- [ ] **Step 2:** Run; expect FAIL.
-- [ ] **Step 3:** `SqlRunStore.finish` commits the answer and usage as today, then in `get_engine(self._url).begin()` runs: `UPDATE runs SET finished_at = COALESCE(finished_at, now()), search_seconds = COALESCE(:s, search_seconds), … failure_reason = COALESCE(failure_reason, :reason)`; passages: `DELETE FROM run_passages WHERE run_id = :id` then insert, only when the call carries passages. Wrap in `try/except Exception` that logs `type(exc).__name__` only. `expire_stale` sets `failure_reason = 'StaleRun'` and leaves `finished_at` alone.
-- [ ] **Step 4:** Run; expect PASS. Commit `feat: save run metrics apart from the answer`.
+- [x] **Step 2:** Run; expect FAIL.
+- [x] **Step 3:** `SqlRunStore.finish` commits the answer and usage as today, then in `get_engine(self._url).begin()` runs: `UPDATE runs SET finished_at = COALESCE(finished_at, now()), search_seconds = COALESCE(:s, search_seconds), … failure_reason = COALESCE(failure_reason, :reason)`; passages: `DELETE FROM run_passages WHERE run_id = :id` then insert, only when the call carries passages. Wrap in `try/except Exception` that logs `type(exc).__name__` only. `expire_stale` sets `failure_reason = 'StaleRun'` and leaves `finished_at` alone.
+- [x] **Step 4:** Run; expect PASS. Commit `feat: save run metrics apart from the answer`.
 
 ### Task 7: Time the steps and name the failures in the graph
 
 **Files:** Modify `copilot/graph.py` (`_retrieve`, `_answer`, `_grade`, `_respond`, `_hold`, `_fail`), `tests/test_graph.py`, `tests/test_graph_review.py`.
 
-- [ ] **Step 1:** Tests with the fake LLM and judge: `test_answered_run_passes_step_times_and_ranked_passages_to_finish` (ranks start at 1 in search order; section and chunk id from `Passage`); `test_failed_run_stores_the_steps_that_ran`; `test_invalid_draft_after_two_attempts_stores_invalidmodeloutput`; `test_failed_reason_is_the_type_name_and_status_never_the_message` (an exception whose message holds a fake database URL).
-- [ ] **Step 2:** Run; expect FAIL.
-- [ ] **Step 3:** A `RunMetrics` collector made beside the `UsageTracker` and carried in `config["configurable"]`; `_retrieve` gains a `config` argument. `UsageTracker` is built in `copilot/graph.py` around line 271; create the `RunMetrics` collector there, next to it. Use `time.monotonic()`. `_fail` builds the reason with the same string as its log line and passes `metrics=`. Prompt, search and judge are untouched; `make test` includes the prompt tests unchanged.
-- [ ] **Step 4:** Run `make test`; expect PASS. Commit `feat: time each step and record why a run failed`.
+- [x] **Step 1:** Tests with the fake LLM and judge: `test_answered_run_passes_step_times_and_ranked_passages_to_finish` (ranks start at 1 in search order; section and chunk id from `Passage`); `test_failed_run_stores_the_steps_that_ran`; `test_invalid_draft_after_two_attempts_stores_invalidmodeloutput`; `test_failed_reason_is_the_type_name_and_status_never_the_message` (an exception whose message holds a fake database URL).
+- [x] **Step 2:** Run; expect FAIL.
+- [x] **Step 3:** A `RunMetrics` collector made beside the `UsageTracker` and carried in `config["configurable"]`; `_retrieve` gains a `config` argument. `UsageTracker` is built in `copilot/graph.py` around line 271; create the `RunMetrics` collector there, next to it. Use `time.monotonic()`. `_fail` builds the reason with the same string as its log line and passes `metrics=`. Prompt, search and judge are untouched; `make test` includes the prompt tests unchanged.
+- [x] **Step 4:** Run `make test`; expect PASS. Commit `feat: time each step and record why a run failed`.
 
 ### Task 8: Sections for admins on the run page
 
@@ -137,9 +138,9 @@ Cut from `feat/metrics-views`; `gh pr create --draft --base feat/metrics-views` 
 
 **Interfaces:** `RunOut.sections: list[SectionOut] | None` where `SectionOut(directive: str, section: str)`; omitted for non-admins with `response_model_exclude_none` on that field or a separate admin model; verify the key is absent in the customer JSON.
 
-- [ ] **Step 1:** Tests: `test_admin_sees_the_sections_search_found`; `test_customer_response_has_no_sections_key`; `test_other_customers_run_is_not_found`; a `node --test` test of the plain function `canSeeSections(role)` in `web/src/voteRules.ts`'s sibling `web/src/sections.ts`; no component test.
-- [ ] **Step 2–4:** Fail, implement, `make test`, `make check-web`; pass. Commit `feat: show admins the sections search found`.
-- [ ] **Step 5:** Review, fix, `gh pr ready` for this PR.
+- [x] **Step 1:** Tests: `test_admin_sees_the_sections_search_found`; `test_customer_response_has_no_sections_key`; `test_other_customers_run_is_not_found`; a `node --test` test of the plain function `canSeeSections(role)` in `web/src/voteRules.ts`'s sibling `web/src/sections.ts`; no component test.
+- [x] **Step 2–4:** Fail, implement, `make test`, `make check-web`; pass. Commit `feat: show admins the sections search found`.
+- [x] **Step 5:** Whole-branch review and fixes. `gh pr ready` is held until the owner reviews PR 2 (owner asked to stop after it).
 
 ---
 

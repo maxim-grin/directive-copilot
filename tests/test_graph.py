@@ -28,6 +28,7 @@ from copilot.judges.base import Decision, Judge, JudgeError
 from copilot.judges.fake import FakeJudge
 from copilot.judges.llm import LLMJudge
 from copilot.llm import EmbeddingError, FakeChatModel
+from copilot.metrics import RunMetrics
 from copilot.runs import RateLimited, Run, Status, UsageRow
 from copilot.search import Passage
 from copilot.usage import Price
@@ -325,6 +326,7 @@ def test_a_store_that_cannot_finish_still_raises_ask_failed_without_its_message(
             final_answer: dict[str, Any] | None,
             usage: Sequence[UsageRow],
             grade: dict[str, Any] | None = None,
+            metrics: RunMetrics | None = None,
         ) -> None:
             raise ConnectionError("postgresql://u:hunter2@db")
 
@@ -721,3 +723,53 @@ def test_the_prompt_says_what_was_not_found_never_what_the_directives_lack() -> 
 
 def test_an_answer_that_only_says_what_was_not_found_may_be_one_part() -> None:
     assert "may be one part" in SYSTEM_PROMPT
+
+
+def test_answered_run_passes_step_times_and_ranked_passages_to_finish(
+    runs: FakeRunStore,
+) -> None:
+    second = replace(PASSAGE, chunk_id=8, section="7.11")
+    asking = pipeline(
+        runs, FakeChatModel(replies=[reply()]), lambda question: [PASSAGE, second]
+    )
+    metrics = runs.metrics[asking.ask(1, QUESTION)]
+    assert metrics.search_seconds is not None
+    assert metrics.answer_seconds is not None
+    assert metrics.grade_seconds is not None
+    assert metrics.failure_reason is None
+    assert [(p.rank, p.chunk_id, p.directive, p.section) for p in metrics.passages] == [
+        (1, 7, "060", "7.10"),
+        (2, 8, "060", "7.11"),
+    ]
+
+
+def test_failed_run_stores_the_steps_that_ran(runs: FakeRunStore) -> None:
+    model = RecordingModel(error=RuntimeError("down"))
+    run = failed_run(runs, pipeline(runs, model))
+    metrics = runs.metrics[run.id]
+    assert metrics.search_seconds is not None
+    assert metrics.answer_seconds is not None
+    assert metrics.grade_seconds is None
+    assert metrics.failure_reason == "RuntimeError"
+    assert [p.chunk_id for p in metrics.passages] == [7]
+
+
+def test_invalid_draft_after_two_attempts_stores_invalidmodeloutput(
+    runs: FakeRunStore,
+) -> None:
+    model = RecordingModel(replies=["nope", "{}"])
+    run = failed_run(runs, pipeline(runs, model))
+    assert runs.metrics[run.id].failure_reason == "InvalidModelOutput"
+    assert runs.metrics[run.id].grade_seconds is None
+
+
+def test_failed_reason_is_the_type_name_and_status_never_the_message(
+    runs: FakeRunStore,
+) -> None:
+    error = GatewayError(429)
+    error.args = ("postgresql://u:hunter2@db/copilot",)
+    model = RecordingModel(error=error)
+    run = failed_run(runs, pipeline(runs, model))
+    reason = runs.metrics[run.id].failure_reason
+    assert reason == "GatewayError status 429"
+    assert "hunter2" not in repr(runs.metrics[run.id])

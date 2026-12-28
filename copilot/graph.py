@@ -3,7 +3,9 @@
 import json
 import logging
 import re
-from collections.abc import Callable, Mapping
+import time
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from typing import Any, TypedDict
 from uuid import uuid4
 
@@ -20,6 +22,7 @@ from pydantic import BaseModel, ValidationError
 from copilot.failures import ModelCallError, http_status, is_infrastructure
 from copilot.grading import Grade, citation_is_valid, grade, with_resolved_citations
 from copilot.judges.base import Judge, JudgeError
+from copilot.metrics import PassageRef, RunMetrics
 from copilot.runs import Decision, PipelineRuns, Status, UsageRow
 from copilot.search import Passage
 from copilot.usage import Price, UsageTracker
@@ -269,6 +272,7 @@ class Pipeline:
             user_id, question, thread_id, self._profile, self._per_hour
         )
         tracker = UsageTracker(self._prices)
+        metrics = RunMetrics()
         try:
             # LANGSMITH_TRACING in the environment would otherwise send the
             # question, chunks and answer out of the cluster.
@@ -287,6 +291,7 @@ class Pipeline:
                     config={
                         "configurable": {
                             "tracker": tracker,
+                            "metrics": metrics,
                             "thread_id": str(thread_id),
                         }
                     },
@@ -297,7 +302,7 @@ class Pipeline:
             status = http_status(exc)
             named = exc.__cause__ if isinstance(exc, ModelCallError) else exc
             kind = type(named).__name__
-            self._fail(run_id, kind, status, tracker, extra)
+            self._fail(run_id, kind, status, tracker, metrics, extra)
             # No cause: its traceback can quote the database URL, key or reply.
             raise AskFailed(run_id, is_infrastructure(exc), status, kind) from None
         if state["draft"] is None:
@@ -380,33 +385,54 @@ class Pipeline:
         kind: str,
         status: int | None,
         tracker: UsageTracker,
+        metrics: RunMetrics,
         extra: tuple[UsageRow, ...] = (),
     ) -> None:
-        """Log the error's type and HTTP status; store the run as failed with usage."""
+        """Log the error's type and HTTP status; store the run as failed with usage.
+
+        Stores the same text as the log line as ``metrics.failure_reason``.
+        """
         # Tells a refused key from a rate limit.
         if status is not None:
             kind = f"{kind} status {status:d}"
         logger.error("run %d failed: %s", run_id, kind)
+        metrics.failure_reason = kind
         try:
             run = self._runs.get(run_id)
             if run is not None and run.status == "pending_review":
                 # The hold stored the usage, draft and grade before the checkpoint
                 # write failed; finishing with the tracker's rows would store the
                 # usage twice and wipe the draft. Nothing can resume this run.
-                self._runs.finish(run_id, "failed", run.draft, None, (), run.grade)
+                self._runs.finish(
+                    run_id, "failed", run.draft, None, (), run.grade, metrics
+                )
             else:
-                self._runs.finish(run_id, "failed", None, None, [*tracker.rows, *extra])
+                self._runs.finish(
+                    run_id, "failed", None, None, [*tracker.rows, *extra], None, metrics
+                )
         except Exception as store_error:
             # Left running, the run is failed later by expire_stale.
             logger.error(
                 "run %d could not be stored: %s", run_id, type(store_error).__name__
             )
 
-    def _retrieve(self, state: State) -> dict[str, Any]:
+    def _retrieve(self, state: State, config: RunnableConfig) -> dict[str, Any]:
         """Find the passages the answer may use."""
-        return {"chunks": self._retrieve_passages(state["question"])}
+        metrics: RunMetrics = config["configurable"]["metrics"]
+        with _timed(metrics, "search_seconds"):
+            chunks = self._retrieve_passages(state["question"])
+        metrics.passages = tuple(
+            PassageRef(rank, p.chunk_id, p.directive, p.section)
+            for rank, p in enumerate(chunks, start=1)
+        )
+        return {"chunks": chunks}
 
     def _answer(self, state: State, config: RunnableConfig) -> dict[str, Any]:
+        """Time ``_draft``; the step counts as run even when it raises."""
+        with _timed(config["configurable"]["metrics"], "answer_seconds"):
+            return self._draft(state, config)
+
+    def _draft(self, state: State, config: RunnableConfig) -> dict[str, Any]:
         """Ask the model for a draft, once more if its output is invalid.
 
         Raises ``LookupError`` without calling the model if there are no passages.
@@ -449,11 +475,17 @@ class Pipeline:
             request = f"{prompt}\n\nYour previous reply was invalid:\n{error}"
         return {"draft": None}
 
-    def _grade(self, state: State) -> dict[str, Any]:
+    def _grade(self, state: State, config: RunnableConfig) -> dict[str, Any]:
+        """Time ``_grade_draft``; the step counts as run even when it raises."""
+        if state["draft"] is None:
+            return {}
+        with _timed(config["configurable"]["metrics"], "grade_seconds"):
+            return self._grade_draft(state)
+
+    def _grade_draft(self, state: State) -> dict[str, Any]:
         """Grade the draft; a failed judge call propagates and fails the run."""
         draft = state["draft"]
-        if draft is None:
-            return {}
+        assert draft is not None
         # Stored and released with the chunk that holds each quote, not the one cited.
         draft = with_resolved_citations(draft, state["chunks"])
         return {
@@ -470,9 +502,14 @@ class Pipeline:
     def _respond(self, state: State, config: RunnableConfig) -> dict[str, Any]:
         """Store the run's result and the usage of every model call."""
         tracker: UsageTracker = config["configurable"]["tracker"]
+        metrics: RunMetrics = config["configurable"]["metrics"]
         draft, graded = state["draft"], state["grade"]
         if draft is None or graded is None:
-            self._runs.finish(state["run_id"], "failed", None, None, tracker.rows)
+            # The model's output never validated; AskFailed follows in ask().
+            metrics.failure_reason = "InvalidModelOutput"
+            self._runs.finish(
+                state["run_id"], "failed", None, None, tracker.rows, None, metrics
+            )
             return {}
         self._runs.finish(
             state["run_id"],
@@ -481,6 +518,7 @@ class Pipeline:
             _with_sources(draft, state["chunks"]),
             [*tracker.rows, *graded.usage],
             graded.as_json(),
+            metrics,
         )
         return {}
 
@@ -513,6 +551,7 @@ class Pipeline:
             None,
             [*tracker.rows, *graded.usage],
             graded.as_json(),
+            config["configurable"]["metrics"],
         )
         return {}
 
@@ -564,6 +603,16 @@ class Pipeline:
         ):
             raise AlreadyResolved
         return {}
+
+
+@contextmanager
+def _timed(metrics: RunMetrics, field: str) -> Iterator[None]:
+    """Store the seconds the block took in ``metrics.<field>``, even if it raises."""
+    start = time.monotonic()
+    try:
+        yield
+    finally:
+        setattr(metrics, field, time.monotonic() - start)
 
 
 def _with_sources(draft: Draft, chunks: list[Passage]) -> dict[str, Any]:

@@ -21,8 +21,10 @@ PASSWORD = "reader-test-pw"
 RUNS_COLUMNS = [
     "id", "created_at", "status", "answerable", "off_topic", "was_held",
     "held_reason", "review_decision", "seconds_to_answer", "input_tokens",
-    "output_tokens", "cost_usd", "cost_unknown",
+    "output_tokens", "cost_usd", "cost_unknown", "finished_at", "search_seconds",
+    "answer_seconds", "grade_seconds", "failure_reason",
 ]  # fmt: skip
+PASSAGES_COLUMNS = ["run_id", "rank", "directive", "section"]
 USAGE_COLUMNS = [
     "run_id", "created_at", "node", "kind", "model", "input_tokens",
     "output_tokens", "cost_usd",
@@ -32,8 +34,8 @@ T0 = datetime(2026, 1, 1, tzinfo=UTC)
 
 @pytest.fixture
 def migrated(database: str, role: None) -> Iterator[Connection]:
-    """A connection to a database migrated to 0009, with one user and question."""
-    command.upgrade(alembic_config(database), "0009")
+    """A connection to a database migrated to 0010, with one user and question."""
+    command.upgrade(alembic_config(database), "0010")
     engine = create_engine(database)
     with engine.connect() as connection:
         connection.execute(
@@ -226,6 +228,7 @@ def test_each_view_has_exactly_its_agreed_columns(migrated: Connection) -> None:
 
     assert columns("runs") == RUNS_COLUMNS
     assert columns("usage") == USAGE_COLUMNS
+    assert columns("passages") == PASSAGES_COLUMNS
     assert rows(migrated, "SELECT viewname FROM pg_views WHERE schemaname = 'metrics'")
 
 
@@ -277,6 +280,16 @@ def test_reader_sees_no_marker_in_any_view(
         {"r": run, "e": mark("edited"), "n": mark("note")},
     )
     add_usage(migrated, run, "0.1")
+    # The view shows failure_reason by design, so it only ever holds a fixed
+    # word: the exposed value must be exactly that, never anything longer.
+    migrated.execute(text("UPDATE runs SET failure_reason = 'StaleRun'"))
+    migrated.execute(
+        text(
+            "INSERT INTO run_passages (run_id, rank, chunk_id, directive, section)"
+            " VALUES (:r, 1, 1, 'D001', '1.1')"
+        ),
+        {"r": run},
+    )
     for table in rows(
         migrated,
         "SELECT tablename FROM pg_tables WHERE schemaname = 'public'"
@@ -310,7 +323,10 @@ def test_reader_sees_no_marker_in_any_view(
         views = rows(
             reader, "SELECT viewname FROM pg_views WHERE schemaname = 'metrics'"
         )
-        assert len(views) == 2
+        assert len(views) == 3
+        assert rows(reader, "SELECT DISTINCT failure_reason FROM metrics.runs") == [
+            "StaleRun"
+        ]
         for view in views:
             cells = [
                 str(cell)
@@ -385,7 +401,7 @@ def test_reader_privileges_are_select_on_the_views_and_nothing_else(
         )
 
     writes = ["INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER"]
-    for view in ("metrics.runs", "metrics.usage"):
+    for view in ("metrics.runs", "metrics.usage", "metrics.passages"):
         assert has("table", view, "SELECT")
         assert not [p for p in writes if has("table", view, p)]
     assert has("schema", "metrics", "USAGE")
@@ -400,11 +416,76 @@ def test_reader_privileges_are_select_on_the_views_and_nothing_else(
         ]
 
 
-def test_ungraded_runs_are_not_held_and_have_no_held_reason(
-    migrated: Connection,
-) -> None:
-    no_grade = add_run(migrated, status="failed")
-    no_threshold = add_run(migrated, grade={**grade(), "threshold": None})
-    for run in (no_grade, no_threshold):
+def test_graded_run_is_always_held_or_not_held(migrated: Connection) -> None:
+    no_conf = {k: v for k, v in grade().items() if k != "confidence"}
+    no_thr = {k: v for k, v in grade().items() if k != "threshold"}
+    for stored in (no_conf, no_thr, {**grade(), "threshold": None}, {}):
+        found = view_row(migrated, add_run(migrated, grade=stored))
+        assert found["was_held"] is True
+        assert found["held_reason"] is not None
+    kept = view_row(migrated, add_run(migrated, grade=grade()))
+    assert (kept["was_held"], kept["held_reason"]) == (False, None)
+    for run in (add_run(migrated, status="failed"), add_run(migrated, grade=None)):
         found = view_row(migrated, run)
         assert (found["was_held"], found["held_reason"]) == (None, None)
+
+
+def test_held_run_whose_scores_all_pass_gets_the_no_verdict_reason(
+    migrated: Connection,
+) -> None:
+    # Low confidence with every score above the threshold: nothing names a cause.
+    only = grade(confidence=0.1, supported=0.9, on_topic=0.9, threshold=0.8)
+    found = view_row(migrated, add_run(migrated, grade=only))
+    assert (found["was_held"], found["held_reason"]) == (True, "no verdict")
+
+
+def test_seconds_to_answer_prefers_finished_at(migrated: Connection) -> None:
+    run = add_run(migrated)
+    add_usage(migrated, run, "0.1", at=T0 + timedelta(seconds=7))
+    migrated.execute(
+        text("UPDATE runs SET finished_at = :f WHERE id = :id"),
+        {"f": T0 + timedelta(seconds=30), "id": run},
+    )
+    assert float(view_row(migrated, run)["seconds_to_answer"]) == 30  # type: ignore[arg-type]
+
+
+def test_reader_reads_passages_view(
+    server: URL, database: str, migrated: Connection
+) -> None:
+    run = add_run(migrated)
+    migrated.execute(
+        text(
+            "INSERT INTO run_passages (run_id, rank, chunk_id, directive, section)"
+            " VALUES (:r, 1, 5, 'D001', '1.1')"
+        ),
+        {"r": run},
+    )
+    migrated.commit()
+    give_login(server)
+    reader = as_reader(database)
+    try:
+        found = reader.execute(text("SELECT * FROM metrics.passages")).all()
+        assert [tuple(r) for r in found] == [(run, 1, "D001", "1.1")]
+    finally:
+        reader.engine.dispose()
+
+
+def test_reader_can_still_read_runs_after_migration_0010(
+    server: URL, database: str, role: None
+) -> None:
+    config = alembic_config(database)
+    command.upgrade(config, "0009")
+    command.upgrade(config, "0010")
+    give_login(server)
+    reader = as_reader(database)
+    try:
+        assert reader.execute(text("SELECT count(*) FROM metrics.runs")).scalar() == 0
+    finally:
+        reader.engine.dispose()
+    command.downgrade(config, "0009")
+    give_login(server)
+    reader = as_reader(database)
+    try:
+        assert reader.execute(text("SELECT count(*) FROM metrics.runs")).scalar() == 0
+    finally:
+        reader.engine.dispose()

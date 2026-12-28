@@ -22,6 +22,7 @@ from copilot.graph import Retriever
 from copilot.judges.base import Decision, Judge, JudgeError, UnreadableReply
 from copilot.judges.fake import FakeJudge
 from copilot.llm import EmbeddingError, FakeChatModel
+from copilot.metrics import RunMetrics
 from copilot.runs import UsageRow
 from copilot.search import Hit, Passage
 from copilot.settings import Settings
@@ -469,3 +470,14 @@ def test_runs_in_memory_have_no_hourly_cap_and_no_reviews() -> None:
     assert (runs.thread_id(1), runs.thread_id(9), runs.get(9)) == (thread, None, None)
     with pytest.raises(NotImplementedError):
         runs.resolve(1, 1, "approve", None, None, "approved", None)
+
+
+def test_memory_runs_accepts_metrics_and_stores_nothing() -> None:
+    runs = MemoryRuns()
+    run_id = runs.start(0, "q", uuid4(), "p", 1)
+    metrics = RunMetrics(search_seconds=1.0, failure_reason="X")
+    runs.finish(run_id, "answered", None, {"answer": "a"}, (), None, metrics)
+    run = runs.get(run_id)
+    assert run is not None
+    assert run.status == "answered"
+    assert not hasattr(run, "search_seconds")

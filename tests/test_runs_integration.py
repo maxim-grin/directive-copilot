@@ -1,5 +1,6 @@
 """The run tables and their store, against a database each test creates and drops."""
 
+import logging
 import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
@@ -11,6 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
 from copilot.db import get_engine
+from copilot.metrics import PassageRef, RunMetrics
 from copilot.migrate import migrate
 from copilot.runs import RateLimited, SqlRunStore, UsageRow
 from copilot.users import SqlUserStore
@@ -507,3 +509,164 @@ def test_pending_page_follows_created_at_order_when_it_differs_from_id_order(
         c,
         a,
     ]
+
+
+def stored(database: str, sql: str, **params: object) -> list[tuple[object, ...]]:
+    with get_engine(database).connect() as connection:
+        return [tuple(row) for row in connection.execute(text(sql), params)]
+
+
+def passage(rank: int, chunk_id: int) -> PassageRef:
+    return PassageRef(rank, chunk_id, "D020", f"{rank}.1")
+
+
+def finish_with(store: SqlRunStore, run_id: int, metrics: RunMetrics) -> None:
+    store.finish(run_id, "pending_review", None, None, (), None, metrics)
+
+
+def test_a_failing_metrics_write_still_stores_the_answer_and_usage(
+    store: SqlRunStore,
+    user_id: int,
+    database: str,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    with get_engine(database).begin() as connection:
+        connection.execute(
+            text("ALTER TABLE runs ADD CONSTRAINT no_search CHECK (search_seconds < 0)")
+        )
+    run_id = start(store, user_id)
+    secret = "hunter2-secret"
+    with caplog.at_level(logging.ERROR):
+        store.finish(
+            run_id,
+            "answered",
+            {"text": "d"},
+            {"answer": "a"},
+            (usage("draft", "0.1"),),
+            None,
+            RunMetrics(search_seconds=1.0, failure_reason=secret),
+        )
+    run = store.get(run_id)
+    assert run is not None
+    assert (run.status, run.final_answer, len(run.usage)) == (
+        "answered",
+        {"answer": "a"},
+        1,
+    )
+    assert "IntegrityError" in caplog.text
+    assert "no_search" not in caplog.text
+    assert secret not in caplog.text
+
+
+def test_finishing_twice_replaces_passages_and_keeps_the_failure_reason(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    first = RunMetrics(search_seconds=1.0, passages=(passage(1, 10), passage(2, 11)))
+    failed = RunMetrics(failure_reason="InvalidModelOutput")
+    for order in ((first, failed), (failed, first), (first, first)):
+        run_id = start(store, user_id)
+        finish_with(store, run_id, order[0])
+        began = stored(database, "SELECT finished_at FROM runs WHERE id = :i", i=run_id)
+        finish_with(store, run_id, order[1])
+        assert began[0][0] is not None
+        assert (
+            stored(database, "SELECT finished_at FROM runs WHERE id = :i", i=run_id)
+            == began
+        )
+        assert stored(
+            database,
+            "SELECT rank, chunk_id FROM run_passages WHERE run_id = :i ORDER BY rank",
+            i=run_id,
+        ) == [(1, 10), (2, 11)]
+        assert stored(
+            database,
+            "SELECT search_seconds, failure_reason FROM runs WHERE id = :i",
+            i=run_id,
+        ) == [(1.0, None if order[0] is order[1] else "InvalidModelOutput")]
+
+
+def test_a_later_finish_with_passages_replaces_the_earlier_ones(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    run_id = start(store, user_id)
+    finish_with(store, run_id, RunMetrics(passages=(passage(1, 10), passage(2, 11))))
+    finish_with(store, run_id, RunMetrics(passages=(passage(1, 12),)))
+    assert stored(
+        database, "SELECT rank, chunk_id FROM run_passages WHERE run_id = :i", i=run_id
+    ) == [(1, 12)]
+
+
+def test_expiry_and_stale_sweep_never_set_finished_at(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    stale = start(store, user_id)
+    backdate(database, stale, 11)
+    held = start(store, user_id)
+    finish_with(store, held, RunMetrics())
+    before = stored(database, "SELECT finished_at FROM runs WHERE id = :i", i=held)
+    backdate(database, held, 120)
+    assert store.expire_stale() == 1
+    assert store.expire_unreviewed(timedelta(minutes=30)) == 1
+    assert stored(database, "SELECT finished_at FROM runs WHERE id = :i", i=stale) == [
+        (None,)
+    ]
+    assert (
+        stored(database, "SELECT finished_at FROM runs WHERE id = :i", i=held) == before
+    )
+
+
+def test_stale_sweep_stores_the_stale_run_reason(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    stale = start(store, user_id)
+    backdate(database, stale, 11)
+    store.expire_stale()
+    assert stored(
+        database, "SELECT failure_reason FROM runs WHERE id = :i", i=stale
+    ) == [("StaleRun",)]
+
+
+def test_second_finish_keeps_the_first_step_times_and_fills_missing_ones(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    run_id = start(store, user_id)
+    finish_with(store, run_id, RunMetrics(search_seconds=1.0))
+    finish_with(store, run_id, RunMetrics(search_seconds=9.0, answer_seconds=2.0))
+    assert stored(
+        database,
+        "SELECT search_seconds, answer_seconds FROM runs WHERE id = :i",
+        i=run_id,
+    ) == [(1.0, 2.0)]
+
+
+def test_a_failure_finish_after_a_hold_with_the_same_metrics_object_keeps_one_set(
+    store: SqlRunStore, user_id: int, database: str
+) -> None:
+    run_id = start(store, user_id)
+    metrics = RunMetrics(
+        search_seconds=1.0,
+        answer_seconds=2.0,
+        grade_seconds=3.0,
+        passages=(passage(1, 10), passage(2, 11)),
+    )
+    finish_with(store, run_id, metrics)
+    metrics.failure_reason = "ConnectionError"
+    store.finish(run_id, "failed", None, None, (), None, metrics)
+    assert stored(
+        database, "SELECT rank, chunk_id FROM run_passages WHERE run_id = :i", i=run_id
+    ) == [(1, 10), (2, 11)]
+    assert stored(
+        database,
+        "SELECT search_seconds, answer_seconds, grade_seconds, failure_reason"
+        " FROM runs WHERE id = :i",
+        i=run_id,
+    ) == [(1.0, 2.0, 3.0, "ConnectionError")]
+
+
+def test_get_returns_the_stored_passages_in_rank_order(
+    store: SqlRunStore, user_id: int
+) -> None:
+    run_id = start(store, user_id)
+    assert store.get(run_id).passages == ()  # type: ignore[union-attr]
+    finish_with(store, run_id, RunMetrics(passages=(passage(2, 11), passage(1, 10))))
+    assert store.get(run_id).passages == (("D020", "1.1"), ("D020", "2.1"))  # type: ignore[union-attr]

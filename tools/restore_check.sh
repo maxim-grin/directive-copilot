@@ -79,7 +79,7 @@ psql_b -d postgres -f - <"$role_file" >/dev/null || fail "role file is not idemp
 pass "role file runs twice without error"
 psql_b -d postgres -c 'CREATE DATABASE with_role' >/dev/null
 restore with_role || fail "restore with the role file failed"
-for view in runs usage; do
+for view in runs usage passages; do
   rows=$(psql_b -d with_role -tA <<SQL
 SET ROLE metrics_reader;
 SELECT count(*) FROM metrics.$view;
@@ -87,7 +87,7 @@ SQL
   ) || fail "metrics_reader cannot read metrics.$view"
   [[ "$(tail -n 1 <<<"$rows")" =~ ^[0-9]+$ ]] || fail "metrics.$view returned '$rows'"
 done
-pass "restore with the role file works, metrics_reader reads metrics.runs and metrics.usage"
+pass "restore with the role file works, metrics_reader reads metrics.runs, metrics.usage and metrics.passages"
 config=$(psql_b -d postgres -tAc \
   "SELECT array_to_string(rolconfig, ',') FROM pg_roles WHERE rolname = 'metrics_reader'")
 [ "$config" = "default_transaction_read_only=on,statement_timeout=10s" ] \

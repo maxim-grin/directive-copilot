@@ -9,6 +9,7 @@ from uuid import UUID
 
 from fake_users import FakeUserStore
 
+from copilot.metrics import RunMetrics
 from copilot.runs import (
     OUTCOME_STATUSES,
     STALE_AFTER,
@@ -29,6 +30,8 @@ class FakeRunStore:
         self._runs: dict[int, Run] = {}
         self._threads: dict[int, UUID] = {}
         self.reviews: dict[int, dict[str, Any]] = {}
+        # What the last finish() of each run was given, for tests of the caller.
+        self.metrics: dict[int, RunMetrics] = {}
         self.now = datetime.now(UTC)
 
     def start(
@@ -72,8 +75,11 @@ class FakeRunStore:
         final_answer: dict[str, Any] | None,
         usage: Sequence[UsageRow],
         grade: dict[str, Any] | None = None,
+        metrics: RunMetrics | None = None,
     ) -> None:
-        """Set the run's result and add its usage rows."""
+        """Set the run result and usage; keep ``metrics`` in ``self.metrics``."""
+        if metrics is not None:
+            self.metrics[run_id] = metrics
         run = self._runs[run_id]
         self._runs[run_id] = replace(
             run,
@@ -82,6 +88,11 @@ class FakeRunStore:
             final_answer=final_answer,
             grade=grade,
             usage=(*run.usage, *usage),
+            passages=(
+                tuple((p.directive, p.section) for p in metrics.passages)
+                if metrics is not None and metrics.passages
+                else run.passages
+            ),
         )
 
     def get(self, run_id: int) -> Run | None:
